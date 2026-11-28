@@ -201,7 +201,7 @@
   }
 
   /* ── hero ──────────────────────────────────────────── */
-  .hero { padding: 64px 0 64px; position: relative; overflow-x: clip; }
+  .hero { padding: 64px 0 96px; position: relative; overflow-x: clip; }
   .hero::before {
     content: ''; position: absolute; inset: -20% -10% 30%;
     background: radial-gradient(50% 55% at 50% 0%, rgba(45,213,183,.12), transparent 70%);
@@ -219,19 +219,6 @@
   .hero-in { position: relative; z-index: 1; text-align: center; }
 
   /* Record → Edit → Export, quietly beside the heading */
-  .panel { margin: 48px auto 0; max-width: 1020px; text-align: left; }
-  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-  .steps li {
-    counter-increment: step; position: relative;
-    padding: 0 0 0 40px; font-size: 15px; line-height: 1.45;
-  }
-  .steps li::before {
-    content: '0' counter(step); position: absolute; left: 0; top: 7px;
-    font-family: var(--mono); font-size: 12px; color: var(--jade);
-  }
-  .steps b { display: block; font-family: var(--display); font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--white); margin-bottom: 2px; }
-  .steps span { color: var(--dim); }
-  @media (max-width: 720px) { .steps { grid-template-columns: 1fr; gap: 22px; } .panel { margin-top: 36px; } }
   .eyebrow {
     font-family: var(--mono); font-size: 11.5px; letter-spacing: .16em;
     text-transform: uppercase; color: var(--jade); margin-bottom: 22px;
@@ -462,6 +449,23 @@
     border: 1px solid color-mix(in srgb, var(--jade) 32%, transparent); border-radius: 5px;
   }
 
+  /* stat strip under the hero: four facts, each one stated elsewhere on the site */
+  .stats { list-style: none; margin: 56px auto 0; padding: 0; max-width: 1020px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-align: left; }
+  .stats li { background: var(--ground); padding: 30px 30px 32px; min-width: 0; }
+  .stats b { display: block; font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.1; letter-spacing: -.03em; color: var(--white); }
+  .stats span { display: block; margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--dim); }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 40px; } .stats li { padding: 24px 22px 26px; } }
+  @media (max-width: 340px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+
+  /* questions: a two-column grid of answers (its FAQPage data is built by scripts/site_partials.py) */
+  .faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 44px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .faq div { background: var(--ground); padding: 22px 22px 24px; }
+  .faq h3 { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: -.02em; color: var(--white); line-height: 1.3; margin-bottom: 8px; }
+  .faq p { font-size: 14.5px; color: var(--dim); }
+  .faq p a { color: var(--jade); border-bottom: 1px solid color-mix(in srgb, var(--jade) 35%, transparent); }
+  .faq p a:hover { border-bottom-color: var(--jade); }
+  @media (max-width: 720px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+
   /* close */
   .close { text-align: center; padding: 110px 0 72px; border-top: 1px solid var(--line); position: relative; overflow: hidden; }
   .close::before {
@@ -558,21 +562,64 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', 'G-ZYRJDJ736V');
 </script>
+<script type="application/ld+json" data-faq>
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Is ScreenForge free?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$20 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See pricing ."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which AI agents can use it?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Claude Code, Cursor, VS Code, Codex and any other MCP client. In Claude Code one plugin install connects it; other clients take one line of config. The MCP server is in the macOS and Linux apps today. See setup for every client ."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does editing with my own agent use credits?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. When Claude Code, Cursor or another client records and edits through the MCP server, it uses none of ScreenForge’s AI credits. Credits are for the agent built into the app, which comes with Pro."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is there a subscription?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Only if you want the built-in agent: Pro is monthly and you can cancel any time. Creator is US$49 once, and the key never expires."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do my recordings leave my computer?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. Recordings and exports stay on your computer unless you make a share link. Captions are transcribed on device with Whisper, and the app has no analytics. The built-in AI agent runs on Claude, through our server."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How is it different from Screen Studio?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "ScreenForge is built for an AI agent to drive, from your coding tool or inside the app, and it runs on Windows and Linux as well as macOS. See the side-by-side comparison ."
+   }
+  }
+ ]
+}
+</script>
 </head>
 <body>
-<!-- banner -->
-<aside class="promo-bar" data-until="2026-12-01T08:00:00Z" aria-label="Black Friday offer">
-  <style>
-    .promo-bar { background: var(--jade); color: var(--on-accent); font-family: var(--mono); font-size: 12.5px; line-height: 1.5; text-align: center; }
-    .promo-bar a { display: block; padding: 9px 20px; }
-    .promo-bar b { font-weight: 700; }
-    .promo-bar .promo-code { border: 1px solid currentColor; border-radius: 2px; padding: 1px 6px; white-space: nowrap; }
-    .promo-bar .promo-go { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-  </style>
-  <a href="pricing.html?promo=BLACKFRIDAY"><b>Black Friday:</b> 90% off the Creator license, US$4.90 instead of US$49, with code <span class="promo-code">BLACKFRIDAY</span> · through Cyber Monday · <span class="promo-go">Get the deal</span></a>
-  <script>(function (s) { var b = s.parentNode; if (Date.now() >= Date.parse(b.dataset.until)) b.remove(); })(document.currentScript);</script>
-</aside>
-<!-- /banner -->
 
 <nav>
   <div class="wrap nav-in">
@@ -630,20 +677,19 @@ gtag('config', 'G-ZYRJDJ736V');
       </div>
       <figcaption>Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. <a href="https://screenforge.studio/s/UZ5mpOOpsrb5">Watch the full 47-second version</a></figcaption>
     </figure>
-    <div class="panel">
-      <ol class="steps">
-        <li><div><b>Connect</b><span>One command adds ScreenForge to Claude Code, Cursor, VS Code or Codex.</span></div></li>
-        <li><div><b>Ask</b><span>“Record this window while I walk through the fix, then tighten it up.”</span></div></li>
-        <li><div><b>Get the video</b><span>Cut, zoomed, captioned and narrated, then exported with a link to share.</span></div></li>
-      </ol>
-    </div>
+    <ul class="stats" aria-label="At a glance">
+      <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
+      <li><b>3 desktops</b><span>macOS, Windows and Linux, one project format</span></li>
+      <li><b>0 credits</b><span>when your own agent does the editing</span></li>
+      <li><b>On device</b><span>captions and six narration voices, nothing uploaded</span></li>
+    </ul>
   </div>
 </header>
 
 <section id="agents" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">From your agent</div>
+      <div class="sec-label">01 · From your agent</div>
       <h2>One description in.<br><em>A finished video out.</em></h2>
       <p class="sec-sub">ScreenForge comes with an MCP server, so the agent you already work with can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.</p>
     </div>
@@ -692,7 +738,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="app">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">In the app</div>
+      <div class="sec-label">02 · In the app</div>
       <h2>Or ask <em>inside the app.</em></h2>
       <p class="sec-sub">The same kind of agent is built into the editor. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One <code>⌘Z</code> undoes a whole answer.</p>
     </div>
@@ -705,7 +751,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="features" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">The app</div>
+      <div class="sec-label">03 · The app</div>
       <h2>Record, edit, export.<br><em>One native app.</em></h2>
       <p class="sec-sub">Everything your agent drives is yours to use by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
@@ -785,10 +831,40 @@ gtag('config', 'G-ZYRJDJ736V');
   </div>
 </section>
 
+<section id="uses">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-label">04 · Built for</div>
+      <h2>Made for anyone<br><em>with something to show.</em></h2>
+      <p class="sec-sub">A demo, a guide, a lesson or a promo: the same recorder, editor and agent, pointed at a different job.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></svg></div>
+        <div class="k">Developers</div>
+        <h3>Walkthroughs and bug reports</h3>
+        <p>Ask Claude Code or Cursor to record the window while you fix the bug, then paste the share link into the pull request as Markdown. Reviewers watch it in a browser, no sign-in.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l7 4.5v-13L7 10zM17.5 9.5a3.5 3.5 0 0 1 0 5"/></svg></div>
+        <div class="k">Product and marketing</div>
+        <h3>Demos and promos</h3>
+        <p>Automatic zooms, a wallpaper background and music from the built-in library. Ask for a 30-second vertical cut with narration, or start an announcement from a template with nothing recorded.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4c1.5 1.4 3.5 2 5.5 2s4-.6 5.5-2v-4"/></svg></div>
+        <div class="k">Teachers and support</div>
+        <h3>Lessons and how-to guides</h3>
+        <p>Captions made on your computer, shortcuts shown as key caps, private details blurred, and narration added after you record. Send the link and it plays anywhere.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">Platforms</div>
+      <div class="sec-label">05 · Platforms</div>
       <h2>One app. <em>Every desktop.</em></h2>
       <p class="sec-sub">The same recorder and editor on all three, with projects that open anywhere. Recording and editing are free on each.</p>
     </div>
@@ -822,7 +898,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">Pricing</div>
+        <div class="sec-label">06 · Pricing</div>
         <h2>Pricing that fits<br><em>how you work.</em></h2>
         <p class="sec-sub">Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 1,000 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.</p>
         <div class="free">
@@ -847,6 +923,41 @@ gtag('config', 'G-ZYRJDJ736V');
         <p class="foot">Only need export? Creator is US$49 once. <a href="pricing.html">See all plans</a></p>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="questions" class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-label">07 · Questions</div>
+      <h2>Before you <em>download.</em></h2>
+    </div>
+  <div class="faq">
+    <div>
+      <h3>Is ScreenForge free?</h3>
+      <p>Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$20 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See <a href="pricing.html">pricing</a>.</p>
+    </div>
+    <div>
+      <h3>Which AI agents can use it?</h3>
+      <p>Claude Code, Cursor, VS Code, Codex and any other MCP client. In Claude Code one plugin install connects it; other clients take one line of config. The MCP server is in the macOS and Linux apps today. See <a href="agents.html">setup for every client</a>.</p>
+    </div>
+    <div>
+      <h3>Does editing with my own agent use credits?</h3>
+      <p>No. When Claude Code, Cursor or another client records and edits through the MCP server, it uses none of ScreenForge’s AI credits. Credits are for the agent built into the app, which comes with Pro.</p>
+    </div>
+    <div>
+      <h3>Is there a subscription?</h3>
+      <p>Only if you want the built-in agent: Pro is monthly and you can cancel any time. Creator is US$49 once, and the key never expires.</p>
+    </div>
+    <div>
+      <h3>Do my recordings leave my computer?</h3>
+      <p>No. Recordings and exports stay on your computer unless you make a share link. Captions are transcribed on device with Whisper, and the app has no analytics. The built-in AI agent runs on Claude, through our server.</p>
+    </div>
+    <div>
+      <h3>How is it different from Screen Studio?</h3>
+      <p>ScreenForge is built for an AI agent to drive, from your coding tool or inside the app, and it runs on Windows and Linux as well as macOS. See the <a href="comparison.html">side-by-side comparison</a>.</p>
+    </div>
+  </div>
   </div>
 </section>
 
