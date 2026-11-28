@@ -12,8 +12,6 @@ This is the full text of the main pages of screenforge.studio. The short index i
 
 Source: https://screenforge.studio/
 
-Black Friday: 90% off the Creator license, US$4.90 instead of US$49, with code BLACKFRIDAY · through Cyber Monday · Get the deal
-
 ## Agentic screen recording and editing. Ask your agent for a demo, guide, lesson or promo. It records. It edits.
 
 - record this window while I fix the bug
@@ -27,13 +25,14 @@ Download for macOS Connect your agent Free to try · Pro adds the built-in AI ag
 
 Backed by
 
-Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline.
+Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
 
-- ConnectOne command adds ScreenForge to Claude Code, Cursor, VS Code or Codex.
-- Ask“Record this window while I walk through the fix, then tighten it up.”
-- Get the videoCut, zoomed, captioned and narrated, then exported with a link to share.
+- Freeto record and edit, with your first 2 exports
+- 3 desktopsmacOS, Windows and Linux, one project format
+- 0 creditswhen your own agent does the editing
+- On devicecaptions and six narration voices, nothing uploaded
 
-From your agent
+01 · From your agent
 
 ## One description in. A finished video out.
 
@@ -77,13 +76,13 @@ Explainers, how-tos and announcements start from a template. Your agent writes t
 
 The MCP server is in the macOS and Linux apps today. The agent built into the app works on Windows too.
 
-In the app
+02 · In the app
 
 ## Or ask inside the app.
 
 The same kind of agent is built into the editor. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One `⌘Z` undoes a whole answer.
 
-The app
+03 · The app
 
 ## Record, edit, export. One native app.
 
@@ -155,7 +154,31 @@ Looks and sound
 
 Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash photo, with shadow and inset. Put a phone video in a device frame. Pick a track from the built-in music library, lo-fi to cinematic, or drop in your own.
 
-Platforms
+04 · Built for
+
+## Made for anyone with something to show.
+
+A demo, a guide, a lesson or a promo: the same recorder, editor and agent, pointed at a different job.
+
+Developers
+
+### Walkthroughs and bug reports
+
+Ask Claude Code or Cursor to record the window while you fix the bug, then paste the share link into the pull request as Markdown. Reviewers watch it in a browser, no sign-in.
+
+Product and marketing
+
+### Demos and promos
+
+Automatic zooms, a wallpaper background and music from the built-in library. Ask for a 30-second vertical cut with narration, or start an announcement from a template with nothing recorded.
+
+Teachers and support
+
+### Lessons and how-to guides
+
+Captions made on your computer, shortcuts shown as key caps, private details blurred, and narration added after you record. Send the link and it plays anywhere.
+
+05 · Platforms
 
 ## One app. Every desktop.
 
@@ -187,7 +210,7 @@ Download for Linux
 
 Native app, GPU renderedRecordings never leave your computerNo analytics in the appCaptions and voices run on device
 
-Pricing
+06 · Pricing
 
 ## Pricing that fits how you work.
 
@@ -217,6 +240,34 @@ cancel anytime · credits refill every month
 Get Pro
 
 Only need export? Creator is US$49 once. See all plans
+
+07 · Questions
+
+## Before you download.
+
+### Is ScreenForge free?
+
+Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$20 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See pricing.
+
+### Which AI agents can use it?
+
+Claude Code, Cursor, VS Code, Codex and any other MCP client. In Claude Code one plugin install connects it; other clients take one line of config. The MCP server is in the macOS and Linux apps today. See setup for every client.
+
+### Does editing with my own agent use credits?
+
+No. When Claude Code, Cursor or another client records and edits through the MCP server, it uses none of ScreenForge’s AI credits. Credits are for the agent built into the app, which comes with Pro.
+
+### Is there a subscription?
+
+Only if you want the built-in agent: Pro is monthly and you can cancel any time. Creator is US$49 once, and the key never expires.
+
+### Do my recordings leave my computer?
+
+No. Recordings and exports stay on your computer unless you make a share link. Captions are transcribed on device with Whisper, and the app has no analytics. The built-in AI agent runs on Claude, through our server.
+
+### How is it different from Screen Studio?
+
+ScreenForge is built for an AI agent to drive, from your coding tool or inside the app, and it runs on Windows and Linux as well as macOS. See the side-by-side comparison.
 
 Get started
 
@@ -262,7 +313,7 @@ On Windows? Get the Windows version. On Linux? Get the Linux version.
 
 x86_64 · ffmpeg included · recording and editing are free
 
-archx86_64 sessionX11 or Wayland ffmpegincluded statusbeta
+archx86_64 sessionX11 or Wayland glibc2.39 or later ffmpegincluded statusbeta
 
 Download .deb Download .tar.gz Debian / Ubuntu: .deb · other distros: .tar.gz
 
@@ -277,6 +328,12 @@ $ sudo apt install ./screenforge_amd64.deb   # Debian / Ubuntu
 $ brew install zot24/tap/screenforge   # Homebrew on Linux
 $ tar xzf ScreenForge-linux-x86_64.tar.gz && ./ScreenForge/screenforge   # other distros
 $ systemctl --user restart xdg-desktop-portal   # Wayland: no "Share your screen" dialog? restart the portal
+```
+
+ScreenForge needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and the desktop's GTK 3, ALSA, PipeWire and X11 libraries. The .deb pulls them in; for the .tar.gz on Debian or Ubuntu, run:
+
+```
+$ sudo apt install libgtk-3-0t64 libasound2t64 libpipewire-0.3-0t64 libxtst6 libxkbcommon0
 ```
 
 The app runs without a license. Recording and editing are free, and your first 2 exports are too; after that, exporting needs a license from the pricing page.
