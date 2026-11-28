@@ -9,6 +9,9 @@ const SUPABASE_URL = "https://kxpppjdcqkxpybdawxum.supabase.co";
 // `view` without a device-bound license key
 const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
 
+// _headers does not apply to Pages Function responses, so the share page sets HSTS itself
+const HSTS = "max-age=31536000; includeSubDomains";
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function duration(ms) {
@@ -113,7 +116,7 @@ sw.addEventListener("click",function(){var next=root.dataset.theme==="dark"?"lig
 
 function notFound() {
   const body = `<main class="gone"><h1>This video is not available</h1><p class="meta" style="justify-content:center;margin-top:8px">Its video may not be uploaded yet, or the link was deleted or mistyped.</p></main>`;
-  return new Response(page({ title: "Video not available · ScreenForge", head: `<meta name="robots" content="noindex">`, body }), { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30" } });
+  return new Response(page({ title: "Video not available · ScreenForge", head: `<meta name="robots" content="noindex">`, body }), { status: 404, headers: { "strict-transport-security": HSTS, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30" } });
 }
 
 // Pages Functions are not cached by Cloudflare on their own: the rendered page is kept in the
@@ -141,10 +144,10 @@ async function render(id) {
       body: JSON.stringify({ action: "get", id }),
     });
     if (r.status === 404) return notFound();
-    if (!r.ok) return new Response("This video could not be loaded. Try again in a moment.", { status: 502 });
+    if (!r.ok) return new Response("This video could not be loaded. Try again in a moment.", { status: 502, headers: { "strict-transport-security": HSTS } });
     s = await r.json();
   } catch {
-    return new Response("This video could not be loaded. Try again in a moment.", { status: 502 });
+    return new Response("This video could not be loaded. Try again in a moment.", { status: 502, headers: { "strict-transport-security": HSTS } });
   }
   const title = s.title || "Screen recording";
   const about = summary(s.description);
@@ -199,6 +202,6 @@ document.getElementById("copy").onclick=function(){var b=this;navigator.clipboar
 try{fetch(${JSON.stringify(`${SUPABASE_URL}/functions/v1/share`)},{method:"POST",keepalive:true,headers:{apikey:${JSON.stringify(SUPABASE_ANON_KEY)},Authorization:"Bearer "+${JSON.stringify(SUPABASE_ANON_KEY)},"Content-Type":"application/json"},body:JSON.stringify({action:"view",id:${JSON.stringify(id)}})})}catch(e){}
 </script>`;
   return new Response(page({ title: `${title} · ScreenForge`, head: og, body }), {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${PAGE_TTL}` },
+    headers: { "strict-transport-security": HSTS, "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${PAGE_TTL}` },
   });
 }
