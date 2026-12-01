@@ -88,23 +88,28 @@ apply for production access before release.
 
 ## Jamendo music
 
-Audio → Find music on Jamendo searches Creative Commons tracks through the `jamendo` function,
-so the client id stays on the server (`JAMENDO_CLIENT_ID`; register an app at
-devportal.jamendo.com).
+Audio → Find music on Jamendo searches Creative Commons tracks through the `jamendo` function.
+Since late November 2026 Jamendo's own API answers every search, order and licence filter with an
+empty "success", so the function searches Jamendo's catalogue on Openverse (api.openverse.org,
+`source=jamendo`) instead; the tracks, MP3s, covers and pages are still Jamendo's, and the
+request and reply are unchanged, so the app did not change. Openverse needs no key: anonymous
+use allows 100 calls a minute, 1000 a day and 240 results (48 pages of 5) a search, which the cache
+below keeps well within; register an Openverse app for more. Openverse has no
+vocal/instrumental filter, so `instrumental` is not applied, and no popularity order.
+`JAMENDO_CLIENT_ID` is no longer used.
 
 ```
-supabase secrets set JAMENDO_CLIENT_ID=<client id>
 supabase db push
 supabase functions deploy jamendo
 ```
 
-`{ query, page, instrumental }` returns 20 tracks a page (an empty query lists the month's most
-popular; `instrumental` defaults to true). Only tracks Jamendo allows to be downloaded are
-returned. When a track is picked, the app downloads its MP3 straight from Jamendo's storage into
+`{ query, page, instrumental }` returns the top 5 tracks a page (an empty query lists tracks without a
+search). When a track is picked, the app downloads its MP3 straight from Jamendo's storage into
 the project's `assets/` as `jamendo_<id>.mp3` and writes `jamendo_<id>.credit.json` beside it, so
 the sidebar can show the artist and licence and copy a credit line for the video description.
 Replies are cached in `jamendo_cache` (migration `20261025000000_jamendo_cache.sql`) the same way
-as `unsplash_cache`.
+as `unsplash_cache` (rows written from Openverse start with `ov5|`); an old reply is served when
+Openverse refuses or is down.
 
 Licences. Music set under a video is an Adaptation in every Creative Commons 3.0 licence
 (§1(a): synchronising a musical work with a moving image, "synching"). So:
@@ -117,8 +122,8 @@ Licences. Music set under a video is an Adaptation in every Creative Commons 3.0
 | CC BY-ND, BY-NC-ND | not allowed (no Adaptations) | never |
 | none given | unknown | never |
 
-The function asks Jamendo for `ccnd=false&ccsa=false` (and `ccnc=false` unless `noncommercial`)
-and checks each track's `license_ccurl` again; the app checks once more before showing a track
+The function asks Openverse for `license=by` (`by,by-nc` with `noncommercial`) and checks each
+track's licence URL again; the app checks once more before showing a track
 and before downloading one. The credit line the app copies names the title, artist, track page
 and licence with its link, which is what CC BY asks for.
 
