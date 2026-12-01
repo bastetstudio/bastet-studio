@@ -136,12 +136,16 @@ serve(async (req) => {
   try {
     const bearer = await accessToken();
     r = await fetch(`${API}?${params}`, { headers: { "User-Agent": UA, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) } });
-    if (r.status === 401 && bearer) {
+    body = await r.json().catch(() => null);
+    // 401 also means a page past the 240 results Openverse gives ("pagination depth"), which
+    // says nothing about the token
+    if (r.status === 401 && bearer && !/pagination depth/i.test(String(body?.detail))) {
       // the token was refused (expired or revoked): drop it and ask anonymously
       token = null;
       r = await fetch(`${API}?${params}`, { headers: { "User-Agent": UA } });
+      body = await r.json().catch(() => null);
     }
-    body = r.ok ? await r.json().catch(() => null) : null;
+    if (!r.ok) body = null;
   } catch (e) {
     console.warn(`openverse: ${e}`);
   }
