@@ -12,7 +12,8 @@
 //
 // Only tracks Jamendo allows to be downloaded are returned; `download` is the MP3 the app fetches
 // straight from Jamendo's storage. Replies are cached in `jamendo_cache` like `unsplash_cache`:
-// fresh rows answer without calling Jamendo, a stale row is served when Jamendo refuses.
+// fresh rows answer without calling Jamendo, a stale row is served when Jamendo refuses or
+// answers empty.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
@@ -70,6 +71,8 @@ serve(async (req) => {
     audiodlformat: "mp32",
     imagesize: "100",
     order: q ? "relevance" : "popularity_month",
+    // since late November 2026 `license_ccurl` comes back empty unless licences are asked for
+    include: "licenses",
   });
   if (q) params.set("search", q);
   if (inst) params.set("vocalinstrumental", "instrumental");
@@ -98,8 +101,14 @@ serve(async (req) => {
   const raw = body.results?.length ?? 0;
   const totalPages = raw < PER_PAGE ? p : Math.min(50, p + 1);
   const reply = { results: list.map(track), totalPages };
-  // an empty page may be one of Jamendo's blank answers: never keep it
-  if (raw === 0) return json(reply);
+  // an empty page may be one of Jamendo's blank answers: never keep it, and serve an old answer
+  // instead (since late November 2026 Jamendo answers every search, order and licence filter
+  // with an empty "success")
+  if (raw === 0) {
+    if (cached) return json({ ...cached.body, cached: true, stale: true });
+    console.warn(`jamendo: empty answer three times for "${cacheKey}"`);
+    return json(reply);
+  }
   await db.from("jamendo_cache").upsert({ key: cacheKey, body: reply, fetched_at: new Date().toISOString() });
   await db.from("jamendo_cache").delete().lt("fetched_at", new Date(Date.now() - PRUNE_MS).toISOString());
   return json(reply);

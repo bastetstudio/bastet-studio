@@ -104,7 +104,7 @@ returned. When a track is picked, the app downloads its MP3 straight from Jamend
 the project's `assets/` as `jamendo_<id>.mp3` and writes `jamendo_<id>.credit.json` beside it, so
 the sidebar can show the artist and licence and copy a credit line for the video description.
 Replies are cached in `jamendo_cache` (migration `20261025000000_jamendo_cache.sql`) the same way
-as `unsplash_cache`.
+as `unsplash_cache`; an old reply is served when Jamendo refuses or keeps answering empty.
 
 Licences. Music set under a video is an Adaptation in every Creative Commons 3.0 licence
 (§1(a): synchronising a musical work with a moving image, "synching"). So:
@@ -118,7 +118,8 @@ Licences. Music set under a video is an Adaptation in every Creative Commons 3.0
 | none given | unknown | never |
 
 The function asks Jamendo for `ccnd=false&ccsa=false` (and `ccnc=false` unless `noncommercial`)
-and checks each track's `license_ccurl` again; the app checks once more before showing a track
+with `include=licenses` (without it Jamendo has sent `license_ccurl` empty since late November
+2026) and checks each track's `license_ccurl` again; the app checks once more before showing a track
 and before downloading one. The credit line the app copies names the title, artist, track page
 and licence with its link, which is what CC BY asks for.
 
