@@ -7,6 +7,7 @@
 //   → { results: [{ id, name, artist, duration, image, download, licenseUrl, shareUrl }], totalPages }
 //     (an empty query lists tracks without a search; Openverse has no popularity order)
 // `id` is Jamendo's track id, so files (`jamendo_<id>.mp3`) and favourites stay the same.
+// Each page holds the top 5 tracks.
 // `instrumental` is accepted but not applied: Openverse has no vocal/instrumental filter.
 //
 // Licences: background music is synchronised with a video, which every Creative Commons licence
@@ -24,7 +25,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const API = "https://api.openverse.org/v1/audio/";
-const PER_PAGE = 20;
+// the top 5 of a search a page
+const PER_PAGE = 5;
 // Search replies younger than this are served from the cache.
 const TTL_MS = 6 * 60 * 60 * 1000;
 // Rows not refreshed for this long are deleted.
@@ -79,8 +81,8 @@ serve(async (req) => {
   // normalised so "Lo  Fi" and "lo fi" share a row
   const q = typeof query === "string" ? query.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 100) : "";
   const nc = noncommercial === true;
-  // "ov|": rows written from Openverse (older rows came from Jamendo's API)
-  const cacheKey = `ov|${q}|${p}|${nc ? "by,by-nc" : "by"}`;
+  // "ov5|": rows written from Openverse, 5 a page (older rows came from Jamendo's API or had 20)
+  const cacheKey = `ov5|${q}|${p}|${nc ? "by,by-nc" : "by"}`;
   const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
   const { data: cached } = await db.from("jamendo_cache").select("body, fetched_at").eq("key", cacheKey).maybeSingle();
   if (cached && Date.now() - new Date(cached.fetched_at).getTime() < TTL_MS) return json({ ...cached.body, cached: true });
