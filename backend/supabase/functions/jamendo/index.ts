@@ -19,6 +19,9 @@
 // `download` is the MP3 on Jamendo's storage that the app fetches. Replies are cached in
 // `jamendo_cache`: fresh rows answer without calling Openverse (anonymous use is limited to
 // 100 calls a minute and 1000 a day), a stale row is served when Openverse refuses or is down.
+// With OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET set (a registered Openverse app), calls
+// carry its access token for the registered app's higher limits; without them, or when the
+// token cannot be had, they are anonymous.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
@@ -31,6 +34,38 @@ const PER_PAGE = 5;
 const TTL_MS = 6 * 60 * 60 * 1000;
 // Rows not refreshed for this long are deleted.
 const PRUNE_MS = 7 * 24 * 60 * 60 * 1000;
+const UA = "ScreenForge (music search)";
+
+// The registered app's access token, kept while this instance lives and renewed a minute
+// before it expires. null: no app configured, or Openverse would not give a token.
+let token: { value: string; until: number } | null = null;
+let tokenRetryAt = 0;
+async function accessToken(): Promise<string | null> {
+  const id = Deno.env.get("OPENVERSE_CLIENT_ID");
+  const secret = Deno.env.get("OPENVERSE_CLIENT_SECRET");
+  if (!id || !secret) return null;
+  if (token && Date.now() < token.until) return token.value;
+  if (Date.now() < tokenRetryAt) return null;
+  try {
+    const r = await fetch("https://api.openverse.org/v1/auth_tokens/token/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA },
+      body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "client_credentials" }),
+    });
+    const b = r.ok ? await r.json().catch(() => null) : null;
+    if (typeof b?.access_token === "string") {
+      token = { value: b.access_token, until: Date.now() + Math.max(60, (Number(b.expires_in) || 3600) - 60) * 1000 };
+      return token.value;
+    }
+    console.warn(`openverse token: HTTP ${r.status}`);
+  } catch (e) {
+    console.warn(`openverse token: ${e}`);
+  }
+  // searches go on anonymously; ask again in five minutes
+  token = null;
+  tokenRetryAt = Date.now() + 5 * 60 * 1000;
+  return null;
+}
 
 // The licence part of a Creative Commons URL ("by", "by-nc" …), whatever its version or port.
 const ccKind = (url: unknown) => (typeof url === "string" ? /creativecommons\.org\/licenses\/([a-z-]+)\//.exec(url)?.[1] : undefined);
@@ -99,7 +134,13 @@ serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   let body: any = null;
   try {
-    r = await fetch(`${API}?${params}`, { headers: { "User-Agent": "ScreenForge (music search)" } });
+    const bearer = await accessToken();
+    r = await fetch(`${API}?${params}`, { headers: { "User-Agent": UA, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) } });
+    if (r.status === 401 && bearer) {
+      // the token was refused (expired or revoked): drop it and ask anonymously
+      token = null;
+      r = await fetch(`${API}?${params}`, { headers: { "User-Agent": UA } });
+    }
     body = r.ok ? await r.json().catch(() => null) : null;
   } catch (e) {
     console.warn(`openverse: ${e}`);
