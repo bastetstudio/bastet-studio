@@ -39,6 +39,16 @@ function describe(text) {
   }).join("");
 }
 
+// ISO 8601 duration for structured data: 107000 ms → PT1M47S.
+function isoDuration(ms) {
+  const t = Math.max(1, Math.round(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}${s ? `${s}S` : ""}`;
+}
+
+// JSON inside <script type="application/ld+json">: nothing in it may close the tag.
+const ldJson = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
+
 // The description's opening, for link previews (no chapter list).
 function summary(text) {
   const prose = String(text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !CHAPTER.test(l) && l !== "Chapters").join(" ");
@@ -153,26 +163,51 @@ async function render(id) {
   const about = summary(s.description);
   const tags = Array.isArray(s.tags) ? s.tags.filter((t) => typeof t === "string" && t) : [];
   const date = s.created_at ? new Date(s.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
+  const desc = about || `Watch “${title}”${s.duration_ms ? `, a ${duration(s.duration_ms)} video` : ""} recorded and shared with ScreenForge.`;
+  const uploaded = s.created_at ? new Date(s.created_at).toISOString() : "";
+  // what Google reads to list the page as a video result (thumbnail, length, date)
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: title,
+    description: String(s.description || desc).slice(0, 2000),
+    url: s.url,
+    contentUrl: s.video,
+    encodingFormat: "video/mp4",
+    ...(s.poster ? { thumbnailUrl: [s.poster] } : {}),
+    ...(uploaded ? { uploadDate: uploaded } : {}),
+    ...(s.duration_ms ? { duration: isoDuration(s.duration_ms) } : {}),
+    ...(s.width ? { width: s.width, height: s.height } : {}),
+    ...(tags.length ? { keywords: tags.join(", ") } : {}),
+    interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: Number(s.views) || 0 },
+    publisher: { "@type": "Organization", name: "ScreenForge", url: "https://screenforge.studio/", logo: { "@type": "ImageObject", url: "https://screenforge.studio/favicon-512.png" } },
+  };
   const og = [
-    `<meta name="robots" content="noindex">`,
+    `<link rel="canonical" href="${esc(s.url)}">`,
+    `<meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">`,
     `<meta property="og:type" content="video.other">`,
     `<meta property="og:site_name" content="ScreenForge">`,
     `<meta property="og:title" content="${esc(title)}">`,
-    about ? `<meta name="description" content="${esc(about)}"><meta property="og:description" content="${esc(about)}"><meta name="twitter:description" content="${esc(about)}">` : "",
+    `<meta name="description" content="${esc(desc)}"><meta property="og:description" content="${esc(desc)}"><meta name="twitter:description" content="${esc(desc)}">`,
     tags.length ? `<meta name="keywords" content="${esc(tags.join(", "))}">` : "",
     `<meta property="og:url" content="${esc(s.url)}">`,
     `<meta property="og:video" content="${esc(s.video)}">`,
     `<meta property="og:video:secure_url" content="${esc(s.video)}">`,
     `<meta property="og:video:type" content="video/mp4">`,
     s.width ? `<meta property="og:video:width" content="${s.width}"><meta property="og:video:height" content="${s.height}">` : "",
-    s.poster ? `<meta property="og:image" content="${esc(s.poster)}"><meta name="twitter:image" content="${esc(s.poster)}">` : "",
+    s.duration_ms ? `<meta property="video:duration" content="${Math.round(s.duration_ms / 1000)}">` : "",
+    uploaded ? `<meta property="video:release_date" content="${uploaded}">` : "",
+    ...tags.slice(0, 10).map((t) => `<meta property="video:tag" content="${esc(t)}">`),
+    s.poster ? `<meta property="og:image" content="${esc(s.poster)}"><meta property="og:image:alt" content="${esc(title)}"><meta name="twitter:image" content="${esc(s.poster)}"><meta name="twitter:image:alt" content="${esc(title)}">` : "",
+    s.poster && s.width ? `<meta property="og:image:width" content="${s.width}"><meta property="og:image:height" content="${s.height}">` : "",
     `<meta name="twitter:card" content="${s.poster ? "summary_large_image" : "summary"}">`,
     `<meta name="twitter:title" content="${esc(title)}">`,
-  ].join("\n");
+    `<script type="application/ld+json">${ldJson(ld)}</script>`,
+  ].filter(Boolean).join("\n");
   const aspect = s.width && s.height ? ` style="aspect-ratio:${s.width}/${s.height}"` : "";
   const views = `${s.views + 1} view${s.views + 1 === 1 ? "" : "s"}`;
   const body = `<main>
-<div class="player"><video controls playsinline preload="metadata"${aspect}${s.poster ? ` poster="${esc(s.poster)}"` : ""} src="${esc(s.video)}"></video></div>
+<div class="player"><video controls playsinline preload="metadata" title="${esc(title)}"${aspect}${s.poster ? ` poster="${esc(s.poster)}"` : ""} src="${esc(s.video)}"></video></div>
 <div class="row"><div><h1>${esc(title)}</h1><p class="meta">${[date, duration(s.duration_ms), views].filter(Boolean).map(esc).join("<span>·</span>")}</p></div>
 <div class="actions"><button class="btn" id="copy" type="button">Copy link</button><button class="btn" id="qr" type="button" title="Show a QR code to scan"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><path d="M9.5 9.5h2.5v2.5h-2.5zM12.5 12.5h2v2h-2z" fill="currentColor" stroke="none"/></svg>QR code</button><a class="btn" href="${esc(s.video)}" download>Download</a></div></div>
 ${s.description || tags.length ? `<section class="about">${describe(s.description)}${tags.length ? `<div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</section>` : ""}
@@ -197,7 +232,14 @@ ${s.description || tags.length ? `<section class="about">${describe(s.descriptio
 // chapter times jump the player (and #t=… in the address starts there)
 (function(){var v=document.querySelector("video");if(!v)return;function go(t){v.currentTime=t;v.play().catch(function(){});v.scrollIntoView({behavior:"smooth",block:"center"})}
 document.querySelectorAll(".chapters a").forEach(function(a){a.onclick=function(e){e.preventDefault();go(Number(a.dataset.t));history.replaceState(null,"","#t="+a.dataset.t)}});
-var m=location.hash.match(/^#t=(\d+)$/);if(m)v.addEventListener("loadedmetadata",function(){v.currentTime=Number(m[1])},{once:true})})();
+var m=location.hash.match(/^#t=(\\d+)$/);if(m)v.addEventListener("loadedmetadata",function(){v.currentTime=Number(m[1])},{once:true})})();
+// on a phone, full screen turns the video sideways like YouTube does: lock the screen to the
+// video's orientation while it is full screen (Android Chrome and others with the Screen
+// Orientation API; iOS rotates its own full-screen player with the device)
+(function(){var v=document.querySelector("video");var o=screen.orientation;if(!v||!o||typeof o.lock!=="function")return;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement}
+function change(){if(fs()){var w=v.videoWidth||${Number(s.width) || 16},h=v.videoHeight||${Number(s.height) || 9};o.lock(w>=h?"landscape":"portrait").catch(function(){})}else{try{o.unlock()}catch(e){}}}
+document.addEventListener("fullscreenchange",change);document.addEventListener("webkitfullscreenchange",change)})();
 document.getElementById("copy").onclick=function(){var b=this;navigator.clipboard.writeText(${JSON.stringify(s.url)}).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy link"},1500)})};
 try{fetch(${JSON.stringify(`${SUPABASE_URL}/functions/v1/share`)},{method:"POST",keepalive:true,headers:{apikey:${JSON.stringify(SUPABASE_ANON_KEY)},Authorization:"Bearer "+${JSON.stringify(SUPABASE_ANON_KEY)},"Content-Type":"application/json"},body:JSON.stringify({action:"view",id:${JSON.stringify(id)}})})}catch(e){}
 </script>`;

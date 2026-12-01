@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://screenforge.studio/sitemap.xml
 Sitemap: https://screenforge.studio/changelog/sitemap.xml
+Sitemap: https://screenforge.studio/share-sitemap.xml
