@@ -94,11 +94,16 @@ empty "success", so the function searches Jamendo's catalogue on Openverse (api.
 `source=jamendo`) instead; the tracks, MP3s, covers and pages are still Jamendo's, and the
 request and reply are unchanged, so the app did not change. Openverse needs no key: anonymous
 use allows 100 calls a minute, 1000 a day and 240 results (48 pages of 5) a search, which the cache
-below keeps well within; register an Openverse app for more. Openverse has no
+below keeps well within. A registered Openverse app raises the daily limit to 10,000 (the minute
+and 240-result limits stay): register it once (`POST api.openverse.org/v1/auth_tokens/register/`
+with a name, description and contact email, then click the link in the email Openverse sends)
+and set its credentials as secrets; the function then fetches an access token, renews it before
+it expires, and falls back to anonymous calls if it cannot get one. Openverse has no
 vocal/instrumental filter, so `instrumental` is not applied, and no popularity order.
 `JAMENDO_CLIENT_ID` is no longer used.
 
 ```
+supabase secrets set OPENVERSE_CLIENT_ID=<client id> OPENVERSE_CLIENT_SECRET=<client secret>
 supabase db push
 supabase functions deploy jamendo
 ```
