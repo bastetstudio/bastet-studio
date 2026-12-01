@@ -19,8 +19,10 @@
 //   { action: "delete", device, key, id }    → { ok: true }: the link and its files are gone
 //   { action: "get", id }                    → public: what the share page shows (404: none)
 //   { action: "view", id }                   → public: counts a view
-//   { action: "sitemap" }                    → public: { links: [...] } every ready link, newest
-//       first, for the video sitemap at screenforge.studio/share-sitemap.xml
+//   { action: "sitemap_count" }              → public: { total, size }: ready links, and links per
+//       sitemap page, for the sitemap index at screenforge.studio/share-sitemap.xml
+//   { action: "sitemap", page? }             → public: { links: [...] } one page (from 1) of ready
+//       links, oldest first so a page keeps its links as new ones are added
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { cors, db, isActivated, isDevice, json } from "../_shared/activation.ts";
@@ -30,6 +32,8 @@ import { configured, deleteObject, MEDIA_URL, objectSize, posterKey, presignPut,
 const PAGE_URL = (Deno.env.get("SHARE_PAGE_URL") ?? "https://screenforge.studio/s/").replace(/\/?$/, "/");
 /** Largest video one link may hold (default 2 GiB). */
 const MAX_BYTES = Number(Deno.env.get("SHARE_MAX_BYTES") ?? String(2 * 1024 ** 3));
+/** Links in one sitemap page (functions/share-sitemap/[n].js): one database read, a small file. */
+const SITEMAP_PAGE = 1000;
 /** Storage one account may use across its links (default 100 GiB), and one computer without a
  * license (default 10 GiB). */
 const MAX_ACCOUNT_BYTES = Number(Deno.env.get("SHARE_MAX_ACCOUNT_BYTES") ?? String(100 * 1024 ** 3));
@@ -103,22 +107,26 @@ serve(async (req) => {
           width: data.width, height: data.height, duration_ms: data.duration_ms, views: data.views, created_at: data.created_at,
         });
       }
+      case "sitemap_count": {
+        const { count, error } = await client.from("share_links").select("id", { count: "exact", head: true }).eq("status", "ready");
+        if (error) throw new Error(error.message);
+        return json({ total: count ?? 0, size: SITEMAP_PAGE });
+      }
       case "sitemap": {
-        // what functions/share-sitemap.xml.js lists for search engines (a sitemap holds 50,000)
-        const links = [];
-        for (let from = 0; from < 50000; from += 1000) {
-          const { data, error } = await client.from("share_links").select("id, title, description, tags, duration_ms, has_poster, views, created_at, updated_at, rev").eq("status", "ready").order("updated_at", { ascending: false }).range(from, from + 999);
-          if (error) throw new Error(error.message);
-          for (const d of data ?? []) {
+        // what functions/share-sitemap/[n].js lists for search engines: one page, oldest first
+        const page = Number.isInteger(body.page) && body.page >= 1 ? body.page : 1;
+        const from = (page - 1) * SITEMAP_PAGE;
+        const { data, error } = await client.from("share_links").select("id, title, description, tags, duration_ms, has_poster, views, created_at, updated_at, rev").eq("status", "ready").order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, from + SITEMAP_PAGE - 1);
+        if (error) throw new Error(error.message);
+        return json({
+          links: (data ?? []).map((d) => {
             const v = d.rev ? `?v=${d.rev}` : "";
-            links.push({
-              url: urlFor(d.id), title: d.title, description: d.description ?? null, tags: d.tags ?? [], video: `${MEDIA_URL}/${videoKey(d.id)}${v}`,
+            return {
+              url: urlFor(d.id), title: d.title, description: d.description ? String(d.description).slice(0, 2048) : null, tags: (d.tags ?? []).slice(0, 32), video: `${MEDIA_URL}/${videoKey(d.id)}${v}`,
               poster: d.has_poster ? `${MEDIA_URL}/${posterKey(d.id)}${v}` : null, duration_ms: d.duration_ms, views: d.views, created_at: d.created_at, updated_at: d.updated_at ?? d.created_at,
-            });
-          }
-          if ((data ?? []).length < 1000) break;
-        }
-        return json({ links });
+            };
+          }),
+        });
       }
       case "view": {
         if (isId(body.id)) await client.rpc("share_view", { p_id: body.id });
