@@ -24,6 +24,40 @@ function duration(ms) {
 const CHAPTER = /^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/;
 const seconds = (t) => t.split(":").reduce((n, p) => n * 60 + Number(p), 0);
 
+// A credit line the app adds to a description: `Music: "Lights" by Ann (…)`, `Photo by Ann (…) on Unsplash (…)`.
+const CREDIT = /^(?:music|song|track|sound|audio|photo|image|picture|video|footage|icon|font)s?(?::|\s+by\b)/i;
+const isCredit = (l) => CREDIT.test(l.trim());
+
+// A description split into what it says and its credit lines (shown apart, small, at the end).
+function split(text) {
+  const lines = String(text ?? "").split("\n");
+  return { body: lines.filter((l) => !isCredit(l)).join("\n"), credits: lines.map((l) => l.trim()).filter(isCredit) };
+}
+
+const link = (url, label) => `<a href="${esc(url)}" rel="nofollow ugc noopener" target="_blank">${esc(label)}</a>`;
+// what a bare link shows: the address without its scheme, www and query
+const short = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
+
+// A line of plain text as HTML with its addresses as links. `Name (https://…)`, the way the app
+// writes credits, links the name: the words back to the last ": ", " by ", " on ", " under " or
+// ", " (`Photo by Ann (…) on Unsplash (…)` → Ann and Unsplash). A bare address shows short.
+function linkify(line) {
+  const re = /\s?\((https?:\/\/[^\s()]+)\)|https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]']/g;
+  let out = "", last = 0;
+  for (const m of line.matchAll(re)) {
+    const before = line.slice(last, m.index);
+    if (m[1]) {
+      const cut = Math.max(0, ...[": ", " by ", " on ", " under ", ", ", " · ", " - "].map((d) => { const i = before.lastIndexOf(d); return i < 0 ? 0 : i + d.length; }));
+      const name = before.slice(cut);
+      out += name.trim() ? esc(before.slice(0, cut)) + link(m[1], name) : esc(before) + " " + link(m[1], short(m[1]));
+    } else {
+      out += esc(before) + link(m[0], short(m[0]));
+    }
+    last = m.index + m[0].length;
+  }
+  return out + esc(line.slice(last));
+}
+
 // The description as HTML: paragraphs, and chapter lines as times that jump the player there.
 function describe(text) {
   const blocks = String(text ?? "").trim().split(/\n\s*\n/).filter((b) => b.trim());
@@ -35,7 +69,7 @@ function describe(text) {
       const items = chapters.map((l) => { const [, t, name] = l.match(CHAPTER); return `<li><a href="#t=${seconds(t)}" data-t="${seconds(t)}">${esc(t)}</a><span>${esc(name)}</span></li>`; }).join("");
       return `${head}<ol class="chapters">${items}</ol>`;
     }
-    return `<p>${lines.map(esc).join("<br>")}</p>`;
+    return `<p>${lines.map(linkify).join("<br>")}</p>`;
   }).join("");
 }
 
@@ -51,7 +85,7 @@ const ldJson = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 
 // The description's opening, for link previews (no chapter list).
 function summary(text) {
-  const prose = String(text ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !CHAPTER.test(l) && l !== "Chapters").join(" ");
+  const prose = split(text).body.split("\n").map((l) => l.trim()).filter((l) => l && !CHAPTER.test(l) && l !== "Chapters").join(" ");
   return prose.length > 200 ? prose.slice(0, 197).replace(/\s+\S*$/, "") + "…" : prose;
 }
 
@@ -80,6 +114,11 @@ h1{color:var(--white);font-size:22px;font-weight:600;letter-spacing:-.01em;margi
 .chapters a{color:var(--accent);text-decoration:none;font-variant-numeric:tabular-nums;min-width:52px}
 .chapters a:hover{text-decoration:underline}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.about a{color:var(--accent);text-decoration:none}
+.about a:hover{text-decoration:underline}
+.credits{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;line-height:1.7}
+.credits h2{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 2px}
+.credits a{color:var(--fg)}
 .tags span{color:var(--dim);font-size:12.5px;border:1px solid var(--line);border-radius:2px;padding:2px 8px}
 footer{margin-top:auto;padding-top:40px;padding-bottom:28px;color:var(--dim);font-size:13px;text-align:center}
 footer a{color:var(--fg)}
@@ -161,6 +200,7 @@ async function render(id) {
   }
   const title = s.title || "Screen recording";
   const about = summary(s.description);
+  const { body: prose, credits } = split(s.description);
   const tags = Array.isArray(s.tags) ? s.tags.filter((t) => typeof t === "string" && t) : [];
   const date = s.created_at ? new Date(s.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
   const desc = about || `Watch “${title}”${s.duration_ms ? `, a ${duration(s.duration_ms)} video` : ""} recorded and shared with ScreenForge.`;
@@ -170,7 +210,7 @@ async function render(id) {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: title,
-    description: String(s.description || desc).slice(0, 2000),
+    description: (prose.trim() || desc).slice(0, 2000),
     url: s.url,
     contentUrl: s.video,
     encodingFormat: "video/mp4",
@@ -210,7 +250,7 @@ async function render(id) {
 <div class="player"><video controls playsinline preload="metadata" title="${esc(title)}"${aspect}${s.poster ? ` poster="${esc(s.poster)}"` : ""} src="${esc(s.video)}"></video></div>
 <div class="row"><div><h1>${esc(title)}</h1><p class="meta">${[date, duration(s.duration_ms), views].filter(Boolean).map(esc).join("<span>·</span>")}</p></div>
 <div class="actions"><button class="btn" id="copy" type="button">Copy link</button><button class="btn" id="qr" type="button" title="Show a QR code to scan"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><path d="M9.5 9.5h2.5v2.5h-2.5zM12.5 12.5h2v2h-2z" fill="currentColor" stroke="none"/></svg>QR code</button><a class="btn" href="${esc(s.video)}" download>Download</a></div></div>
-${s.description || tags.length ? `<section class="about">${describe(s.description)}${tags.length ? `<div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</section>` : ""}
+${prose.trim() || tags.length || credits.length ? `<section class="about">${describe(prose)}${tags.length ? `<div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}${credits.length ? `<div class="credits"><h2>Credits</h2>${credits.map((l) => `<div>${linkify(l)}</div>`).join("")}</div>` : ""}</section>` : ""}
 </main>
 <div id="qr-view" role="dialog" aria-modal="true" aria-label="QR code for this video"><span class="qr" id="qr-big"></span><p>${esc(String(s.url).replace(/^https?:\/\//, ""))}</p><button class="btn" id="qr-close" type="button">Close</button></div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous"></script>
