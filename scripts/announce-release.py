@@ -9,6 +9,8 @@ version once, so running it again for the same version sends nothing.
   RELEASE_ANNOUNCE_TOKEN=… GH_TOKEN=… python3 scripts/announce-release.py v1.4.0
   … python3 scripts/announce-release.py v1.4.0 --test-to you@example.com   # only to you
   … python3 scripts/announce-release.py v1.4.0 --print                     # show the changes, send nothing
+  RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --install-template
+      # create or replace the Resend Template the email is made from (template.ts) and publish it
 """
 import argparse
 import importlib.util
@@ -36,12 +38,30 @@ def fetch_release(tag):
         return json.load(r)
 
 
+def post(body):
+    token = os.environ.get("RELEASE_ANNOUNCE_TOKEN")
+    if not token:
+        sys.exit("RELEASE_ANNOUNCE_TOKEN is not set")
+    req = urllib.request.Request(FUNCTION, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "x-announce-token": token})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"release-announce answered {e.code}: {e.read().decode(errors='replace')}")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("tag", help="release tag, e.g. v1.4.0")
+    ap.add_argument("tag", nargs="?", help="release tag, e.g. v1.4.0")
+    ap.add_argument("--install-template", action="store_true", help="create or replace the Resend Template and publish it")
     ap.add_argument("--test-to", help="send only to this address and record nothing")
     ap.add_argument("--print", action="store_true", help="print the changes and send nothing")
     a = ap.parse_args()
+    if a.install_template:
+        print(json.dumps(post({"action": "install_template"})))
+        return
+    if not a.tag:
+        ap.error("a release tag is needed")
 
     release = fetch_release(a.tag)
     if release.get("draft") or release.get("prerelease"):
@@ -55,18 +75,10 @@ def main():
     if a.print:
         return
 
-    token = os.environ.get("RELEASE_ANNOUNCE_TOKEN")
-    if not token:
-        sys.exit("RELEASE_ANNOUNCE_TOKEN is not set")
     body = {"version": version, "changes": changes}
     if a.test_to:
         body["test_to"] = a.test_to
-    req = urllib.request.Request(FUNCTION, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "x-announce-token": token})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            reply = json.load(r)
-    except urllib.error.HTTPError as e:
-        sys.exit(f"release-announce answered {e.code}: {e.read().decode(errors='replace')}")
+    reply = post(body)
     print(json.dumps(reply))
     if reply.get("failed"):
         sys.exit(f"{reply['failed']} emails were not sent (see the function's logs)")

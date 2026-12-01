@@ -8,6 +8,10 @@
 //   the email shows the first few, like the changelog digest, and links to the full list.
 //   `test_to`: send only to that address and record nothing (a dry run to see the email).
 //   A version already in `release_announcements` is not sent again ({ skipped: "already sent" }).
+//   The email is the Resend Template `release-announcement` (template.ts), filled with variables.
+//
+// POST { action: "install_template" } (same header) → creates or replaces that template from
+//   template.ts and publishes it. Between installs it can be edited in Resend's dashboard.
 //
 // GET ?u=<email>&s=<signature> → the unsubscribe link in every email: the address goes into
 //   `email_optouts` and gets no more of these (purchase and sign-in emails still go out). Mail
@@ -18,10 +22,9 @@
 // minus the opt-outs. Sent through Resend's batch API, 100 a call, one email per address.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { ALIAS, HTML, SLOTS, TEXT, VARIABLES } from "./template.ts";
 
 const SITE = "https://screenforge.studio";
-// how many changes the email lists before "and n more", as on the changelog digest
-const SHOWN = 6;
 const BATCH = 100;
 const VERSION = /^\d+\.\d+\.\d+$/;
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -33,8 +36,6 @@ const page = (title: string, text: string) =>
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-// `code` spans as on the changelog
-const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 async function sign(email: string): Promise<string> {
   const secret = Deno.env.get("RELEASE_ANNOUNCE_TOKEN") ?? "";
@@ -48,38 +49,40 @@ function unsubscribeUrl(email: string, sig: string) {
   return `${base}?u=${encodeURIComponent(email)}&s=${sig}`;
 }
 
-function message(version: string, changes: string[], unsubscribe: string) {
-  const shown = changes.slice(0, SHOWN);
+// The template's variables for one recipient: the first changes in the slots, the rest counted.
+// Backticks (code spans on the changelog) are dropped: the slots are plain text.
+function variables(version: string, changes: string[], unsubscribe: string) {
+  const list = changes.length ? changes : ["Fixes and smaller improvements."];
+  const shown = list.slice(0, SLOTS);
   const more = changes.length - shown.length;
   const url = `${SITE}/changelog/v${version}/`;
-  const download = `${SITE}/download`;
-  const subject = `ScreenForge ${version} is out`;
-  const list = shown.length ? shown : ["Fixes and smaller improvements."];
-  const text = [
-    `ScreenForge ${version} is out.`,
-    "",
-    "What's new:",
-    ...list.map((c) => `- ${c}`),
-    ...(more > 0 ? [`…and ${more} more: ${url}`] : [`All the details: ${url}`]),
-    "",
-    "ScreenForge tells you about the update when you open it, or download it here:",
-    download,
-    "",
-    "Thanks for using ScreenForge.",
-    "",
-    "--",
-    `You get this because you have a ScreenForge license. No more update emails: ${unsubscribe}`,
-  ].join("\n");
-  const html = `<div style="font:15px/1.55 -apple-system,system-ui,'Segoe UI',sans-serif;color:#1d1d1f;max-width:34rem">
-<h1 style="font-size:20px;margin:0 0 12px">ScreenForge ${esc(version)} is out</h1>
-<p style="margin:0 0 6px">What's new:</p>
-<ul style="margin:0 0 12px;padding-left:20px">${list.map((c) => `<li style="margin:2px 0">${inline(c)}</li>`).join("")}</ul>
-<p style="margin:0 0 16px"><a href="${url}">${more > 0 ? `See all ${changes.length} changes` : "Read it on the changelog"}</a></p>
-<p style="margin:0 0 16px">ScreenForge tells you about the update when you open it, or <a href="${download}">download it here</a>.</p>
-<p style="margin:0 0 24px">Thanks for using ScreenForge.</p>
-<p style="font-size:12px;color:#86868b;margin:0">You get this because you have a ScreenForge license. <a href="${unsubscribe}" style="color:#86868b">No more update emails</a>.</p>
-</div>`;
-  return { subject, text, html };
+  const v: Record<string, string> = {
+    VERSION: version,
+    MORE: more > 0 ? `…and ${more} more on the changelog` : "",
+    CHANGELOG_URL: url,
+    DOWNLOAD_URL: `${SITE}/download`,
+    OPTOUT_URL: unsubscribe,
+  };
+  for (let i = 0; i < SLOTS; i++) v[`CHANGE_${i + 1}`] = shown[i] ? `•  ${shown[i].replace(/`/g, "")}`.slice(0, 2000) : "";
+  return v;
+}
+
+const resend = (api: string, method: string, path: string, body?: unknown) =>
+  fetch(`https://api.resend.com${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+// Create the Resend Template from template.ts, or replace the one there, and publish it.
+async function installTemplate(api: string) {
+  const def = { name: "Release announcement", alias: ALIAS, html: HTML, text: TEXT, variables: VARIABLES };
+  const exists = (await resend(api, "GET", `/templates/${ALIAS}`)).ok;
+  const r = exists ? await resend(api, "PATCH", `/templates/${ALIAS}`, def) : await resend(api, "POST", "/templates", def);
+  if (!r.ok) return { error: `${exists ? "update" : "create"} failed: ${r.status} ${await r.text()}` };
+  const pub = await resend(api, "POST", `/templates/${ALIAS}/publish`);
+  if (!pub.ok) return { error: `publish failed: ${pub.status} ${await pub.text()}` };
+  return { installed: ALIAS, updated: exists };
 }
 
 serve(async (req) => {
@@ -102,6 +105,12 @@ serve(async (req) => {
   const api = Deno.env.get("RESEND_API_KEY");
   if (!api) return json({ error: "RESEND_API_KEY not set" }, 500);
   const body = await req.json().catch(() => ({}));
+  if (body.action === "install_template") {
+    const r = await installTemplate(api);
+    return json(r, "error" in r ? 502 : 200);
+  }
+  // the template must be there before a version is claimed, or every email would fail
+  if (!(await resend(api, "GET", `/templates/${ALIAS}`)).ok) return json({ error: `Resend template ${ALIAS} not found: install it first ({ action: "install_template" })` }, 500);
   const version = typeof body.version === "string" ? body.version.replace(/^v/, "") : "";
   if (!VERSION.test(version)) return json({ error: "version must be X.Y.Z" }, 400);
   const changes: string[] = Array.isArray(body.changes) ? body.changes.filter((c: unknown) => typeof c === "string" && c.trim()).map((c: string) => c.trim().slice(0, 300)).slice(0, 100) : [];
@@ -133,14 +142,9 @@ serve(async (req) => {
   for (let i = 0; i < recipients.length; i += BATCH) {
     const emails = await Promise.all(recipients.slice(i, i + BATCH).map(async (to) => {
       const unsubscribe = unsubscribeUrl(to, await sign(to));
-      const m = message(version, changes, unsubscribe);
-      return { from, to: [to], subject: m.subject, text: m.text, html: m.html, headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
+      return { from, to: [to], subject: `ScreenForge ${version} is out`, template: { id: ALIAS, variables: variables(version, changes, unsubscribe) }, headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
     }));
-    const r = await fetch("https://api.resend.com/emails/batch", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
-      body: JSON.stringify(emails),
-    });
+    const r = await resend(api, "POST", "/emails/batch", emails);
     if (r.ok) sent += emails.length;
     else { failed += emails.length; console.error("resend batch", r.status, await r.text()); }
   }
