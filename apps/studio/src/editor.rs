@@ -740,6 +740,23 @@ impl Editor {
     }
 
     /// Select a voice-over (and nothing else).
+    /// Open sidebar page `s` (a rail icon or ⌘-number). Going to another page lets go of the
+    /// selected timeline item: its settings sit above every page's own, so a selected item
+    /// (a narration take is selected when it is read) would otherwise hide the page that was
+    /// asked for and the switch would look like it did nothing.
+    pub fn open_section(&mut self, s: Section) {
+        if s != self.section {
+            self.selected_clip = None;
+            self.selected_voice_over = None;
+            self.selected_zoom = None;
+            self.selected_slice = None;
+            self.selected_mask = None;
+            self.selected_audio = None;
+        }
+        self.section = s;
+        self.sidebar_open = true;
+    }
+
     pub fn select_voice_over(&mut self, id: String) {
         self.selected_clip = None;
         self.selected_voice_over = Some(id);
@@ -1056,8 +1073,7 @@ impl Editor {
             }
         }
         if let Some(s) = section {
-            self.section = s;
-            self.sidebar_open = true;
+            self.open_section(s);
         }
         if agent {
             self.section = Section::Agent;
@@ -1412,7 +1428,7 @@ impl Editor {
                     ui.spacing_mut().item_spacing.y = 6.0;
                     for s in Section::ALL {
                         if widgets::rail_icon(ui, s.icon(), self.section == s, s.title()).clicked() {
-                            self.section = s;
+                            self.open_section(s);
                         }
                     }
                 });
@@ -1428,7 +1444,10 @@ impl Editor {
         self.sidebar_open = sidebar_open;
 
         // ── bottom: transport + timeline ──
-        egui::Panel::bottom("timeline").resizable(true).default_size(280.0).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
+        // opens at a quarter of the height below the title bar, so the preview gets three times
+        // the room of the timeline (dragging the edge still resizes it)
+        let timeline_h = (root.available_height() / 4.0).max(200.0);
+        egui::Panel::bottom("timeline").resizable(true).default_size(timeline_h).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
             self.transport_ui(ui);
             ui.add_space(4.0);
             let mut tl = std::mem::take(&mut self.timeline);

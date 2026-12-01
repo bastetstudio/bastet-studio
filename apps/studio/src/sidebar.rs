@@ -215,7 +215,7 @@ pub fn zoom_item_ui(ed: &mut Editor, ui: &mut egui::Ui) {
 
 
 /// Sidebar pages, selected from the icon rail (⌘1 … ⌘0 in Screen Studio).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Section {
     General,
     Cursor,
@@ -301,7 +301,8 @@ pub fn ui(ed: &mut Editor, ui: &mut egui::Ui, section: Section) {
     scroll.bar_inner_margin = 8.0;
     scroll.bar_outer_margin = 0.0;
     ui.spacing_mut().scroll = scroll;
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+    // each page keeps its own scroll position (one shared offset opened a page part way down)
+    egui::ScrollArea::vertical().id_salt(("sidebar_page", section)).auto_shrink([false, false]).show(ui, |ui| {
         ui.add_space(8.0);
         if ed.selected_zoom.is_some() {
             zoom_item_ui(ed, ui);
