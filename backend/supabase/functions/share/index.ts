@@ -19,6 +19,8 @@
 //   { action: "delete", device, key, id }    → { ok: true }: the link and its files are gone
 //   { action: "get", id }                    → public: what the share page shows (404: none)
 //   { action: "view", id }                   → public: counts a view
+//   { action: "sitemap" }                    → public: { links: [...] } every ready link, newest
+//       first, for the video sitemap at screenforge.studio/share-sitemap.xml
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { cors, db, isActivated, isDevice, json } from "../_shared/activation.ts";
@@ -100,6 +102,23 @@ serve(async (req) => {
           poster: data.has_poster ? `${MEDIA_URL}/${posterKey(data.id)}${v}` : null,
           width: data.width, height: data.height, duration_ms: data.duration_ms, views: data.views, created_at: data.created_at,
         });
+      }
+      case "sitemap": {
+        // what functions/share-sitemap.xml.js lists for search engines (a sitemap holds 50,000)
+        const links = [];
+        for (let from = 0; from < 50000; from += 1000) {
+          const { data, error } = await client.from("share_links").select("id, title, description, tags, duration_ms, has_poster, views, created_at, updated_at, rev").eq("status", "ready").order("updated_at", { ascending: false }).range(from, from + 999);
+          if (error) throw new Error(error.message);
+          for (const d of data ?? []) {
+            const v = d.rev ? `?v=${d.rev}` : "";
+            links.push({
+              url: urlFor(d.id), title: d.title, description: d.description ?? null, tags: d.tags ?? [], video: `${MEDIA_URL}/${videoKey(d.id)}${v}`,
+              poster: d.has_poster ? `${MEDIA_URL}/${posterKey(d.id)}${v}` : null, duration_ms: d.duration_ms, views: d.views, created_at: d.created_at, updated_at: d.updated_at ?? d.created_at,
+            });
+          }
+          if ((data ?? []).length < 1000) break;
+        }
+        return json({ links });
       }
       case "view": {
         if (isId(body.id)) await client.rpc("share_view", { p_id: body.id });
