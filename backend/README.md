@@ -288,3 +288,30 @@ paying stay until they delete them; the plan's voice-slot limit is the thing to 
 Licence. ElevenLabs' Free plan has no commercial licence; the workspace needs a paid plan
 (Starter or above) before the voices are offered to customers, and enough characters or
 usage-based billing for everyone's narration.
+
+### Release emails (new version announcements)
+
+`release-announce` emails every license holder (lifetime licenses, and monthly ones that have
+not expired, once per address) when a version is published, so people hear about updates
+without checking the changelog. The email lists the release's changes the way the changelog
+digest does (the first six, then a link to the rest) and links to the download page. The last
+step of `.github/workflows/release.yml` runs `scripts/announce-release.py <tag>` for every
+published, non-draft release (the workflow's `announce` input turns it off for one run).
+
+- Once per version: `release_announcements` (migration `20261202000000`) records each version
+  sent; a re-run of the workflow sends nothing.
+- Unsubscribe: every email has a signed link (and `List-Unsubscribe` one-click headers); the
+  address goes into `email_optouts`. License and sign-in emails still go out.
+- Sender: `ANNOUNCE_FROM_EMAIL`, else `LICENSE_FROM_EMAIL` (a domain verified in Resend).
+
+```
+supabase db push
+supabase secrets set RELEASE_ANNOUNCE_TOKEN=$(openssl rand -hex 32)   # same value as the GitHub secret
+supabase functions deploy release-announce --no-verify-jwt           # unsubscribe links carry no JWT
+gh secret set RELEASE_ANNOUNCE_TOKEN                                  # paste the same value
+# see the email first: only to you, nothing recorded
+RELEASE_ANNOUNCE_TOKEN=… GH_TOKEN=$(gh auth token) python3 scripts/announce-release.py v0.1.70 --test-to you@example.com
+```
+
+A release left as a draft and published by hand later is not emailed by the workflow: run the
+script for its tag.

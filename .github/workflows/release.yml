@@ -23,6 +23,10 @@ on:
         description: 'Leave the release as a draft'
         type: boolean
         default: false
+      announce:
+        description: 'Email license holders that this version is out'
+        type: boolean
+        default: true
 permissions:
   contents: write
   actions: write   # start the site deploy (release notes pages) once published
@@ -311,3 +315,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh workflow run site.yml --ref main
+      - name: Email license holders about this version
+        # the changes as the changelog lists them; the backend sends each version once, so a
+        # re-run sends nothing (backend/supabase/functions/release-announce)
+        if: ${{ inputs.draft != true && inputs.announce != false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ANNOUNCE_TOKEN: ${{ secrets.RELEASE_ANNOUNCE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_ANNOUNCE_TOKEN" ]; then
+            echo "::warning::RELEASE_ANNOUNCE_TOKEN not set; license holders were not emailed about ${{ github.ref_name }}"
+            exit 0
+          fi
+          python3 scripts/announce-release.py "${{ github.ref_name }}"
