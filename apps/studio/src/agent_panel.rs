@@ -1023,25 +1023,6 @@ impl AgentPanel {
                     }
                 });
             }
-            // queued messages: dim bubbles, each with × to take it out
-            let mut remove = None;
-            for (i, q) in self.queue.iter().enumerate() {
-                egui::Frame::NONE.stroke(Stroke::new(1.0, pal.border)).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(10, 7)).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(if i == 0 { "Next" } else { "Queued" }).size(11.0).color(pal.text_faint));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove from the queue").clicked() {
-                                remove = Some(i);
-                            }
-                        });
-                    });
-                    ui.add(egui::Label::new(RichText::new(q).size(13.5).color(pal.text_dim)).wrap());
-                });
-            }
-            if let Some(i) = remove {
-                self.queue.remove(i);
-            }
         });
         if let Some(s) = suggestion {
             self.send(ed, ui.ctx(), s);
@@ -1050,6 +1031,27 @@ impl AgentPanel {
         // ── composer: one card with the message and a footer (model, send), as in Cursor ──
         ui.add_space(8.0);
         let top = ui.cursor().top();
+        // queued messages, right above the field they were typed in (counted in the composer's
+        // height, so the chat above leaves room): one line each, × takes one out
+        let mut remove = None;
+        for (i, q) in self.queue.iter().enumerate() {
+            egui::Frame::NONE.fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(if i == 0 { "Next" } else { "Queued" }).size(11.0).color(pal.text_faint));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove from the queue").clicked() {
+                            remove = Some(i);
+                        }
+                        ui.add(egui::Label::new(RichText::new(q).size(13.0).color(pal.text_dim)).truncate()).on_hover_text(q);
+                    });
+                });
+            });
+            ui.add_space(4.0);
+        }
+        if let Some(i) = remove {
+            self.queue.remove(i);
+        }
         let id = egui::Id::new("agent_input");
         let focused = ui.memory(|m| m.has_focus(id));
         // Enter sends, Shift+Enter starts a new line (consume_key ignores an extra Shift, so
