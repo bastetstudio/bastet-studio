@@ -233,6 +233,7 @@ US$7.99/month
 cancel anytime · credits refill every month
 
 - The AI editor, built in: describe the video and it edits hands-free
+- Automatic zooms that follow your cursor and clicks
 - Auto edit a whole recording: cuts, zooms, captions and narration
 - 400 AI credits a month; top-up packs never expire
 - Unlimited export to MP4, ProRes, GIF and WebM
@@ -396,6 +397,7 @@ US$7.99/month
 cancel anytime · credits refill every month
 
 - The AI editor, built in: describe the video you want and it edits hands-free: cuts, zooms, captions, narration, music and titles
+- Automatic zooms that follow your cursor and clicks, with a smooth cursor and captions
 - Auto edit a whole recording in one go: pauses and filler words out, zooms on the clicks
 - 400 AI credits every month, about 1¢ of Claude each; top-up packs never expire
 - Unlimited export to MP4, ProRes, GIF and WebM, like Creator
