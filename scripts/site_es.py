@@ -271,7 +271,7 @@ PRICING = [
     ('<li>Record a display, a window or an area</li>', '<li>Graba una pantalla, una ventana o un área</li>'),
     ('<li>Automatic zooms, captions and the independent audio track</li>', '<li>Zooms automáticos, subtítulos y la pista de audio independiente</li>'),
     ('<li>Cut, trim and add music on the timeline, with on-device voice-over</li>', '<li>Corta, recorta y añade música en la línea de tiempo, con voz en off en tu dispositivo</li>'),
-    ('<li>The AI agent with 100 free credits, enough to edit a short video; top up anytime</li>', '<li>El agente de IA con 100 créditos gratis, suficientes para editar un vídeo corto; recarga cuando quieras</li>'),
+    ('<li>The AI agent with 50 free credits, enough to try it on a short video; top up anytime</li>', '<li>El agente de IA con 50 créditos gratis, suficientes para probarlo en un vídeo corto; recarga cuando quieras</li>'),
     ('<li>Export when you’re ready, with Pro or Creator</li>', '<li>Exporta cuando quieras, con Pro o Creator</li>'),
     ('<span class="os-label">Download for macOS</span>', '<span class="os-label">Descargar para macOS</span>'),
     ('<p class="foot">Make the whole video before you spend anything, and pick a plan only when it’s worth exporting.</p>',

@@ -9,7 +9,7 @@ import { newestLicense } from "./activation.ts";
 /** Pro's credits per billing period. */
 export const MONTHLY_CREDITS = Number(Deno.env.get("AGENT_MONTHLY_CREDITS") ?? "400");
 /** Free credits each computer gets, spent before its account's (enough to edit one short video). */
-export const TRIAL_CREDITS = Number(Deno.env.get("AGENT_TRIAL_CREDITS") ?? "100");
+export const TRIAL_CREDITS = Number(Deno.env.get("AGENT_TRIAL_CREDITS") ?? "50");
 /** License emails that may use the agent without Pro (the team), comma separated. */
 const STAFF = (Deno.env.get("AGENT_STAFF_EMAILS") ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 

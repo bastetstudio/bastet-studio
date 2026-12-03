@@ -382,7 +382,7 @@ no account · no key · no card
 - Record a display, a window or an area
 - Automatic zooms, captions and the independent audio track
 - Cut, trim and add music on the timeline, with on-device voice-over
-- The AI agent with 100 free credits, enough to edit a short video; top up anytime
+- The AI agent with 50 free credits, enough to try it on a short video; top up anytime
 - Export when you’re ready, with Pro or Creator
 
 Download for macOS

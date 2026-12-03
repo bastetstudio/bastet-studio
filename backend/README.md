@@ -171,7 +171,7 @@ supabase functions deploy agent
   per-device cap is off in production since 23 October 2026). Device ids are not secret,
   so the per-device cap alone does not stop abuse; the total cap is the backstop.
 - The agent is for everyone: each computer gets `AGENT_TRIAL_CREDITS` free credits (default
-  100), spent first; Pro adds `AGENT_MONTHLY_CREDITS` a month (default 400, at US$7.99). Packs
+  50), spent first; Pro adds `AGENT_MONTHLY_CREDITS` a month (default 400, at US$7.99). Packs
   are sold to any email: a computer that is not signed in buys through a claimed checkout and is
   signed in to that email's credits by `license-claim`; an email with credits but no license
   signs in with the emailed code (`license-activate` answers `{ plan: "credits" }`, no key).
