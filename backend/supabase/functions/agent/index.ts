@@ -4,8 +4,8 @@
 //
 // Only what the agent needs is forwarded (known models, its own tools, capped max_tokens), so
 // this is not a general Claude proxy. Each request is paid in credits (_shared/credits.ts):
-// the account of the license the computer is activated for (Pro's monthly credits, then
-// top-ups), or a few trial credits on a computer without one. A request needs a positive
+// the computer's free trial credits first, then the account it is signed in to (Pro's monthly
+// credits, then top-ups). A request needs a positive
 // balance; its cost is taken after Claude answers and the new balance is returned with the
 // message (`sf_credits`). AGENT_TOTAL_DAILY_USD still caps everyone together per UTC day as a
 // backstop; AGENT_DEVICE_DAILY_USD per computer (0 turns a cap off).
@@ -21,7 +21,7 @@ const fail = (message: string, status: number) => json({ error: { message } }, s
 /** Why a request was refused for lack of credits, in the app's words. */
 const outOfCredits = (p: Payer) =>
   !p.email
-    ? `Your free agent credits are used up. Upgrade to Pro for ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month (and export).`
+    ? `Your free credits are used up. Top up from the credits button, or get Pro: ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month and export for US$7.99.`
     : p.pro
     ? "This month's credits are used up. Top up to keep going, or wait for your next billing date."
     : `You're out of agent credits. Top up, or upgrade to Pro for ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month.`;
@@ -71,8 +71,7 @@ serve(async (req) => {
   if (DEVICE_DAILY_USD > 0 && Number(spent?.device_usd ?? 0) >= DEVICE_DAILY_USD) return fail("Today's agent allowance on this computer is used up. It starts again tomorrow.", 402);
   if (TOTAL_DAILY_USD > 0 && Number(spent?.total_usd ?? 0) >= TOTAL_DAILY_USD) return fail("The agent is very busy today. Please try again tomorrow.", 503);
   const payer = await payerFor(db, device);
-  if (!payer.allowed) return json({ error: { message: `The AI agent is part of Pro: US$20/month for ${MONTHLY_CREDITS.toLocaleString("en-US")} agent credits a month and unlimited export. Upgrade from the agent panel; already on Pro? Activate it with your email in Export.`, code: "pro_required" }, sf_credits: summary(payer) }, 402);
-  if (remaining(payer) <= 0) return json({ error: { message: outOfCredits(payer), code: "no_credits" }, sf_credits: summary(payer) }, 402);
+  if (remaining(payer) <= 0 && !payer.staff) return json({ error: { message: outOfCredits(payer), code: "no_credits" }, sf_credits: summary(payer) }, 402);
 
   // the agent's own tools only: server tools (web search, code execution) bill extra
   // deno-lint-ignore no-explicit-any
@@ -99,7 +98,7 @@ serve(async (req) => {
     const { error } = await db.rpc("agent_usage_add", { p_device: device, p_cost: usd });
     if (error) console.error("agent_usage_add", error.message);
     const credits = usd * 100;
-    if (payer.email) {
+    if (payer.trial <= 0 && payer.email) {
       const { data, error: spendError } = await db.rpc("credits_spend", { p_email: payer.email, p_credits: credits, p_ref: m.id ?? null }).maybeSingle();
       if (spendError) console.error("credits_spend", spendError.message);
       // deno-lint-ignore no-explicit-any

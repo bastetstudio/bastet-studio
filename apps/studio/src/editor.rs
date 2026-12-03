@@ -1290,7 +1290,7 @@ impl Editor {
         self.tick(ctx);
         self.shortcuts(ctx);
         let mut agent = std::mem::take(&mut self.agent);
-        agent.poll(self);
+        agent.poll(self, ctx);
         self.agent = agent;
         if self.transcribe.poll() {
             self.captions_changed();

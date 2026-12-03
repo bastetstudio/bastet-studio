@@ -49,12 +49,27 @@ serve(async (req) => {
     if (s.payment_status === "unpaid") return;
     const email = (s.customer_details?.email ?? s.customer_email ?? "").toLowerCase();
     if (!email) return;
-    if (s.metadata?.kind === "topup") {
-      await rpc("credits_topup", { p_email: s.metadata.email ?? email, p_credits: Number(s.metadata.credits ?? 0), p_ref: s.id });
-      return;
-    }
     const { device, claim } = s.metadata ?? {};
     const claimed = /^[0-9a-f]{64}$/.test(device ?? "") && /^[0-9a-f]{64}$/.test(claim ?? "");
+    if (s.metadata?.kind === "topup") {
+      const owner = (s.metadata.email ?? email).toLowerCase();
+      // a new address (no license, no credits before) signs the buying computer in by itself;
+      // an address with an account asks for its emailed code (a redelivered event finds this
+      // purchase's credits: also not fresh, which only costs the code)
+      let fresh = false;
+      if (claimed) {
+        const lic = await db.from("licenses").select("email", { count: "exact", head: true }).ilike("email", owner.replace(/[\\%_]/g, (c: string) => `\\${c}`));
+        const acc = await db.from("credit_accounts").select("email", { count: "exact", head: true }).eq("email", owner);
+        if (lic.error || acc.error) throw new Error((lic.error ?? acc.error)!.message);
+        fresh = (lic.count ?? 0) === 0 && (acc.count ?? 0) === 0;
+      }
+      await rpc("credits_topup", { p_email: owner, p_credits: Number(s.metadata.credits ?? 0), p_ref: s.id });
+      if (claimed) {
+        const { error } = await db.from("checkout_claims").upsert({ claim_hash: claim, device_id: device, email: owner, fresh }, { onConflict: "claim_hash", ignoreDuplicates: true });
+        if (error) throw new Error(error.message);
+      }
+      return;
+    }
     // an address with a license before this purchase may not be the payer's: its claim asks
     // for the emailed code (a redelivered event finds this purchase's own license: also not
     // fresh, which only costs the code)
@@ -103,7 +118,10 @@ serve(async (req) => {
         const pi = await stripe.paymentIntents.retrieve(charge.payment_intent as string);
         if (pi.metadata?.kind !== "topup") break;
         const credits = Number(pi.metadata.credits ?? 0) * (charge.amount_refunded / charge.amount);
-        await rpc("credits_refund", { p_email: pi.metadata.email, p_credits: credits, p_ref: `${charge.id}:${charge.amount_refunded}` });
+        // packs bought without an email in the app carry the address Checkout took
+        const owner = (pi.metadata.email ?? charge.billing_details?.email ?? charge.receipt_email ?? "").toLowerCase();
+        if (!owner) break;
+        await rpc("credits_refund", { p_email: owner, p_credits: credits, p_ref: `${charge.id}:${charge.amount_refunded}` });
         break;
       }
       case "invoice.payment_failed":

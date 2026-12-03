@@ -113,10 +113,10 @@ are not recorded, so automatic zooms and cursor effects are not available there 
 If the dialog never appears or recording reports that no ScreenCast portal was found (common
 after switching between desktops), restart the portal: `systemctl --user restart xdg-desktop-portal`.
 
-**Pricing:** recording and editing are free, and each computer gets
-2 free exports; after that, exporting needs a license.
+**Pricing:** recording and editing are free, each computer gets 2 free exports and 50 free
+AI agent credits (top-up packs work without a plan); after that, exporting needs a license.
 
-- **Pro**, US$20/month: the AI agent with 1,000 credits a month (one credit is about US$0.01 of
+- **Pro**, US$7.99/month: the AI agent with 400 credits a month (one credit is about US$0.01 of
   Claude usage) and unlimited export. Credit packs (500 / 1,250 / 2,500 for US$10 / 25 / 50)
   top it up and never expire.
 - **Creator**, US$49 once: unlimited export for life, verified offline, no agent.

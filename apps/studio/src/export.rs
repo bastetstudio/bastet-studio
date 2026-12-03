@@ -213,6 +213,8 @@ impl ExportDialog {
                         self.license = status;
                     }
                     Ok(sf_license::Claim::Pending) => self.next_claim = Some(now + std::time::Duration::from_secs(3)),
+                    // a credit pack bought from the agent panel: nothing to unlock here
+                    Ok(sf_license::Claim::Credits) => self.claim_until = None,
                     Ok(sf_license::Claim::Verify(email)) => {
                         // the address had a license before: confirm it with the emailed code
                         self.claim_until = None;
@@ -321,6 +323,11 @@ impl ExportDialog {
                         self.activation_msg = Some((true, format!("We emailed a 6-digit code to {}. Enter it below to activate this computer.", self.email.trim())));
                     }
                     Ok(sf_license::Activation::NeedsCode) => {}
+                    Ok(sf_license::Activation::Credits) => {
+                        self.code_sent_to = None;
+                        self.code.clear();
+                        self.activation_msg = Some((false, format!("Signed in. {} has agent credits but no export license: buy Pro or Creator above to export.", self.email.trim())));
+                    }
                     Ok(sf_license::Activation::Done(status)) => {
                         self.code_sent_to = None;
                         self.code.clear();
@@ -679,7 +686,7 @@ impl ExportDialog {
                     let opening = self.checkout.is_some();
                     ui.horizontal_wrapped(|ui| {
                         // both ways to export: Pro with the agent, or Creator for export alone
-                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::PRICE_PRO))).inner.on_hover_text("Unlimited export and the AI agent with 1,000 credits a month").clicked() {
+                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::PRICE_PRO))).inner.on_hover_text("Unlimited export and the AI agent with 400 credits a month").clicked() {
                             self.buy("pro");
                         }
                         if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::PRICE_LIFETIME))).inner.on_hover_text("Unlimited export, without the AI agent").clicked() {
@@ -733,7 +740,7 @@ impl ExportDialog {
                             if awaiting_code {
                                 if ui.add_enabled_ui(!busy, |ui| widgets::accent_button(ui, if busy { "Checking…" } else { "Confirm" })).inner.clicked() || (enter && !busy) {
                                     let (email, code) = (self.email.clone(), self.code.clone());
-                                    start(self, Box::new(move || sf_license::confirm_code(&email, &code).map(sf_license::Activation::Done)));
+                                    start(self, Box::new(move || sf_license::confirm_code(&email, &code)));
                                 }
                                 if ui.add_enabled_ui(!busy, |ui| widgets::secondary_button(ui, "Send again")).inner.clicked() {
                                     let email = self.email.clone();

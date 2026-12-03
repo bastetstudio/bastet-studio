@@ -1,18 +1,18 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { cleanEmail, db, isDevice } from "../_shared/activation.ts";
-import { PACKS, proOrStaff } from "../_shared/credits.ts";
+import { cleanEmail, isDevice } from "../_shared/activation.ts";
+import { PACKS } from "../_shared/credits.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 // Plans:
 //   lifetime   US$49 once: the export license.
-//   pro        US$20 a month: export (a monthly key, issued by stripe-webhook) and 1,000 agent
+//   pro        US$7.99 a month: export (a monthly key, issued by stripe-webhook) and 400 agent
 //              credits each billing period (granted on every paid invoice).
-//   topup_NN   a pack of agent credits (_shared/credits.ts PACKS), for a Pro subscriber's email:
-//              the agent is a Pro feature, and computers spend the credits of the license they
-//              are activated for.
+//   topup_NN   a pack of agent credits (_shared/credits.ts PACKS), for any email: computers
+//              spend the credits of the account they are signed in to (with device + claim, the
+//              computer that bought it is signed in by license-claim).
 // Every plan also takes, all optional (a top-up needs its email):
 //   email    prefills Checkout (Stripe asks for it otherwise)
 //   promo    a promotion code typed in the app, applied to the session (an unknown or expired
@@ -86,9 +86,11 @@ serve(async (req) => {
 
   const pack = PACKS[plan];
   if (pack) {
+    // without an email (a computer not signed in), Checkout asks for one; the claim then signs
+    // that computer in to it
     const address = cleanEmail(email);
-    if (!address) return json({ error: "Enter the email of your ScreenForge license." }, 400);
-    if (!(await proOrStaff(db(), address))) return json({ error: "Credit packs top up Pro. Upgrade to Pro first, or use the email of your Pro subscription." }, 403);
+    if (!address && !claimMeta.device) return json({ error: "Enter your email for the credits." }, 400);
+    const to = address ? { email: address } : {};
     const price = Deno.env.get(pack.priceEnv);
     if (!price) return json({ error: "Credit packs are not on sale yet." }, 503);
     // a code covering the whole pack completes the session with "no_payment_required":
@@ -96,11 +98,11 @@ serve(async (req) => {
     return await create({
       mode: "payment",
       line_items: [{ price, quantity: 1 }],
-      customer_email: address,
+      customer_email: address ?? undefined,
       ...discount,
       ...thanks("topup"),
-      metadata: { kind: "topup", plan, credits: String(pack.credits), email: address },
-      payment_intent_data: { metadata: { kind: "topup", plan, credits: String(pack.credits), email: address } },
+      metadata: { kind: "topup", plan, credits: String(pack.credits), ...to, ...claimMeta },
+      payment_intent_data: { metadata: { kind: "topup", plan, credits: String(pack.credits), ...to } },
     });
   }
 
