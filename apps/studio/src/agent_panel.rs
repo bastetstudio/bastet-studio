@@ -927,8 +927,8 @@ impl AgentPanel {
             widgets::paint_icon(ui.painter(), mark, widgets::Icon::Agent, pal.text);
             ui.label(RichText::new("Agent").size(16.0).color(pal.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // only with a chat to clear: a greyed-out arrow read as a refresh that did nothing
-                if !self.log.is_empty() && ui.add_enabled_ui(self.job.is_none(), |ui| widgets::icon_button(ui, widgets::Icon::Restart, 16.0, "Clear chat")).inner.clicked() {
+                let can_reset = !self.log.is_empty() && self.job.is_none();
+                if ui.add_enabled_ui(can_reset, |ui| widgets::icon_button(ui, widgets::Icon::Restart, 16.0, "Clear chat")).inner.clicked() {
                     self.conversation = Conversation::default();
                     self.earlier.clear();
                     self.log.clear();
