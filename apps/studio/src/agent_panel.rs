@@ -93,6 +93,11 @@ pub struct AgentPanel {
     log: Vec<Entry>,
     input: String,
     job: Option<Job>,
+    /// Messages sent while the agent was working, oldest first: each runs when the one before
+    /// it finishes.
+    queue: std::collections::VecDeque<String>,
+    /// The last answer failed or was stopped: the queue waits (its text goes back to the field).
+    queue_held: bool,
     /// Tokens and cost of this conversation.
     usage: Usage,
     /// Focus the message field on the next frame (⌘L).
@@ -718,6 +723,33 @@ impl AgentPanel {
     }
 
     /// Start a turn with `text` (from the field or a suggestion).
+    /// The queued messages go back to the field (after what is typed there), so a failed or
+    /// stopped answer does not set off the requests that were meant to follow it.
+    fn hold_queue(&mut self) {
+        let mut parts: Vec<String> = self.queue.drain(..).collect();
+        if !self.input.trim().is_empty() {
+            parts.insert(0, self.input.trim().to_string());
+        }
+        self.input = parts.join("\n\n");
+        self.queue_held = true;
+        self.log.push(Entry::Note("The queued messages were not sent: they are back in the message field.".into()));
+    }
+
+    /// Send `text`, or queue it while the agent is working.
+    fn send_or_queue(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
+        let text = text.trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        if self.job.is_some() {
+            self.queue.push_back(text);
+            self.input.clear();
+            return;
+        }
+        self.queue_held = false;
+        self.send(ed, ctx, text);
+    }
+
     fn send(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
         let text = text.trim().to_string();
         if text.is_empty() || self.job.is_some() {
@@ -771,11 +803,22 @@ impl AgentPanel {
 
     /// Apply what the running turn sent since the last frame. Called every frame, whichever
     /// sidebar page is open.
-    pub fn poll(&mut self, ed: &mut Editor) {
+    pub fn poll(&mut self, ed: &mut Editor, ctx: &egui::Context) {
         // the plan is checked even while another section is open
         self.poll_billing();
         if self.credits.is_none() && self.credits_error.is_none() {
             self.fetch_credits();
+        }
+        // the next queued message, once the one before it is done (whichever page is open)
+        if self.job.is_none() && !self.queue_held {
+            if let Some(next) = self.queue.pop_front() {
+                // send() clears the field: keep what is being typed meanwhile
+                let typed = std::mem::take(&mut self.input);
+                self.send(ed, ctx, next);
+                if self.input.is_empty() {
+                    self.input = typed;
+                }
+            }
         }
         let Some(job) = self.job.as_mut() else { return };
         let mut done = None;
@@ -824,9 +867,16 @@ impl AgentPanel {
         let Some(conv) = done else { return };
         let job = self.job.take().expect("job");
         self.fetch_credits();
+        let failed = conv.is_none() || job.overridden || job.cancel.load(Ordering::Relaxed) || matches!(self.log.last(), Some(Entry::Error(_)));
         match conv {
             Some(c) => self.conversation = c,
             None => self.log.push(Entry::Error("The agent stopped unexpectedly.".into())),
+        }
+        if failed && !self.queue.is_empty() {
+            self.hold_queue();
+        } else if !self.queue.is_empty() {
+            // the next frame sends it
+            ctx.request_repaint();
         }
         let now = &ed.session.pkg.project;
         if !job.overridden && !same_edit(&job.before, now) {
@@ -877,8 +927,8 @@ impl AgentPanel {
             widgets::paint_icon(ui.painter(), mark, widgets::Icon::Agent, pal.text);
             ui.label(RichText::new("Agent").size(16.0).color(pal.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let can_reset = !self.log.is_empty() && self.job.is_none();
-                if ui.add_enabled_ui(can_reset, |ui| widgets::icon_button(ui, widgets::Icon::Restart, 16.0, "Clear chat")).inner.clicked() {
+                // only with a chat to clear: a greyed-out arrow read as a refresh that did nothing
+                if !self.log.is_empty() && ui.add_enabled_ui(self.job.is_none(), |ui| widgets::icon_button(ui, widgets::Icon::Plus, 16.0, "New chat (clears this one)")).inner.clicked() {
                     self.conversation = Conversation::default();
                     self.earlier.clear();
                     self.log.clear();
@@ -973,6 +1023,25 @@ impl AgentPanel {
                     }
                 });
             }
+            // queued messages: dim bubbles, each with × to take it out
+            let mut remove = None;
+            for (i, q) in self.queue.iter().enumerate() {
+                egui::Frame::NONE.stroke(Stroke::new(1.0, pal.border)).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(10, 7)).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(if i == 0 { "Next" } else { "Queued" }).size(11.0).color(pal.text_faint));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove from the queue").clicked() {
+                                remove = Some(i);
+                            }
+                        });
+                    });
+                    ui.add(egui::Label::new(RichText::new(q).size(13.5).color(pal.text_dim)).wrap());
+                });
+            }
+            if let Some(i) = remove {
+                self.queue.remove(i);
+            }
         });
         if let Some(s) = suggestion {
             self.send(ed, ui.ctx(), s);
@@ -986,7 +1055,7 @@ impl AgentPanel {
         // Enter sends, Shift+Enter starts a new line (consume_key ignores an extra Shift, so
         // it is checked first and the key left to the text box)
         let mut send = focused && ui.input_mut(|i| !i.modifiers.shift && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-        let hint = if self.job.is_some() { "The agent is working… (you can type the next request)" } else { "Type your prompt here, e.g. cut the first 5 seconds" };
+        let hint = if self.job.is_some() { "The agent is working… Enter queues your next request" } else { "Type your prompt here, e.g. cut the first 5 seconds" };
         egui::Frame::NONE
             .fill(pal.card_2)
             .stroke(Stroke::new(1.0, if focused { pal.text_faint } else { pal.border }))
@@ -1019,8 +1088,11 @@ impl AgentPanel {
                     self.model_menu(ui);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match &self.job {
                         Some(job) => {
-                            if square_button(ui, widgets::Icon::Stop, true, "Stop (the step in progress finishes first)").clicked() {
+                            if square_button(ui, widgets::Icon::Stop, true, "Stop (the step in progress finishes first; queued messages wait)").clicked() {
                                 job.cancel.store(true, Ordering::Relaxed);
+                            }
+                            if !self.input.trim().is_empty() && square_button(ui, widgets::Icon::ArrowUp, false, "Queue: runs when the agent is done (Enter)").clicked() {
+                                send = true;
                             }
                         }
                         None => {
@@ -1047,7 +1119,7 @@ impl AgentPanel {
         self.composer_h = ui.cursor().top() - top;
         if send {
             let text = self.input.clone();
-            self.send(ed, ui.ctx(), text);
+            self.send_or_queue(ed, ui.ctx(), text);
         }
     }
 
