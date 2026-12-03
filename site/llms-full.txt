@@ -232,8 +232,9 @@ US$7.99/month
 
 cancel anytime · credits refill every month
 
-- The AI editing agent: ask for edits, or Auto edit the whole video
-- 400 agent credits a month; top-up packs never expire
+- The AI editor, built in: describe the video and it edits hands-free
+- Auto edit a whole recording: cuts, zooms, captions and narration
+- 400 AI credits a month; top-up packs never expire
 - Unlimited export to MP4, ProRes, GIF and WebM
 - Every future update included
 
@@ -394,10 +395,11 @@ US$7.99/month
 
 cancel anytime · credits refill every month
 
-- The AI editing agent: ask for edits in plain words, or Auto edit the whole video
-- 400 credits every month for the agent
-- Top up anytime: credit packs never expire
-- Unlimited export, like Creator
+- The AI editor, built in: describe the video you want and it edits hands-free: cuts, zooms, captions, narration, music and titles
+- Auto edit a whole recording in one go: pauses and filler words out, zooms on the clicks
+- 400 AI credits every month, about 1¢ of Claude each; top-up packs never expire
+- Unlimited export to MP4, ProRes, GIF and WebM, like Creator
+- Mac, Windows and Linux; every future update included
 - Email support from a person, usually the same day
 
 Stripe takes the payment and asks for your email there. The key arrives by email; activate it in ScreenForge with the same email, and the credits show in the agent panel.
