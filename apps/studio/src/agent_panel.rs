@@ -109,7 +109,6 @@ pub struct AgentPanel {
     /// Coupon typed on the upgrade card (applied to the Pro checkout), and whether its field
     /// is open.
     promo: String,
-    promo_open: bool,
     /// A Pro checkout started here: until when it is polled (`license-claim`) to activate this
     /// computer by itself once paid, the next poll, and the poll in flight.
     claim_until: Option<std::time::Instant>,
@@ -123,6 +122,9 @@ pub struct AgentPanel {
     sign_in: Option<SignIn>,
     /// Sign out or the billing portal, running in the background.
     account_rx: Option<mpsc::Receiver<Result<Option<String>, String>>>,
+    /// Why the last account action (Manage subscription, Sign out) failed: shown in the credits
+    /// menu, where the action was clicked, not in the chat hidden behind it.
+    account_error: Option<String>,
     /// The license on this computer changed: the export dialog re-reads it.
     license_changed: bool,
     /// The server has this computer activated for an account whose key and email are missing
@@ -265,15 +267,16 @@ impl AgentPanel {
             self.checkout_rx = Some(rx);
             return;
         }
-        let email = sf_license::load_email().unwrap_or_else(|| self.email.trim().to_string());
-        if !email.contains('@') {
-            self.log.push(Entry::Error("Enter your email in the credits menu first.".into()));
-            return;
-        }
+        // a credit pack: to the signed-in account; without one, Checkout asks for the email
+        // and the claim signs this computer in to it once paid
         let (tx, rx) = mpsc::channel();
         let plan = plan.to_string();
+        let email = sf_license::load_email();
         std::thread::spawn(move || {
-            let _ = tx.send(sf_license::checkout_url(&email, &plan));
+            let _ = tx.send(match email {
+                Some(email) => sf_license::checkout_url(&email, &plan),
+                None => sf_license::start_checkout(&plan, None, None),
+            });
         });
         self.checkout_rx = Some(rx);
     }
@@ -291,13 +294,18 @@ impl AgentPanel {
         std::thread::spawn(move || {
             // Ok(true): signed in; Ok(false): the code was emailed
             let r = if sent {
-                sf_license::confirm_code(&email, &code).and_then(|st| if st.is_valid() { Ok(true) } else { Err(format!("That license is not valid here: {st:?}")) })
+                match sf_license::confirm_code(&email, &code) {
+                    Ok(sf_license::Activation::Done(st)) if !st.is_valid() => Err(format!("That license is not valid here: {st:?}")),
+                    Ok(_) => Ok(true),
+                    Err(e) => Err(e),
+                }
             } else {
                 match sf_license::activate(&email, true) {
                     Ok(sf_license::Activation::Done(st)) if st.is_valid() => Ok(true),
                     Ok(sf_license::Activation::Done(st)) => Err(format!("That license is not valid here: {st:?}")),
+                    Ok(sf_license::Activation::Credits) => Ok(true),
                     Ok(_) => Ok(false),
-                    Err(e) if e == "no license" => Err("No ScreenForge license for that email. Upgrade to Pro first, or use the email you subscribed with.".into()),
+                    Err(e) if e == "no license" => Err("No ScreenForge account for that email. Use the email you paid with.".into()),
                     Err(e) => Err(e),
                 }
             };
@@ -337,7 +345,7 @@ impl AgentPanel {
                 Ok(Some(url)) => crate::os::open(&url),
                 Ok(None) => self.after_account_change(Some("Signed out.".into())),
                 Err(e) if e.starts_with("Signed out") => self.after_account_change(Some(e)),
-                Err(e) => self.log.push(Entry::Error(e)),
+                Err(e) => self.account_error = Some(e),
             }
         }
         if let Some(rx) = &self.credits_rx {
@@ -369,7 +377,7 @@ impl AgentPanel {
         }
         if let Some(rx) = &self.restore_rx {
             match rx.try_recv() {
-                Ok(Ok(sf_license::Activation::Done(st))) if st.is_valid() => {
+                Ok(Ok(sf_license::Activation::Done(_) | sf_license::Activation::Credits)) if sf_license::load_email().is_some() => {
                     self.restore_rx = None;
                     self.license_changed = true;
                 }
@@ -386,7 +394,7 @@ impl AgentPanel {
             match rx.try_recv() {
                 Ok(Ok(url)) => {
                     crate::os::open(&url);
-                    let note = if sf_license::pending_claim() && self.credits.as_ref().is_some_and(|c| c["pro"].as_bool() != Some(true)) {
+                    let note = if sf_license::pending_claim() && sf_license::load_email().is_none() {
                         self.watch_claim(30 * 60);
                         "Opened checkout in your browser."
                     } else {
@@ -434,7 +442,6 @@ impl AgentPanel {
                 Ok(sf_license::Claim::Done(st)) if st.is_valid() => {
                     self.claim_until = None;
                     self.promo.clear();
-                    self.promo_open = false;
                     self.after_account_change(Some("Welcome to Pro. The agent is ready on this computer.".into()));
                 }
                 Ok(sf_license::Claim::Done(st)) => {
@@ -442,6 +449,11 @@ impl AgentPanel {
                     self.log.push(Entry::Error(format!("That license is not valid here: {st:?}")));
                 }
                 Ok(sf_license::Claim::Pending) => self.next_claim = Some(now + std::time::Duration::from_secs(3)),
+                Ok(sf_license::Claim::Credits) => {
+                    self.claim_until = None;
+                    self.promo.clear();
+                    self.after_account_change(Some("Payment received. Your credits are ready.".into()));
+                }
                 Ok(sf_license::Claim::Verify(email)) => {
                     // the address had an account before: confirm it is yours with the code
                     self.claim_until = None;
@@ -502,6 +514,7 @@ impl AgentPanel {
     }
 
     fn manage_subscription(&mut self) {
+        self.account_error = None;
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let _ = tx.send(sf_license::billing_portal_url().map(Some));
@@ -549,26 +562,36 @@ impl AgentPanel {
         }
     }
 
-    /// Who is signed in, and Manage subscription · Switch account · Sign out.
+    /// ACCOUNT: who is signed in, then Manage subscription · Switch account · Sign out, and
+    /// why the last of those failed.
     fn account_ui(&mut self, ui: &mut egui::Ui) {
         let pal = theme::p();
+        section_label(ui, "ACCOUNT");
         if self.sign_in.is_some() {
             self.sign_in_ui(ui);
             return;
         }
         let pro = self.credits.as_ref().is_some_and(|c| c["pro"].as_bool() == Some(true));
+        let busy = self.account_rx.is_some();
         match sf_license::load_email() {
             Some(email) => {
-                ui.add(egui::Label::new(RichText::new(&email).size(12.5).color(pal.text_dim)).truncate());
+                ui.add(egui::Label::new(RichText::new(&email).size(13.0).color(pal.text)).truncate());
+                ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 12.0;
-                    if pro && quiet_link(ui, "Manage subscription").clicked() {
-                        self.manage_subscription();
+                    ui.spacing_mut().item_spacing.x = 14.0;
+                    if pro {
+                        if busy {
+                            ui.label(RichText::new("Opening…").size(12.5).color(pal.text_faint));
+                        } else if quiet_link(ui, "Manage subscription").clicked() {
+                            self.manage_subscription();
+                        }
                     }
                     if quiet_link(ui, "Switch account").clicked() {
+                        self.account_error = None;
                         self.open_sign_in(Some(email.clone()));
                     }
                     if quiet_link(ui, "Sign out").clicked() {
+                        self.account_error = None;
                         self.sign_out();
                     }
                 });
@@ -579,6 +602,45 @@ impl AgentPanel {
                 }
             }
         }
+        if let Some(e) = &self.account_error {
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(RichText::new(e).size(12.0).color(pal.danger)).wrap());
+        }
+    }
+
+    /// Shown under the chat at a zero balance: the top-up packs, and Pro without it.
+    fn out_of_credits_ui(&mut self, ui: &mut egui::Ui) {
+        let pal = theme::p();
+        let Some(c) = self.credits.clone() else { return };
+        let pro = c["pro"].as_bool() == Some(true);
+        let opening = self.checkout_rx.is_some();
+        egui::Frame::NONE.fill(pal.card_2).corner_radius(CornerRadius::same(theme::RADIUS_SM)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let title = if c["account"].is_string() { "You're out of credits" } else { "Your free credits are used up" };
+            ui.label(RichText::new(title).size(14.0).color(pal.text));
+            ui.add(egui::Label::new(RichText::new("Top up to keep editing with the agent. Packs never expire.").size(12.5).color(pal.text_dim)).wrap());
+            ui.add_space(8.0);
+            ui.add_enabled_ui(!opening, |ui| {
+                let packs = c["packs"].as_array().cloned().unwrap_or_default();
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    let w = ((ui.available_width() - 12.0) / 3.0).floor();
+                    for p in packs {
+                        let (plan, credits, usd) = (p["plan"].as_str().unwrap_or("").to_string(), p["credits"].as_f64().unwrap_or(0.0), p["usd"].as_u64().unwrap_or(0));
+                        if pack_tile(ui, w, &thousands(credits), &format!("${usd}")).clicked() {
+                            self.buy(&plan);
+                        }
+                    }
+                });
+                if !pro {
+                    ui.add_space(6.0);
+                    let monthly = thousands(c["monthlyCredits"].as_f64().unwrap_or(400.0));
+                    if plan_card(ui, "Pro · $7.99/month", &format!("{monthly} credits a month and unlimited export")).clicked() {
+                        self.buy("pro");
+                    }
+                }
+            });
+        });
     }
 
     /// Balance, then Pro, the top-up packs, and the account at the bottom.
@@ -586,7 +648,7 @@ impl AgentPanel {
         let pal = theme::p();
         let Some(c) = self.credits.clone() else { return };
         let num = |k: &str| c[k].as_f64().unwrap_or(0.0);
-        let (pro, allowed, licensed) = (c["pro"].as_bool() == Some(true), c["allowed"].as_bool() == Some(true), c["account"].is_string());
+        let (pro, staff) = (c["pro"].as_bool() == Some(true), c["staff"].as_bool() == Some(true));
         ui.set_width(276.0);
         ui.spacing_mut().item_spacing.y = 4.0;
 
@@ -594,33 +656,37 @@ impl AgentPanel {
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{} credits", thousands(num("credits")))).size(19.0).strong().color(pal.text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                // Staff: on the backend's AGENT_STAFF_EMAILS list (the agent without Pro)
-                let plan = if pro { "Pro" } else if allowed { "Staff" } else { "Free" };
+                // Staff: on the backend's AGENT_STAFF_EMAILS list (the agent without a balance)
+                let plan = if pro { "Pro" } else if staff { "Staff" } else { "Free" };
                 egui::Frame::NONE.fill(pal.card_3).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(7, 2)).show(ui, |ui| {
                     ui.label(RichText::new(plan).size(11.5).color(if pro { pal.accent_hover } else { pal.text_dim }));
                 });
             });
         });
-        let detail = if pro { format!("{} this month · {} top-up", thousands(num("monthly")), thousands(num("topup"))) } else { "About 1¢ of Claude each".to_string() };
-        ui.label(RichText::new(detail).size(12.0).color(pal.text_faint));
-
-        // top-ups go to the license's address (Pro's checkout asks for its own)
-        if licensed && sf_license::load_email().is_none() {
-            ui.add_space(8.0);
-            ui.label(RichText::new("Email for checkout").size(12.0).color(pal.text_dim));
-            widgets::text_field(ui, &mut self.email, "you@example.com");
+        // where the balance comes from: free credits (spent first), Pro's month, top-ups
+        let mut parts = Vec::new();
+        if num("trial") > 0.0 {
+            parts.push(format!("{} free", thousands(num("trial"))));
         }
+        if pro {
+            parts.push(format!("{} this month", thousands(num("monthly"))));
+        }
+        if num("topup") > 0.0 {
+            parts.push(format!("{} top-up", thousands(num("topup"))));
+        }
+        let detail = if parts.is_empty() { "About 1¢ of Claude each".to_string() } else { parts.join(" · ") };
+        ui.label(RichText::new(detail).size(12.0).color(pal.text_faint));
 
         if !pro {
             section_label(ui, "PLAN");
             let monthly = thousands(num("monthlyCredits"));
-            if plan_card(ui, "Pro · $20/month", &format!("{monthly} credits a month and unlimited export")).clicked() {
+            if plan_card(ui, "Pro · $7.99/month", &format!("{monthly} credits a month and unlimited export")).clicked() {
                 self.buy("pro");
                 ui.close();
             }
         }
 
-        if allowed && licensed {
+        {
             section_label(ui, "TOP UP · NEVER EXPIRES");
             let packs = c["packs"].as_array().cloned().unwrap_or_default();
             ui.horizontal(|ui| {
@@ -636,76 +702,9 @@ impl AgentPanel {
             });
         }
 
-        ui.add_space(6.0);
+        ui.add_space(4.0);
         ui.separator();
         self.account_ui(ui);
-    }
-
-    /// The agent is part of Pro: shown instead of the chat on a computer without it.
-    fn locked_ui(&mut self, ui: &mut egui::Ui) {
-        let pal = theme::p();
-        let monthly = self.credits.as_ref().and_then(|c| c["monthlyCredits"].as_u64()).unwrap_or(1000);
-        ui.add_space(16.0);
-        egui::Frame::NONE.fill(pal.card_2).corner_radius(CornerRadius::same(theme::RADIUS_SM)).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(RichText::new("The AI agent is part of Pro").size(16.0).color(pal.text));
-            ui.add_space(6.0);
-            for line in ["Ask for edits in plain words, or Auto edit the whole video".to_string(), format!("{monthly} agent credits every month, top-ups anytime"), "Unlimited export".to_string()] {
-                ui.horizontal(|ui| {
-                    let (dot, _) = ui.allocate_exact_size(vec2(10.0, 16.0), egui::Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 2.5, pal.accent_hover);
-                    ui.add(egui::Label::new(RichText::new(line).size(13.0).color(pal.text_dim)).wrap());
-                });
-            }
-            ui.add_space(14.0);
-            if self.sign_in.is_some() {
-                // Already subscribed: the email, then the emailed code
-                self.sign_in_ui(ui);
-                return;
-            }
-            let opening = self.checkout_rx.is_some();
-            let label = if opening { "Opening checkout…" } else { "Upgrade to Pro · $20/month" };
-            if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, label)).inner.clicked() {
-                self.buy("pro");
-            }
-            ui.add_space(8.0);
-            if self.promo_open {
-                ui.label(RichText::new("Coupon code").size(12.5).color(pal.text_dim));
-                ui.add_space(2.0);
-                let f = widgets::text_field(ui, &mut self.promo, "CODE");
-                if widgets::submitted(ui, &f) && !opening && !self.promo.trim().is_empty() {
-                    self.buy("pro");
-                }
-                ui.add_space(2.0);
-                widgets::hint(ui, "Press Enter or Upgrade to open checkout with it.");
-            } else if quiet_link(ui, "Have a coupon code?").clicked() {
-                self.promo_open = true;
-            }
-            ui.add_space(10.0);
-            widgets::hint(ui, "No key or code to type: once you pay, Pro turns on here by itself.");
-            ui.add_space(6.0);
-            if quiet_link(ui, "Already subscribed? Sign in").clicked() {
-                self.open_sign_in(None);
-            }
-        });
-        if let Some(n) = &self.notice {
-            ui.add_space(8.0);
-            ui.label(RichText::new(n).size(13.0).color(pal.text_dim));
-        }
-        // checkout notes and errors from the buttons above
-        for e in self.log.iter().rev().take(1) {
-            match e {
-                Entry::Error(t) => {
-                    ui.add_space(8.0);
-                    ui.add(egui::Label::new(RichText::new(t).size(13.0).color(pal.danger)).wrap());
-                }
-                Entry::Note(t) => {
-                    ui.add_space(8.0);
-                    ui.add(egui::Label::new(RichText::new(t).size(13.0).color(pal.text_dim)).wrap());
-                }
-                _ => {}
-            }
-        }
     }
 
     fn settings(&mut self) -> &mut Settings {
@@ -885,21 +884,17 @@ impl AgentPanel {
                     self.log.clear();
                     self.usage = Usage::default();
                 }
-                if let Some(n) = self.credits.as_ref().filter(|c| c["allowed"].as_bool() == Some(true)).and_then(|c| c["credits"].as_f64()) {
+                if let Some(n) = self.credits.as_ref().and_then(|c| c["credits"].as_f64()) {
                     let colour = if n <= 0.0 { pal.danger } else { pal.text_dim };
-                    let chip = ui.add(egui::Button::new(RichText::new(credits_label(n)).size(12.0).color(colour)).fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS))).on_hover_text("Agent credits: plan, Pro and top-ups");
+                    let chip = ui.add(egui::Button::new(RichText::new(credits_label(n)).size(12.0).color(colour)).fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS))).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Agent credits: plan, Pro and top-ups");
                     let frame = egui::Frame::menu(ui.style()).fill(pal.card).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8));
                     egui::Popup::menu(&chip).frame(frame).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| self.credits_menu(ui));
                 }
             });
         });
 
-        // the chat only once the plan allows it; the upgrade card without Pro
+        // the chat for everyone: free credits first, top-ups or Pro from the credits button
         match &self.credits {
-            Some(c) if c["allowed"].as_bool() == Some(false) => {
-                self.locked_ui(ui);
-                return;
-            }
             Some(_) => {}
             None => {
                 ui.add_space(24.0);
@@ -968,16 +963,7 @@ impl AgentPanel {
             }
             let out = self.job.is_none() && self.credits.as_ref().and_then(|c| c["credits"].as_f64()).is_some_and(|n| n <= 0.0);
             if out {
-                let licensed = self.credits.as_ref().is_some_and(|c| c["account"].is_string() && c["allowed"].as_bool() == Some(true));
-                let pro = self.credits.as_ref().is_some_and(|c| c["pro"].as_bool() == Some(true));
-                ui.horizontal_wrapped(|ui| {
-                    if !pro && widgets::accent_button(ui, "Upgrade to Pro · $20/month").clicked() {
-                        self.buy("pro");
-                    }
-                    if licensed && widgets::secondary_button(ui, "500 credits · $10").clicked() {
-                        self.buy("topup_10");
-                    }
-                });
+                self.out_of_credits_ui(ui);
             }
             if let Some(job) = &self.job {
                 ui.horizontal(|ui| {

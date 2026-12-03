@@ -29,7 +29,7 @@ pub const ISSUER_PUBLIC_KEY_B64: &str = "fq9T9G8fJeZSPJtnjCsgO1V0BzXYds8UxAqAEji
 pub const PRICE_LABEL: &str = "US$49 once";
 pub const PRICE_LIFETIME: &str = "US$49 once";
 /// Pro: export and the AI agent (a monthly key, renewed while subscribed).
-pub const PRICE_PRO: &str = "US$20/month";
+pub const PRICE_PRO: &str = "US$7.99/month";
 pub const PURCHASE_URL: &str = "https://screenforge.studio/pricing.html";
 
 /// Supabase project hosting the edge functions in `backend/` (see backend/README.md).
@@ -103,7 +103,8 @@ pub fn check_in() -> Result<Option<bool>, String> {
     let (Some(_), Some(email)) = (load_saved(), load_email()) else { return Ok(None) };
     match activate(&email, false)? {
         Activation::Done(status) => Ok(Some(status.is_valid())),
-        Activation::NeedsCode | Activation::CodeSent => {
+        // no license any more (credits only, or moved to another computer): drop the key
+        Activation::NeedsCode | Activation::CodeSent | Activation::Credits => {
             forget().map_err(|e| e.to_string())?;
             Ok(Some(false))
         }
@@ -119,6 +120,9 @@ pub enum Activation {
     CodeSent,
     /// This computer is not activated yet and `send_code` was false (nothing was emailed).
     NeedsCode,
+    /// Signed in to an email that has bought agent credits but holds no license: the email is
+    /// saved (the agent spends its credits), and export stays unlicensed.
+    Credits,
 }
 
 /// Activate this computer for the license bought with `email`. The backend only returns a key
@@ -132,12 +136,25 @@ pub fn activate(email: &str, send_code: bool) -> Result<Activation, String> {
     match v.get("status").and_then(|s| s.as_str()) {
         Some("code_sent") => Ok(Activation::CodeSent),
         Some("verify") => Ok(Activation::NeedsCode),
+        _ if credits_only(&v, email) => Ok(Activation::Credits),
         _ => store_key(&v, email).map(Activation::Done),
     }
 }
 
-/// Finish activation with the emailed `code`: verifies and saves the key on success.
-pub fn confirm_code(email: &str, code: &str) -> Result<Status, String> {
+/// A sign-in answer for an email with credits but no license (`{ plan: "credits" }`): saves the
+/// email, as the agent's account, and says so.
+fn credits_only(v: &serde_json::Value, email: &str) -> bool {
+    let yes = v.get("plan").and_then(|p| p.as_str()) == Some("credits") && v.get("key").is_none();
+    if yes {
+        let _ = save_email(v.get("email").and_then(|e| e.as_str()).filter(|e| !e.is_empty()).unwrap_or(email));
+        LICENSE_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    yes
+}
+
+/// Finish activation with the emailed `code`: verifies and saves the key on success
+/// ([`Activation::Credits`] for an email with credits only).
+pub fn confirm_code(email: &str, code: &str) -> Result<Activation, String> {
     let email = checked_email(email)?;
     let code: String = code.chars().filter(|c| c.is_ascii_digit()).collect();
     if code.len() != 6 {
@@ -145,7 +162,10 @@ pub fn confirm_code(email: &str, code: &str) -> Result<Status, String> {
     }
     let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer.".to_string())?;
     let v = call_function("license-activate", serde_json::json!({ "email": email, "device": device, "code": code }))?;
-    store_key(&v, email)
+    if credits_only(&v, email) {
+        return Ok(Activation::Credits);
+    }
+    store_key(&v, email).map(Activation::Done)
 }
 
 fn checked_email(email: &str) -> Result<&str, String> {
@@ -173,7 +193,7 @@ pub fn checkout_url(email: &str, plan: &str) -> Result<String, String> {
     v.get("url").and_then(|u| u.as_str()).map(String::from).ok_or_else(|| "no checkout url".to_string())
 }
 
-/// Start a checkout for a license `plan` ("pro", "lifetime") that activates this computer by
+/// Start a checkout for a `plan` ("pro", "lifetime", or a credit pack "topup_NN") that signs this computer in by
 /// itself once paid: a fresh secret is saved here (see [`pending_claim`]) and only its SHA-256
 /// goes to the backend; [`claim_checkout`] then fetches the key. `email` (optional) prefills
 /// Checkout, `promo` (optional) is a promotion code; an invalid one is an `Err` with the reason.
@@ -224,6 +244,8 @@ pub enum Claim {
     Pending,
     /// Paid with an address that had a license already: sign in with the emailed code.
     Verify(String),
+    /// A credit pack paid with a new address: signed in to its credits (no license).
+    Credits,
 }
 
 /// Ask whether the checkout from [`start_checkout`] was paid, activating this computer when it
@@ -249,6 +271,10 @@ pub fn claim_checkout() -> Result<Claim, String> {
         }
         _ => {
             let email = v.get("email").and_then(|e| e.as_str()).unwrap_or_default().to_string();
+            if credits_only(&v, &email) {
+                drop_claim();
+                return Ok(Claim::Credits);
+            }
             let status = store_key(&v, &email)?;
             drop_claim();
             Ok(Claim::Done(status))
@@ -518,7 +544,9 @@ pub fn sign_out() -> Result<(), String> {
 pub fn billing_portal_url() -> Result<String, String> {
     let email = load_email().ok_or("Sign in first.")?;
     let device = device_id().ok_or("ScreenForge cannot identify this computer.")?;
-    let v = call_backend("billing-portal", serde_json::json!({ "email": email, "device": device }))?;
+    // keep the function's own 404 text ("There is no subscription for this email."): the
+    // generic call_backend would turn it into "service not available"
+    let v = request("billing-portal", serde_json::json!({ "email": email, "device": device })).map_err(|(_, msg)| msg)?;
     v.get("url").and_then(|u| u.as_str()).map(String::from).ok_or_else(|| "no portal url".to_string())
 }
 

@@ -170,9 +170,12 @@ supabase functions deploy agent
   and `AGENT_TOTAL_DAILY_USD` for everyone together (default 20); `0` turns a cap off (the
   per-device cap is off in production since 23 October 2026). Device ids are not secret,
   so the per-device cap alone does not stop abuse; the total cap is the backstop.
-- The agent is part of Pro: the `agent` function refuses other computers (`pro_required`), and
-  packs are sold only to Pro emails. `AGENT_STAFF_EMAILS` (comma separated) lets the team use it
-  without Pro.
+- The agent is for everyone: each computer gets `AGENT_TRIAL_CREDITS` free credits (default
+  100), spent first; Pro adds `AGENT_MONTHLY_CREDITS` a month (default 400, at US$7.99). Packs
+  are sold to any email: a computer that is not signed in buys through a claimed checkout and is
+  signed in to that email's credits by `license-claim`; an email with credits but no license
+  signs in with the emailed code (`license-activate` answers `{ plan: "credits" }`, no key).
+  `AGENT_STAFF_EMAILS` (comma separated) lets the team use it with no balance.
 - Every build, debug or release, goes through this function: the Anthropic key lives only in
   the `ANTHROPIC_API_KEY` secret here, never in the app.
 

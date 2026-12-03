@@ -214,7 +214,7 @@ Native app, GPU renderedRecordings never leave your computerNo analytics in the 
 
 ## Pricing that fits how you work.
 
-Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 1,000 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.
+Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 400 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.
 
 Try freeRecord, edit and export your first 2 videos. Pay only when you want more.
 
@@ -228,12 +228,12 @@ RefundsWithin 24 hours. Pro: before using credits.
 
 Pro
 
-US$20/month
+US$7.99/month
 
 cancel anytime · credits refill every month
 
 - The AI editing agent: ask for edits, or Auto edit the whole video
-- 1,000 agent credits a month; top-up packs never expire
+- 400 agent credits a month; top-up packs never expire
 - Unlimited export to MP4, ProRes, GIF and WebM
 - Every future update included
 
@@ -247,7 +247,7 @@ Only need export? Creator is US$49 once. See all plans
 
 ### Is ScreenForge free?
 
-Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$20 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See pricing.
+Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$7.99 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See pricing.
 
 ### Which AI agents can use it?
 
@@ -370,7 +370,7 @@ Pricing
 
 ## Pricing that fits how you work.
 
-try free: record and edit before you pay · Pro US$20/month with the AI agent · Creator US$49 once · 24-hour refund (Pro: before using credits)
+try free: record and edit before you pay · Pro US$7.99/month with the AI agent · Creator US$49 once · 24-hour refund (Pro: before using credits)
 
 Try it free
 
@@ -381,6 +381,7 @@ no account · no key · no card
 - Record a display, a window or an area
 - Automatic zooms, captions and the independent audio track
 - Cut, trim and add music on the timeline, with on-device voice-over
+- The AI agent with 100 free credits, enough to edit a short video; top up anytime
 - Export when you’re ready, with Pro or Creator
 
 Download for macOS
@@ -389,12 +390,12 @@ Make the whole video before you spend anything, and pick a plan only when it’s
 
 Pro AI agent
 
-US$20/month
+US$7.99/month
 
 cancel anytime · credits refill every month
 
 - The AI editing agent: ask for edits in plain words, or Auto edit the whole video
-- 1,000 credits every month for the agent
+- 400 credits every month for the agent
 - Top up anytime: credit packs never expire
 - Unlimited export, like Creator
 - Email support from a person, usually the same day
@@ -443,7 +444,7 @@ To ask about a team license, reach out to license@screenforge.studio with your s
 
 ### What does the AI agent cost?
 
-What Claude charges for it, in credits: a short edit takes a few credits, an Auto edit of a long video more. The agent uses Claude Sonnet 5.5 unless you pick another model: Opus 5.5 uses credits twice as fast, Haiku 5.5 about 20 times slower. Pro includes 1,000 credits a month, enough for daily editing; packs top it up and never expire. The agent panel shows your balance and what each conversation used.
+What Claude charges for it, in credits: a short edit takes a few credits, an Auto edit of a long video more. The agent uses Claude Sonnet 5.5 unless you pick another model: Opus 5.5 uses credits twice as fast, Haiku 5.5 about 20 times slower. Pro includes 400 credits a month, enough for daily editing; packs top it up and never expire. The agent panel shows your balance and what each conversation used.
 
 ### What do the ElevenLabs voices cost?
 
@@ -534,10 +535,10 @@ Yes built inPartly with a caveatNo not offered
 | What AI does | Writes a title, summary and repro steps for each bug | AI voice-over, transcript-based editing, on-device transcription | An editing agent (Claude) edits the timeline from a prompt: cuts, speed, zooms, masks, music, narration, backgrounds. Plus narration and captions |
 | AI for agents | MCP server coding agents read logs and video | No | No MCP the agent is inside the app |
 | Runs where | Cloud | Mostly on-device; cloud transcription optional | Captions, Kokoro voices, face tracking on-device; editing agent in the cloud (Pro) |
-| AI limits | 30 summaries/mo free, 200 on Team | Included in subscription | 1,000 credits/mo on Pro (about US$0.01 each), top-ups never expire |
+| AI limits | 30 summaries/mo free, 200 on Team | Included in subscription | 400 credits/mo on Pro (about US$0.01 each), top-ups never expire |
 | Price |
 | Free tier | 30 Jams/mo, 5-min recordings | 14-day trial only | Record and edit free 2 free exports, then a licence |
-| Paid | Team US$14 / mo per creator, billed yearly | US$29 / mo monthly plan, third-party listings, Oct 2026 | Creator US$49 once (export) or Pro US$20 / mo (export + AI agent) |
+| Paid | Team US$14 / mo per creator, billed yearly | US$29 / mo monthly plan, third-party listings, Oct 2026 | Creator US$49 once (export) or Pro US$7.99 / mo (export + AI agent) |
 
 ### Pick Jam if
 

@@ -49,7 +49,7 @@ export async function emailLicense(email: string, plan: string) {
   if (!api) { console.warn("RESEND_API_KEY not set; purchase email not sent", email); return; }
   const pro = plan === "monthly";
   const steps = pro
-    ? `1. In ScreenForge, open the AI agent panel.\n2. Enter this address (${email}) under "Email used at checkout" and press Activate.\n3. Type the 6-digit code we email you.\n\nYour 1,000 agent credits for this month then show in the agent panel, and export is unlocked too. Pro renews every month until you cancel; Manage subscription in the agent panel cancels it or changes the card.`
+    ? `1. In ScreenForge, open the AI agent panel.\n2. Enter this address (${email}) under "Email used at checkout" and press Activate.\n3. Type the 6-digit code we email you.\n\nYour 400 agent credits for this month then show in the agent panel, and export is unlocked too. Pro renews every month until you cancel; Manage subscription in the agent panel cancels it or changes the card.`
     : `1. In ScreenForge, open any project and press Export.\n2. Enter this address (${email}) and press Activate.\n3. Type the 6-digit code we email you.\n\nExport is then unlocked for good: the license never expires, and every update is included.`;
   await fetch("https://api.resend.com/emails", {
     method: "POST",

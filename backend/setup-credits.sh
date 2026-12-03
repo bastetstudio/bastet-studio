@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pro (US$20/month: export + 1,000 agent credits a month) and agent credit packs, end to end:
+# Pro (US$7.99/month: export + 400 agent credits a month) and agent credit packs, end to end:
 #   Stripe (live): product "ScreenForge Pro" with a monthly price, product "ScreenForge agent
 #                  credits" with one price per pack (US$10 / 25 / 50 = 500 / 1,250 / 2,500
 #                  credits, a 50% margin over Claude list prices); the webhook gets the events
@@ -38,9 +38,9 @@ price() { # product lookup_key cents [recurring interval] → id (created when m
 }
 
 echo "→ Stripe (live): products and prices"
-PRO=$(product "ScreenForge Pro" "Export plus 1,000 AI agent credits every month.")
+PRO=$(product "ScreenForge Pro" "Export plus 400 AI agent credits every month.")
 CREDITS=$(product "ScreenForge agent credits" "AI agent credits for ScreenForge. They never expire.")
-P_PRO=$(price "$PRO" screenforge_pro_monthly 2000 month)
+P_PRO=$(price "$PRO" screenforge_pro_monthly_799 799 month)
 P10=$(price "$CREDITS" screenforge_credits_500 1000)
 P25=$(price "$CREDITS" screenforge_credits_1250 2500)
 P50=$(price "$CREDITS" screenforge_credits_2500 5000)

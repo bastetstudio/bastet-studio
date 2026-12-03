@@ -15,7 +15,7 @@ serve(async (req) => {
   const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data } = await client.from("licenses").select("stripe_customer_id").ilike("email", pattern).not("stripe_customer_id", "is", null).order("created_at", { ascending: false }).limit(1);
   const customer = data?.[0]?.stripe_customer_id;
-  if (!customer) return json({ error: "There is no subscription for this email." }, 404);
+  if (!customer) return json({ error: "This plan was not bought with a card, so there is no subscription to manage. Email license@screenforge.studio for changes." }, 404);
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
   try {
     const session = await stripe.billingPortal.sessions.create({ customer, return_url: Deno.env.get("PORTAL_RETURN_URL") ?? "https://screenforge.studio/pricing.html" });
