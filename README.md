@@ -50,7 +50,7 @@ hand. Projects are saved as `.screenforge` packages.
   result with `render_frame`. ScreenForge spends no tokens of its own. An open editor picks up
   the edits live. Set up from the toolbar's settings menu (AI agents → Add to Claude Code,
   Cursor or VS Code), the Claude Code plugin (`/plugin marketplace add
-  smartloop-labs/screenforge-plugins`), or `claude mcp add screenforge -- screenforge-cli mcp`
+  screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- screenforge-cli mcp`
   after a Homebrew install; see [docs/AGENTS.md](docs/AGENTS.md).
 - **Details for publishing**: every export writes a title, a description (ending with the
   chapters) and tags beside the video (`Demo.details.txt`) and shows them to copy. With the agent

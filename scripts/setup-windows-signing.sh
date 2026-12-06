@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPO=${REPO:-smartloop-labs/screenforge}
+REPO=${REPO:-screenforgestudio/screenforge}
 ENVIRONMENT=${ENVIRONMENT:-release}
 TENANT=${AZ_TENANT:-d0707627-32b7-4dfc-9a8d-7e4ba80a7276}          # Documentum (holds the Pay-As-You-Go sub)
 SUBSCRIPTION=${SUBSCRIPTION:-eed8c51e-bb6b-4be4-98f3-3c1feef4a77c}

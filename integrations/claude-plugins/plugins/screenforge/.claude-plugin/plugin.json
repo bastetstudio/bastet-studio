@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "author": { "name": "ScreenForge", "url": "https://screenforge.studio" },
   "homepage": "https://screenforge.studio",
-  "repository": "https://github.com/smartloop-labs/screenforge-plugins",
+  "repository": "https://github.com/screenforgestudio/screenforge-plugins",
   "license": "MIT",
   "keywords": ["screen recording", "video editing", "screencast", "demo video", "mcp"]
 }
