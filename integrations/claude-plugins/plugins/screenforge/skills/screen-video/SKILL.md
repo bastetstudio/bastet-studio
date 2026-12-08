@@ -15,7 +15,7 @@ the project is open in the ScreenForge app, the user sees each edit there live.
 
 If the screenforge tools are missing or fail to start, ScreenForge is not installed or is
 older than 0.1.66: point the user to https://screenforge.studio (or
-`brew install zot24/tap/screenforge`) and ask them to restart the agent.
+`brew install screenforgestudio/tap/screenforge`) and ask them to restart the agent.
 
 `ask_editor`, `set_format`, `join_project`, `open_project` and the templates (`list_templates`,
 `new_from_template`) come with ScreenForge 0.1.69. If they are missing, the user's ScreenForge

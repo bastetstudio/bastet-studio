@@ -27,7 +27,7 @@ From easiest to most manual:
   /plugin install screenforge@screenforge
   ```
 
-- **Homebrew** (`brew install zot24/tap/screenforge`) and the Linux `.deb` put the tool on
+- **Homebrew** (`brew install screenforgestudio/tap/screenforge`) and the Linux `.deb` put the tool on
   your PATH as `screenforge-cli` (`sf` is the Salesforce CLI on many machines):
 
   ```sh
