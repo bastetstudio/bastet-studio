@@ -18,7 +18,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-REPO=${REPO:-mehfuzh/screenforge}
+REPO=${REPO:-screenforgestudio/screenforge}
 PUBLIC=0; TAG=""; CI=0
 while [ $# -gt 0 ]; do
   case "$1" in

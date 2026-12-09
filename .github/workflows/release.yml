@@ -161,7 +161,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    # The OIDC token's subject is repo:mehfuzh/screenforge:environment:release, which is what the
+    # The OIDC token's subject is repo:screenforgestudio/screenforge:environment:release, which is what the
     # federated credential on the github-smartloop-signing app registration matches.
     environment: release
     permissions:

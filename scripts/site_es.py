@@ -413,6 +413,8 @@ DOWNLOAD = [
      '<li><b>Paso 3</b><strong>Ábrela</strong>Abre ScreenForge desde el menú Inicio. <i class="hl">ffmpeg</i> viene incluido; no hay nada más que instalar.</li>'),
     ('<p style="margin-top:28px">On a Mac? <a href="#mac" data-os-link="mac">Get the macOS version</a>. On Linux? <a href="#linux" data-os-link="linux">Get the Linux version</a>.</p>',
      '<p style="margin-top:28px">¿Usas Mac? <a href="#mac" data-os-link="mac">Descarga la versión para macOS</a>. ¿Linux? <a href="#linux" data-os-link="linux">Descarga la versión para Linux</a>.</p>'),
+    ('<p>Installed from the old <code>zot24/tap</code>? Homebrew moves you to the new tap on its own. To switch in one step, run <code>brew uninstall --cask screenforge</code> and then the command above; your recordings and settings stay where they are.</p>',
+     '<p>¿Lo instalaste desde el antiguo <code>zot24/tap</code>? Homebrew te pasa al nuevo tap por sí solo. Para cambiar en un paso, ejecuta <code>brew uninstall --cask screenforge</code> y luego el comando de arriba; tus grabaciones y ajustes se quedan donde están.</p>'),
     ("m.textContent = 'latest release';", "m.textContent = 'última versión';"),
     ("d.toLocaleDateString('en-GB',", "d.toLocaleDateString('es-ES',"),
 ]

@@ -305,6 +305,8 @@ Prefer Homebrew? It installs the app, keeps it updated with `brew upgrade`, and 
 $ brew install screenforgestudio/tap/screenforge
 ```
 
+Installed from the old `zot24/tap`? Homebrew moves you to the new tap on its own. To switch in one step, run `brew uninstall --cask screenforge` and then the command above; your recordings and settings stay where they are.
+
 The app runs without a license. Recording and editing are free, and your first 2 exports are too; after that, exporting needs a license from the pricing page.
 
 Use Claude Code, Cursor or another AI agent? Connect it to ScreenForge to record and edit from there.

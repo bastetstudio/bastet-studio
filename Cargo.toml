@@ -22,7 +22,7 @@ members = [
 version = "0.1.72"
 edition = "2021"
 license = "BUSL-1.1"
-repository = "https://github.com/mehfuzh/screenforge"
+repository = "https://github.com/screenforgestudio/screenforge"
 rust-version = "1.85"
 
 [workspace.dependencies]
