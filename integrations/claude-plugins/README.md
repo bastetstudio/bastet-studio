@@ -15,7 +15,7 @@ You need ScreenForge 0.1.66 or later, installed on macOS from
 Run these in Claude Code one at a time. First add the marketplace:
 
 ```
-/plugin marketplace add smartloop-labs/screenforge-plugins
+/plugin marketplace add screenforgestudio/screenforge-plugins
 ```
 
 Then install the plugin:
@@ -34,8 +34,8 @@ claude mcp add screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mc
 ## Codex and Copilot CLI
 
 ```sh
-codex plugin marketplace add smartloop-labs/screenforge-plugins
-copilot plugin marketplace add smartloop-labs/screenforge-plugins
+codex plugin marketplace add screenforgestudio/screenforge-plugins
+copilot plugin marketplace add screenforgestudio/screenforge-plugins
 ```
 
 ## Cursor, VS Code and others
