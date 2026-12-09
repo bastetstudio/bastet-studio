@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Point zot24/homebrew-tap's ScreenForge cask at the build just published to
+# Point screenforgestudio/homebrew-tap's ScreenForge cask at the build just published to
 # https://dl.screenforge.studio. Called from .github/workflows/release.yml after
 # scripts/publish-dl.sh.
 #
@@ -7,7 +7,7 @@
 #
 # The cask URLs are already versioned (dl.screenforge.studio/v#{version}/...), so
 # this only bumps the version and the two sha256 lines. Needs HOMEBREW_TAP_DEPLOY_KEY,
-# the private half of a write deploy key on zot24/homebrew-tap.
+# the private half of a write deploy key on screenforgestudio/homebrew-tap.
 set -euo pipefail
 
 TAG=${1:?usage: bump-homebrew-tap.sh <tag> <dir>}
@@ -37,7 +37,7 @@ grep -q 'AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' ~
   || echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
 export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
 
-git clone --depth 1 git@github.com:zot24/homebrew-tap.git "$WORKDIR"
+git clone --depth 1 git@github.com:screenforgestudio/homebrew-tap.git "$WORKDIR"
 CASK="$WORKDIR/Casks/screenforge.rb"
 CUR=$(sed -nE 's/^  version "(.*)"/\1/p' "$CASK")
 if [ "$VER" = "$CUR" ]; then

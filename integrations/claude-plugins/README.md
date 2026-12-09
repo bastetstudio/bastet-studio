@@ -7,7 +7,7 @@ agent how to record and edit. Everything runs on your computer, and ScreenForge 
 tokens of its own.
 
 You need ScreenForge 0.1.66 or later, installed on macOS from
-[screenforge.studio](https://screenforge.studio) or with `brew install zot24/tap/screenforge`
+[screenforge.studio](https://screenforge.studio) or with `brew install screenforgestudio/tap/screenforge`
 (macOS and Linux).
 
 ## Claude Code

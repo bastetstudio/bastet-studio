@@ -98,7 +98,7 @@ Windows 10 version 2004 or later; ffmpeg is included. Recording uses the Desktop
 cursor, clicks, keystrokes and system audio (WASAPI loopback) like the macOS build. The
 download is signed by Smartloop Inc. via Azure Trusted Signing; if SmartScreen still asks, choose "More info" → "Run anyway".
 
-**Homebrew (macOS and Linux):** `brew install zot24/tap/screenforge` installs the same builds
+**Homebrew (macOS and Linux):** `brew install screenforgestudio/tap/screenforge` installs the same builds
 (the app into /Applications on a Mac, a `screenforge` command on Linux), and `brew upgrade`
 picks up new releases a few hours after they are published.
 
