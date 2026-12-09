@@ -2,11 +2,11 @@
 
 [![Rust](https://img.shields.io/badge/Rust-100%25-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/github/v/tag/mehfuzh/screenforge?sort=semver&label=Version&color=bd93f9)](https://github.com/mehfuzh/screenforge/releases/latest)
+[![Version](https://img.shields.io/github/v/tag/screenforgestudio/screenforge?sort=semver&label=Version&color=bd93f9)](https://github.com/screenforgestudio/screenforge/releases/latest)
 [![Download for macOS](https://img.shields.io/badge/Download-macOS%20.dmg-bd93f9?logo=apple&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge.dmg)
-[![CI](https://github.com/mehfuzh/screenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/mehfuzh/screenforge/actions/workflows/ci.yml)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/mehfuzh/screenforge/releases/latest)
-[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/mehfuzh/screenforge/releases/latest)
+[![CI](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/screenforgestudio/screenforge/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/screenforgestudio/screenforge/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-10%2B%20x86__64-0078d4?logo=windows&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge-windows-x86_64-setup.exe)
 [![Status](https://img.shields.io/badge/Status-beta-ffe16b)](docs/STATUS.md)
 
@@ -100,7 +100,10 @@ download is signed by Smartloop Inc. via Azure Trusted Signing; if SmartScreen s
 
 **Homebrew (macOS and Linux):** `brew install screenforgestudio/tap/screenforge` installs the same builds
 (the app into /Applications on a Mac, a `screenforge` command on Linux), and `brew upgrade`
-picks up new releases a few hours after they are published.
+picks up new releases a few hours after they are published. The tap moved from `zot24/tap` to
+[screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap); Homebrew moves
+existing installs over on its own, or run `brew uninstall --cask screenforge` and install again
+with the command above.
 
 Recording works on **X11 and Wayland** sessions. On Wayland (GNOME, KDE Plasma and other
 desktops with an xdg-desktop-portal backend) the first recording asks you to pick a screen in
@@ -205,7 +208,10 @@ Releases up to 0.1.64 were published under Apache-2.0 and stay under it.
 staples, makes the DMG and creates the GitHub Release, all from this Mac. No App Store record is
 involved (Developer ID distribution). `scripts/setup-release.sh --ci` additionally exports the
 certificate and sets the secrets for `.github/workflows/release.yml`, if releases should run on
-Actions instead.
+Actions instead. After publishing a build, the workflow pushes the new version and checksums to
+the cask in [screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap)
+(`scripts/bump-homebrew-tap.sh`), which needs the `HOMEBREW_TAP_DEPLOY_KEY` secret: the private half
+of a deploy key with write access on that repo. The tap also runs `brew bump` daily as a fallback.
 
 ## Third-party software in the app bundle
 

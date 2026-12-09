@@ -8,7 +8,7 @@
 # Needs gh (logged in) and the aws CLI. The newest release also becomes latest/ and latest.json.
 set -euo pipefail
 
-REPO=${REPO:-mehfuzh/screenforge}
+REPO=${REPO:-screenforgestudio/screenforge}
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
