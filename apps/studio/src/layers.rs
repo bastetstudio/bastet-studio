@@ -9,7 +9,7 @@
 
 use egui::{pos2, vec2, CursorIcon, Pos2, Rect, RichText, Sense, Stroke};
 use sf_engine::tracks::clip_start;
-use sf_project::tracks::{self, Clip, ClipAnim, Link, MediaItem, MediaKind, SceneTracksExt};
+use sf_project::tracks::{self, Clip, ClipAnim, ImageLook, Link, MediaItem, MediaKind, SceneTracksExt, Stack};
 use sf_project::v4::Transition;
 use sf_project::Project;
 
@@ -155,8 +155,10 @@ fn add(ed: &mut Editor, clip: Clip, media: Option<MediaItem>) {
         if let Some(m) = media {
             scene.add_media(m);
         }
+        // drawn over what it overlaps: a title over everything, media over the other media
+        let own_sort_only = clip.text.is_none();
         let mut t = scene.tracks();
-        tracks::add_clip(&mut t, clip);
+        tracks::add_clip_stacked(&mut t, clip, Stack::Front, own_sort_only);
         scene.set_tracks(t);
     });
     ed.select_clip(id);
@@ -768,9 +770,37 @@ pub fn clip_item_ui(ed: &mut Editor, ui: &mut egui::Ui) {
             }
         }
         if cur != "full" {
+            let fit = if c.covers() { "cover" } else { "contain" };
+            if let Some(v) = pick(ui, "Fit", &[("contain", "Fit"), ("cover", "Fill")], fit) {
+                edit_clip(ed, &id, move |c| c.fit = (v == "cover").then(|| v.to_string()));
+            }
             clip_slider(ed, ui, &id, "Rounded corners", |c| c.corner_ratio * 100.0, |c, v| c.corner_ratio = v / 100.0, 0.0..=20.0, 3.0, "");
             clip_slider(ed, ui, &id, "Shadow", |c| c.shadow, |c, v| c.shadow = v, 0.0..=1.0, 0.5, "");
         }
+    }
+
+    let is_image = c.text.is_none() && ed.session.pkg.project.scenes[0].media().iter().any(|m| Some(&m.id) == c.media.as_ref() && m.kind == MediaKind::Image);
+    if is_image {
+        let cur = c.look.as_ref().map(|l| if l.screen == "none" { "tint" } else { l.screen.as_str() }).unwrap_or("off");
+        if let Some(v) = pick(ui, "Look", &[("off", "None"), ("tint", "Tint"), ("stipple", "Stipple"), ("dots", "Dots")], cur) {
+            edit_clip(ed, &id, move |c| {
+                c.look = (v != "off").then(|| ImageLook { screen: if v == "tint" { "none".into() } else { v.into() }, ..c.look.clone().unwrap_or_default() });
+            });
+        }
+        if c.look.is_some() {
+            widgets::hint(ui, "Redrawn in two colours; its dark parts become see-through.");
+            clip_slider(ed, ui, &id, "Fade the edges", |c| c.look.as_ref().map(|l| l.fade01 * 100.0).unwrap_or(0.0), |c, v| if let Some(l) = c.look.as_mut() { l.fade01 = v / 100.0 }, 0.0..=50.0, 0.0, "");
+        }
+    }
+
+    widgets::title(ui, "Order");
+    if let Some(i) = widgets::segmented(ui, usize::MAX, &["Bring to front", "Send to back"]) {
+        let (stack, moved) = (if i == 0 { Stack::Front } else { Stack::Back }, id.clone());
+        ed.edit(move |p| {
+            let mut t = p.scenes[0].tracks();
+            tracks::move_clip(&mut t, &moved, stack);
+            p.scenes[0].set_tracks(t);
+        });
     }
 
     widgets::title(ui, "Behind it");
