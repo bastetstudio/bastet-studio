@@ -10,21 +10,48 @@ use sf_project::tracks::MediaItem;
 /// The most SVG text taken (an illustration is a few KB).
 pub const MAX_BYTES: usize = 400_000;
 
-/// System fonts plus the app's own Inter and Montserrat, so text in a card looks the same on
-/// every computer when it names one of those two.
+/// The fonts the app ships (the ones titles use), each one weight cut into script subsets.
+const OWN_FONTS: [&[u8]; 13] = [
+    include_bytes!("../../sf-render/fonts/Inter-SemiBold-latin.ttf"),
+    include_bytes!("../../sf-render/fonts/Inter-SemiBold-latin-ext.ttf"),
+    include_bytes!("../../sf-render/fonts/Inter-SemiBold-cyrillic.ttf"),
+    include_bytes!("../../sf-render/fonts/Inter-SemiBold-symbols.ttf"),
+    include_bytes!("../../sf-render/fonts/Montserrat-ExtraBold-latin.ttf"),
+    include_bytes!("../../sf-render/fonts/Montserrat-ExtraBold-latin-ext.ttf"),
+    include_bytes!("../../sf-render/fonts/Montserrat-ExtraBold-cyrillic.ttf"),
+    include_bytes!("../../sf-render/fonts/JetBrainsMono-SemiBold-latin.ttf"),
+    include_bytes!("../../sf-render/fonts/JetBrainsMono-SemiBold-latin-ext.ttf"),
+    include_bytes!("../../sf-render/fonts/JetBrainsMono-SemiBold-cyrillic.ttf"),
+    include_bytes!("../../sf-render/fonts/SourceSerif4-SemiBold-latin.ttf"),
+    include_bytes!("../../sf-render/fonts/SourceSerif4-SemiBold-latin-ext.ttf"),
+    include_bytes!("../../sf-render/fonts/SourceSerif4-SemiBold-cyrillic.ttf"),
+];
+
+/// The plain family name an SVG asks for, by the start of a bundled face's own name.
+const OWN_FAMILIES: [(&str, &str); 4] = [("Montserrat", "Montserrat"), ("Inter", "Inter"), ("JetBrains Mono", "JetBrains Mono"), ("Source Serif 4", "Source Serif 4")];
+
+/// System fonts plus the app's own Inter, Montserrat, JetBrains Mono and Source Serif 4, so text
+/// in a card looks the same on every computer when it names one of them (or sans-serif,
+/// monospace or serif, which are these).
 fn fonts() -> Arc<usvg::fontdb::Database> {
     static DB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
     DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
         db.load_system_fonts();
-        db.load_font_data(include_bytes!("../../sf-render/fonts/Inter-SemiBold-latin.ttf").to_vec());
-        db.load_font_data(include_bytes!("../../sf-render/fonts/Montserrat-ExtraBold-latin.ttf").to_vec());
-        // the bundled subsets call themselves "Montserrat Thin" (an instance of the variable
-        // font) and "Inter" at weight 600: offer them under the plain names at every weight an
-        // SVG is likely to ask for, so `font-family="Montserrat"` is never a serif fallback
-        let own: Vec<usvg::fontdb::FaceInfo> = db.faces().filter(|f| f.families.iter().any(|(n, _)| n.starts_with("Montserrat") || n == "Inter")).cloned().collect();
-        for face in own {
-            let family = if face.families.iter().any(|(n, _)| n.starts_with("Montserrat")) { "Montserrat" } else { "Inter" };
+        for data in OWN_FONTS {
+            db.load_font_data(data.to_vec());
+        }
+        // the bundled subsets are one weight each and some carry odd names ("Montserrat Thin",
+        // an instance of the variable font; "Inter SemiBold"): offer each under its plain name
+        // at every weight an SVG is likely to ask for, so a card never falls back to a serif
+        let own: Vec<(usvg::fontdb::FaceInfo, &str)> = db
+            .faces()
+            .filter_map(|f| {
+                let family = OWN_FAMILIES.iter().find(|(prefix, _)| f.families.iter().any(|(n, _)| n.starts_with(prefix)))?.1;
+                Some((f.clone(), family))
+            })
+            .collect();
+        for (face, family) in own {
             for weight in [400, 500, 600, 700, 800, 900] {
                 let mut alias = face.clone();
                 alias.families = vec![(family.to_string(), usvg::fontdb::Language::English_UnitedStates)];
@@ -34,6 +61,8 @@ fn fonts() -> Arc<usvg::fontdb::Database> {
             }
         }
         db.set_sans_serif_family("Inter");
+        db.set_monospace_family("JetBrains Mono");
+        db.set_serif_family("Source Serif 4");
         Arc::new(db)
     })
     .clone()
@@ -90,5 +119,31 @@ mod tests {
         assert!((400..800).any(|x| (150..300).any(|y| img.get_pixel(x, y).0[3] > 0)));
         assert!(render("<svg", 100).is_err());
         assert!(render("not svg at all", 100).is_err());
+    }
+
+    #[test]
+    fn the_apps_own_fonts_are_found_by_their_plain_names() {
+        let db = fonts();
+        for (family, generic) in [("Inter", "sans-serif"), ("Montserrat", ""), ("JetBrains Mono", "monospace"), ("Source Serif 4", "serif")] {
+            let find = |f: usvg::fontdb::Family| db.query(&usvg::fontdb::Query { families: &[f], weight: usvg::fontdb::Weight(400), ..Default::default() });
+            let id = find(usvg::fontdb::Family::Name(family)).unwrap_or_else(|| panic!("{family} is not found"));
+            let face = db.face(id).unwrap();
+            assert!(face.families.iter().any(|(n, _)| n.starts_with(family)), "{family}: got {:?}", face.families);
+            let generic = match generic {
+                "sans-serif" => usvg::fontdb::Family::SansSerif,
+                "monospace" => usvg::fontdb::Family::Monospace,
+                "serif" => usvg::fontdb::Family::Serif,
+                _ => continue,
+            };
+            let g = db.face(find(generic).unwrap()).unwrap();
+            assert!(g.families.iter().any(|(n, _)| n.starts_with(family)), "{generic:?} should be {family}: got {:?}", g.families);
+        }
+        // a mono label draws: something in the image, and wider than the same text in a
+        // proportional font would make it look the same only by chance
+        let mono = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 60"><text x="0" y="40" font-family="JetBrains Mono" font-size="30" fill="#fff">iiii</text></svg>"##;
+        let (png, _, _) = render(mono, 400).unwrap();
+        let img = image::load_from_memory(&png).unwrap().to_rgba8();
+        let right = (0..400).rev().find(|&x| (0..60).any(|y| img.get_pixel(x, y).0[3] > 0)).unwrap();
+        assert!(right > 60, "four monospace i's are about 4 × 18 px wide, got {right}");
     }
 }

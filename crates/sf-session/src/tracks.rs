@@ -41,6 +41,7 @@ pub struct VisualTracks {
     /// track is drawn on top.
     pub tracks: Vec<Track>,
     media: HashMap<String, MediaItem>,
+    /// Uploaded images by media id (and look, when the clip treats it).
     images: HashMap<String, Option<Arc<Texture>>>,
     videos: HashMap<String, SourceStream>,
     /// Last rasterised title per clip: (cache key, texture).
@@ -200,15 +201,36 @@ impl VisualTracks {
     fn media_layer(&mut self, gpu: &Gpu, package: &Path, a: &ActiveClip, t: f64, w: u32, h: u32, max_decode_width: Option<u32>) -> Option<Layer> {
         let item = self.media.get(a.clip.media.as_deref()?)?.clone();
         let tex = match item.kind {
-            MediaKind::Image => self
-                .images
-                .entry(item.id.clone())
-                .or_insert_with(|| {
-                    Texture::from_image_path(&gpu.device, &gpu.queue, &package.join(&item.path))
+            MediaKind::Image => {
+                let look = a.clip.look.as_ref();
+                let key = match look {
+                    Some(l) => format!("{}|{l:?}", item.id),
+                    None => item.id.clone(),
+                };
+                self.images
+                    .entry(key)
+                    .or_insert_with(|| {
+                        let path = package.join(&item.path);
+                        match look {
+                            None => Texture::from_image_path(&gpu.device, &gpu.queue, &path),
+                            Some(l) => image::open(&path).map_err(anyhow::Error::from).map(|img| {
+                                let out = crate::look::apply(&img.to_rgba8(), l);
+                                let (w, h) = out.dimensions();
+                                let mut data = out.into_raw();
+                                for p in data.chunks_exact_mut(4) {
+                                    let a = p[3] as u32;
+                                    for c in &mut p[..3] {
+                                        *c = ((*c as u32 * a + 127) / 255) as u8;
+                                    }
+                                }
+                                Texture::from_rgba(&gpu.device, &gpu.queue, w, h, &data, "overlay look")
+                            }),
+                        }
                         .map_err(|e| tracing::warn!("overlay image {}: {e:#}", item.path))
                         .ok()
-                })
-                .clone()?,
+                    })
+                    .clone()?
+            }
             MediaKind::Video => {
                 let stream = self.videos.entry(item.id.clone()).or_insert_with(|| SourceStream::new(gpu, package.join(&item.path), "overlay"));
                 stream.max_width = max_decode_width;
@@ -224,22 +246,31 @@ impl VisualTracks {
         let (wf, hf) = (w as f64, h as f64);
         let aspect = tex.width as f64 / tex.height.max(1) as f64;
         let placement = a.clip.placement.as_deref().unwrap_or("center");
-        let (region, src01) = match placement {
-            "full" => (Rect { x: 0.0, y: 0.0, width: wf, height: hf }, cover_crop(Rect::UNIT, aspect, wf / hf)),
+        // the box the placement gives, then the media fitted inside it or covering it
+        let bx = match placement {
+            "full" => Rect { x: 0.0, y: 0.0, width: wf, height: hf },
             "custom" => {
                 let r = a.clip.rect01.unwrap_or(Rect { x: 0.15, y: 0.15, width: 0.7, height: 0.7 });
-                (fit(Rect { x: r.x * wf, y: r.y * hf, width: r.width * wf, height: r.height * hf }, aspect), Rect::UNIT)
+                Rect { x: r.x * wf, y: r.y * hf, width: r.width * wf, height: r.height * hf }
             }
             p if p.starts_with("pip-") => {
                 let (bw, bh, m) = (wf * 0.32, hf * 0.32, hf * 0.04);
                 let x = if p.ends_with('l') { m } else { wf - bw - m };
                 let y = if p.starts_with("pip-t") { m } else { hf - bh - m };
-                (fit_corner(Rect { x, y, width: bw, height: bh }, aspect, p), Rect::UNIT)
+                Rect { x, y, width: bw, height: bh }
             }
-            _ => (fit(Rect { x: wf * 0.15, y: hf * 0.15, width: wf * 0.7, height: hf * 0.7 }, aspect), Rect::UNIT),
+            _ => Rect { x: wf * 0.15, y: hf * 0.15, width: wf * 0.7, height: hf * 0.7 },
+        };
+        let (region, src01) = if a.clip.covers() {
+            (bx, cover_at(aspect, bx.width / bx.height.max(1e-6), a.clip.focus01.map(|p| (p.x, p.y))))
+        } else if placement.starts_with("pip-") {
+            (fit_corner(bx, aspect, placement), Rect::UNIT)
+        } else {
+            (fit(bx, aspect), Rect::UNIT)
         };
         let dst = place(region, &a.anim, wf, hf);
-        let full = placement == "full";
+        // a treated image is see-through by design: a shadow or corners would draw its box
+        let full = placement == "full" || a.clip.look.is_some();
         let corner = if full { 0.0 } else { (a.clip.corner_ratio.clamp(0.0, 0.5) * dst.width.min(dst.height)) as f32 };
         let shadow = (!full && a.clip.shadow > 0.0).then(|| ShadowLayer { color: Color::BLACK, offset: [0.0, (hf * 0.012) as f32], blur: (hf * 0.035) as f32, opacity: a.clip.shadow.clamp(0.0, 1.0) as f32, falloff: 0.0 });
         Some(Layer::Overlay(OverlayLayer { texture: tex, src01, dst, corner_radius: corner, opacity: a.anim.opacity, blur_px: (a.anim.blur01 as f64 * MAX_BLUR01 * hf) as f32, shadow }))
@@ -255,6 +286,16 @@ impl VisualTracks {
 fn fit(r: Rect, aspect: f64) -> Rect {
     let (w, h) = if r.width / r.height.max(1e-6) > aspect { (r.height * aspect, r.height) } else { (r.width, r.width / aspect.max(1e-6)) };
     Rect { x: r.x + (r.width - w) / 2.0, y: r.y + (r.height - h) / 2.0, width: w, height: h }
+}
+
+/// The part of media of `aspect` that fills a box of `box_aspect`, cropped around `focus`
+/// (0–1 of the media; its centre when `None`) and kept inside the media.
+fn cover_at(aspect: f64, box_aspect: f64, focus: Option<(f64, f64)>) -> Rect {
+    let c = cover_crop(Rect::UNIT, aspect, box_aspect);
+    let Some((fx, fy)) = focus else { return c };
+    let x = (fx.clamp(0.0, 1.0) - c.width / 2.0).clamp(0.0, 1.0 - c.width);
+    let y = (fy.clamp(0.0, 1.0) - c.height / 2.0).clamp(0.0, 1.0 - c.height);
+    Rect { x, y, ..c }
 }
 
 /// Like [`fit`], but pushed into the corner a `pip-…` placement names.
@@ -295,6 +336,13 @@ mod tests {
         assert_eq!((r.x, r.width, r.height), (250.0, 500.0, 500.0));
         let c = fit_corner(Rect { x: 0.0, y: 0.0, width: 400.0, height: 400.0 }, 2.0, "pip-br");
         assert_eq!((c.x, c.y, c.width, c.height), (0.0, 200.0, 400.0, 200.0));
+        // covering: a 16:9 photo in a 9:16 box shows a narrow strip, centred or at its focus
+        let c = cover_at(16.0 / 9.0, 9.0 / 16.0, None);
+        assert!((c.width - 0.3164).abs() < 1e-3 && (c.x - (1.0 - c.width) / 2.0).abs() < 1e-9 && c.height == 1.0, "{c:?}");
+        let left = cover_at(16.0 / 9.0, 9.0 / 16.0, Some((0.3, 0.5)));
+        assert!((left.x - (0.3 - c.width / 2.0)).abs() < 1e-9, "{left:?}");
+        assert_eq!(cover_at(16.0 / 9.0, 9.0 / 16.0, Some((0.0, 0.5))).x, 0.0, "kept inside the media");
+        assert_eq!(cover_at(2.0, 2.0, Some((0.9, 0.9))), Rect::UNIT, "same shape: nothing to crop");
         let moved = place(Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 }, &AnimState { scale: 0.5, dx01: 0.1, ..AnimState::SETTLED }, 1000.0, 1000.0);
         assert!((moved.x - 125.0).abs() < 1e-3 && moved.width == 50.0, "{moved:?}");
     }

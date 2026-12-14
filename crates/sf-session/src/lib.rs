@@ -15,6 +15,7 @@ pub mod cursor_sets;
 pub mod preview;
 pub mod face;
 pub mod layout;
+pub mod look;
 pub mod shortcuts;
 pub mod source;
 pub mod stream;
