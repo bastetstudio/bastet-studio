@@ -27,7 +27,15 @@ if [ -n "${IS_WINDOWS:-}" ]; then
   url="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$ASSET"
   echo "→ ffmpeg + ffprobe (windows x86_64) from $url" >&2
   curl -fsSL "$url" -o "$TMP/ff.zip"
-  unzip -q "$TMP/ff.zip" -d "$TMP"
+  # the GitHub windows image no longer ships unzip in Git Bash: fall back to Windows' own tar
+  # (bsdtar, reads zip), then to PowerShell
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$TMP/ff.zip" -d "$TMP"
+  elif [ -x "${SYSTEMROOT:-C:\\Windows}/System32/tar.exe" ]; then
+    "${SYSTEMROOT:-C:\\Windows}/System32/tar.exe" -xf "$(cygpath -w "$TMP/ff.zip")" -C "$(cygpath -w "$TMP")"
+  else
+    powershell -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$TMP/ff.zip")' -DestinationPath '$(cygpath -w "$TMP")' -Force"
+  fi
   SRC=$(dirname "$(find "$TMP" -type f -name ffmpeg.exe | head -1)")
   [ -f "$SRC/ffmpeg.exe" ] && [ -f "$SRC/ffprobe.exe" ] || { echo "no ffmpeg/ffprobe in the archive" >&2; exit 1; }
   "$SRC/ffmpeg.exe" -hide_banner -devices 2>/dev/null | grep -q gdigrab || { echo "ffmpeg build has no gdigrab" >&2; exit 1; }
@@ -58,8 +66,8 @@ if [ "$(uname -s)" = Linux ]; then
   for tool in ffmpeg ffprobe; do
     bin="$SRC/$tool"
     [ -x "$bin" ] || { echo "no $tool binary in the archive" >&2; exit 1; }
-    # must not link anything beyond glibc
-    if ldd "$bin" | grep -v -E "linux-vdso|ld-linux|/lib(c|m|dl|rt|pthread|mvec|gcc_s)\.so" | grep -q .; then
+    # must not link anything beyond glibc (libresolv is part of it; ffmpeg 9.1 builds link it)
+    if ldd "$bin" | grep -v -E "linux-vdso|ld-linux|/lib(c|m|dl|rt|pthread|mvec|gcc_s|resolv)\.so" | grep -q .; then
       echo "$tool is not self-contained:" >&2; ldd "$bin" >&2; exit 1
     fi
   done
