@@ -106,10 +106,19 @@ jobs:
           path: |
             target/*.dmg
             target/ScreenForge-macOS.zip
-      - name: Release notes from commits
-        # GitHub's generated notes only cover merged pull requests; this repo is mostly committed
-        # to directly, so list the commits since the previous tag as well (user-facing subjects).
+      - name: Release notes
+        id: notes
+        # Hand-written notes win: release-notes/vX.Y.Z.md, committed before the release is cut, is
+        # used as it is (its "## Changes" bullets are what the changelog and the email list).
+        # Otherwise: GitHub's generated notes only cover merged pull requests; this repo is mostly
+        # committed to directly, so list the commits since the previous tag as well.
         run: |
+          if [ -f "release-notes/${{ github.ref_name }}.md" ]; then
+            cp "release-notes/${{ github.ref_name }}.md" target/notes.md
+            cat target/notes.md
+            echo "handwritten=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           PREV=$(git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>/dev/null || true)
           RANGE=${PREV:+$PREV..}${{ github.ref_name }}
           {
@@ -127,7 +136,7 @@ jobs:
             target/*.dmg
             target/ScreenForge-macOS.zip
           body_path: target/notes.md
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.notes.outputs.handwritten != 'true' }}
           draft: ${{ inputs.draft == true }}
           name: ScreenForge ${{ github.ref_name }}
 
