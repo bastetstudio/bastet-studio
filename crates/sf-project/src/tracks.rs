@@ -234,6 +234,67 @@ impl TextStyle {
     }
 }
 
+/// A treatment for an overlay image (not a video), as in a printed poster: the picture redrawn
+/// in two colours, optionally through a dot screen, its edges fading out. Applied once when
+/// the image loads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageLook {
+    /// Colour of the shadows (`#rrggbb`); `None` = see-through, so only the lit parts are drawn
+    /// and whatever is behind shows in the dark ones (a photo's dark backdrop disappears).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dark: Option<String>,
+    /// Colour of the highlights.
+    #[serde(default = "look_light")]
+    pub light: String,
+    /// `none` (a smooth two-colour tint) | `stipple` (fine scattered dots, like a riso print) |
+    /// `dots` (a halftone grid of round dots).
+    #[serde(default = "look_screen")]
+    pub screen: String,
+    /// Dot size as a fraction of the image's shorter side.
+    #[serde(default = "look_dot")]
+    pub dot01: f64,
+    /// 0 keeps the picture's tones, 1 stretches them to full contrast.
+    #[serde(default = "look_contrast")]
+    pub contrast: f64,
+    /// Tones darker than this (0–1, after the contrast) drop out entirely: a busy backdrop
+    /// behind a lit subject goes away.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub cutoff: f64,
+    /// Width of the fade to transparent at the edges, as a fraction of the shorter side
+    /// (0 = hard edges, up to 0.5).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub fade01: f64,
+    /// Which edges fade: `left`, `right`, `top`, `bottom`; empty = all four.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fade_sides: Vec<String>,
+}
+
+fn look_light() -> String {
+    "#c9c6ff".into()
+}
+fn look_screen() -> String {
+    "stipple".into()
+}
+fn look_dot() -> f64 {
+    ImageLook::DEFAULT_DOT
+}
+fn look_contrast() -> f64 {
+    0.6
+}
+
+impl ImageLook {
+    pub const SCREENS: [&'static str; 3] = ["none", "stipple", "dots"];
+    pub const SIDES: [&'static str; 4] = ["left", "right", "top", "bottom"];
+    pub const DEFAULT_DOT: f64 = 0.003;
+}
+
+impl Default for ImageLook {
+    fn default() -> Self {
+        ImageLook { dark: None, light: look_light(), screen: look_screen(), dot01: look_dot(), contrast: look_contrast(), cutoff: 0.0, fade01: 0.0, fade_sides: vec![] }
+    }
+}
+
 /// A clip on a track. Media clips play `[sourceStartMs, sourceEndMs)` of their media at `speed`;
 /// titles and images have no media time, their length is `sourceEndMs - sourceStartMs`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -264,6 +325,17 @@ pub struct Clip {
     /// The `custom` placement, as fractions of the video (the media keeps its aspect inside).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rect01: Option<Rect>,
+    /// Overlays: how the media fills its placement: `contain` (all of it, keeping its aspect;
+    /// the default) or `cover` (fills the whole placement, cropped). `full` always covers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit: Option<String>,
+    /// Overlays that cover: the point of the media kept in view when cropping (0–1 of the
+    /// media); its centre when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus01: Option<Point>,
+    /// Overlay images: a print-like treatment (two colours, a dot screen, fading edges).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<ImageLook>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<TextStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -327,6 +399,12 @@ impl Clip {
     pub const MIN_DURATION_MS: f64 = 200.0;
     pub const TITLE_MS: f64 = 3000.0;
     pub const PLACEMENTS: [&'static str; 7] = ["full", "center", "pip-br", "pip-bl", "pip-tr", "pip-tl", "custom"];
+    pub const FITS: [&'static str; 2] = ["contain", "cover"];
+
+    /// Whether the media fills its placement (cropped) rather than fitting inside it.
+    pub fn covers(&self) -> bool {
+        self.placement.as_deref() == Some("full") || self.fit.as_deref() == Some("cover")
+    }
 
     fn bare(output_start_ms: f64, duration_ms: f64) -> Self {
         Clip {
@@ -340,6 +418,9 @@ impl Clip {
             link: None,
             placement: None,
             rect01: None,
+            fit: None,
+            focus01: None,
+            look: None,
             text: None,
             anim_in: None,
             anim_out: None,
@@ -358,7 +439,9 @@ impl Clip {
     }
 
     /// An image or video of the bin, centred, fading in and out. A video plays from its start
-    /// for `duration_ms` (or to its end).
+    /// for `duration_ms` (or to its end). A picture with rounded corners and a drop shadow,
+    /// unless it is artwork with transparency (a drawn card, a cut-out): a shadow and corners
+    /// would draw its box, which is not part of it.
     pub fn overlay(media: &MediaItem, output_start_ms: f64, duration_ms: f64) -> Self {
         let mut c = Self::bare(output_start_ms, duration_ms);
         if let Some(d) = media.duration_ms.filter(|_| media.kind == MediaKind::Video) {
@@ -367,8 +450,10 @@ impl Clip {
         c.media = Some(media.id.clone());
         c.placement = Some("center".into());
         c.volume = Some(0.0);
-        c.corner_ratio = 0.03;
-        c.shadow = 0.5;
+        if !media.alpha {
+            c.corner_ratio = 0.03;
+            c.shadow = 0.5;
+        }
         c.anim_in = Some(ClipAnim::new("fade"));
         c.anim_out = Some(ClipAnim::new("fade"));
         c
@@ -454,6 +539,79 @@ pub fn add_clip(tracks: &mut Vec<Track>, clip: Clip) -> usize {
     tracks[i].clips.push(clip);
     tracks[i].clips.sort_by(|a, b| a.output_start_ms.total_cmp(&b.output_start_ms));
     i
+}
+
+/// Where a clip is drawn among the clips it overlaps in time. The first visual track is drawn
+/// on top, so `Front` is a lane before theirs and `Back` one after.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stack {
+    Front,
+    Back,
+}
+
+fn lane_of_sort(t: &Track, text: bool) -> bool {
+    if text {
+        t.kind == TrackKind::Text
+    } else {
+        t.is_visual() && t.kind == TrackKind::Video
+    }
+}
+
+fn lane_free(t: &Track, s: f64, e: f64) -> bool {
+    t.clips.iter().all(|c| e <= c.output_start_ms || s >= c.output_end_ms())
+}
+
+/// Put `clip` over (`Front`) or under (`Back`) the visual clips it overlaps in time: with
+/// `own_sort_only`, only those of its own sort (a new overlay over the other overlays, while
+/// titles above them stay above it), otherwise every one. A free lane of its sort right there
+/// is reused, else a new lane is made. With nothing to overlap it goes where [`add_clip`]
+/// would put it. Returns the track's index.
+pub fn add_clip_stacked(tracks: &mut Vec<Track>, clip: Clip, stack: Stack, own_sort_only: bool) -> usize {
+    let text = clip.text.is_some();
+    let (s, e) = (clip.output_start_ms, clip.output_end_ms());
+    let busy = |t: &Track| t.is_visual() && !lane_free(t, s, e);
+    let counts = |t: &Track| busy(t) && (!own_sort_only || lane_of_sort(t, text));
+    let edge = match stack {
+        Stack::Front => tracks.iter().position(counts),
+        Stack::Back => tracks.iter().rposition(counts),
+    };
+    let Some(edge) = edge else { return add_clip(tracks, clip) };
+    let free = |t: &Track| lane_of_sort(t, text) && lane_free(t, s, e);
+    let new_lane = || if text { Track::text() } else { Track::overlay() };
+    // a free lane next to the edge, before any other lane the clip overlaps
+    let near: Box<dyn Iterator<Item = usize>> = match stack {
+        Stack::Front => Box::new((0..edge).rev()),
+        Stack::Back => Box::new(edge + 1..tracks.len()),
+    };
+    let mut reuse = None;
+    for i in near {
+        if free(&tracks[i]) {
+            reuse = Some(i);
+            break;
+        }
+        if busy(&tracks[i]) {
+            break;
+        }
+    }
+    let i = reuse.unwrap_or_else(|| {
+        let at = if stack == Stack::Front { edge } else { edge + 1 };
+        tracks.insert(at, new_lane());
+        at
+    });
+    tracks[i].clips.push(clip);
+    tracks[i].clips.sort_by(|a, b| a.output_start_ms.total_cmp(&b.output_start_ms));
+    i
+}
+
+/// Bring clip `id` in front of every visual clip it overlaps in time, or send it behind them.
+/// Drops lanes left empty. False when there is no such clip.
+pub fn move_clip(tracks: &mut Vec<Track>, id: &str, stack: Stack) -> bool {
+    let Some(tr) = tracks.iter().position(|t| t.clips.iter().any(|c| c.id == id)) else { return false };
+    let i = tracks[tr].clips.iter().position(|c| c.id == id).expect("clip");
+    let clip = tracks[tr].clips.remove(i);
+    add_clip_stacked(tracks, clip, stack, false);
+    tracks.retain(|t| !t.clips.is_empty() || !t.is_visual());
+    true
 }
 
 /// The ids of the clips grouped with clip `id`, itself included (only itself when it is in no
@@ -611,6 +769,49 @@ mod tests {
         let id = tracks[1].clips[0].id.clone();
         assert!(remove_clip(&mut tracks, &id));
         assert_eq!(tracks.len(), 2, "the emptied title lane is dropped");
+    }
+
+    #[test]
+    fn stacked_clips_go_over_or_under_what_they_overlap() {
+        let img = MediaItem { id: "m".into(), path: "media/x.png".into(), kind: MediaKind::Image, duration_ms: None, has_audio: false, alpha: false, origin: Value::Null, extra: Extra::new() };
+        let ids = |t: &[Track]| t.iter().map(|t| t.clips.iter().map(|c| c.id.clone()).collect::<Vec<_>>().join(",")).collect::<Vec<_>>();
+        let mut tracks = vec![];
+        let title = Clip::title(0.0, 4000.0, "t");
+        let photo = Clip::overlay(&img, 0.0, 4000.0);
+        let (tid, pid) = (title.id.clone(), photo.id.clone());
+        add_clip(&mut tracks, title);
+        add_clip(&mut tracks, photo);
+        // a later overlay goes over the photo, under the title
+        let card = Clip::overlay(&img, 1000.0, 2000.0);
+        let cid = card.id.clone();
+        assert_eq!(add_clip_stacked(&mut tracks, card, Stack::Front, true), 1);
+        assert_eq!(ids(&tracks), [tid.clone(), cid.clone(), pid.clone()]);
+        // brought to the front: over the title as well
+        assert!(move_clip(&mut tracks, &cid, Stack::Front));
+        assert_eq!(ids(&tracks), [cid.clone(), tid.clone(), pid.clone()]);
+        // sent back: under everything, and the lane it left is dropped
+        assert!(move_clip(&mut tracks, &cid, Stack::Back));
+        assert_eq!(ids(&tracks), [tid.clone(), pid.clone(), cid.clone()]);
+        // a free lane right there is reused rather than adding one
+        let late = Clip::overlay(&img, 5000.0, 1000.0);
+        assert_eq!(add_clip_stacked(&mut tracks, late, Stack::Front, true), 1, "overlaps nothing: the first free overlay lane");
+        // under the photo: the card's lane below it is free at that time
+        let under = Clip::overlay(&img, 0.0, 500.0);
+        assert_eq!(add_clip_stacked(&mut tracks, under, Stack::Back, false), 2);
+        let n = tracks.len();
+        let deeper = Clip::overlay(&img, 0.0, 500.0);
+        assert_eq!(add_clip_stacked(&mut tracks, deeper, Stack::Back, false), n, "the bottom lane is busy then: a new one under it");
+        assert!(!move_clip(&mut tracks, "nope", Stack::Front));
+    }
+
+    #[test]
+    fn artwork_with_transparency_has_no_box() {
+        let mut img = MediaItem { id: "m".into(), path: "media/x.png".into(), kind: MediaKind::Image, duration_ms: None, has_audio: false, alpha: false, origin: Value::Null, extra: Extra::new() };
+        let photo = Clip::overlay(&img, 0.0, 1000.0);
+        assert!(photo.shadow > 0.0 && photo.corner_ratio > 0.0);
+        img.alpha = true;
+        let card = Clip::overlay(&img, 0.0, 1000.0);
+        assert_eq!((card.shadow, card.corner_ratio), (0.0, 0.0));
     }
 
     #[test]

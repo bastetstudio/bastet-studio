@@ -4,7 +4,7 @@
 use serde_json::{json, Value};
 use sf_engine::timeline::Timeline;
 use sf_project::schema::common::{Point, Rect};
-use sf_project::tracks::{self, Clip, ClipAnim, Link, MediaKind, SceneTracksExt, TextStyle};
+use sf_project::tracks::{self, Clip, ClipAnim, ImageLook, Link, MediaKind, SceneTracksExt, Stack, TextStyle};
 use sf_project::v4::{Card, Transition};
 
 use crate::tools::{clock, num, opt_num, Outcome, Workspace};
@@ -27,7 +27,7 @@ fn anim_kinds() -> Vec<&'static str> {
 pub fn definitions() -> Vec<Value> {
     let anim = json!({ "type": "string", "enum": anim_kinds() });
     let position = json!({ "type": "object", "description": "0–1 of the video; x is the left edge, centre or right edge by align, y the vertical centre", "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["x", "y"] });
-    let rect = json!({ "type": "object", "description": "custom placement, 0–1 of the video (top-left x, y)", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" } }, "required": ["x", "y", "width", "height"] });
+    let rect = json!({ "type": "object", "description": "custom placement, fractions of the video (top-left x, y); it may run past the frame's edges (negative x or y, width or height up to 2) to bleed off it", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" } }, "required": ["x", "y", "width", "height"] });
     let title_props = json!({
         "content": { "type": "string", "description": "The title; \\n starts a new line; wrap words in * to draw them in the accent colour (\"The *probability* of success\")" },
         "subtitle": { "type": "string", "description": "A smaller line under the title (empty to remove)" },
@@ -44,7 +44,24 @@ pub fn definitions() -> Vec<Value> {
         "corner_ratio": { "type": "number", "description": "Rounded corners, 0–0.5 of the shorter side" },
         "backdrop_blur": { "type": "number", "description": "Blur the recording behind while it shows, 0–1 (shallow focus)" },
         "backdrop_dim": { "type": "number", "description": "Darken the recording behind, 0–1" },
+        "fit": { "type": "string", "enum": Clip::FITS, "description": "contain (default): all of the media, keeping its shape, inside the placement. cover: fills the whole placement, cropping what does not fit (a photo filling one side of the frame)" },
+        "focus": { "type": "object", "description": "With cover: the point of the media kept in view, 0–1 of the media (x 0.3 keeps its left part); default its centre", "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["x", "y"] },
+        "look": {
+            "type": ["object", "null"],
+            "description": "Images only: redraw the picture like a printed poster, in two colours through a dot screen, its edges fading out (a statue in stippled lavender on a dark card). With dark left out the shadows are see-through: a photo's dark backdrop disappears and what is behind shows in it, which also lifts a subject off a dark background. null removes the look",
+            "properties": {
+                "dark": { "type": "string", "description": "#rrggbb for the shadows; leave out for see-through" },
+                "light": { "type": "string", "description": "#rrggbb for the highlights (default #c9c6ff)" },
+                "screen": { "type": "string", "enum": ImageLook::SCREENS, "description": "stipple (default): fine scattered dots; dots: a halftone grid; none: a smooth two-colour tint" },
+                "dot_size": { "type": "number", "description": "Dot size, 0.001–0.05 of the image's shorter side (default 0.003)" },
+                "contrast": { "type": "number", "description": "0–1 (default 0.6)" },
+                "cutoff": { "type": "number", "description": "0–1: tones darker than this drop out, clearing a busy backdrop behind a lit subject (0.3 is a good start; default 0)" },
+                "fade": { "type": "number", "description": "Width of the fade to transparent at the edges, 0–0.5 of the shorter side (0.15 is soft)" },
+                "fade_sides": { "type": "array", "items": { "type": "string", "enum": ImageLook::SIDES }, "description": "Edges that fade; default all four" }
+            }
+        },
     });
+    let order = json!({ "type": "string", "enum": ["front", "back"], "description": "Draw it in front of everything it overlaps in time, or behind it all. Lane 0 in get_project is drawn on top. By default a new overlay goes over the overlays it overlaps (titles over them stay over it) and a new title over everything it overlaps" });
     let mut add_title = json!({
         "start_ms": { "type": "number" },
         "duration_ms": { "type": "number", "description": "Default 3000" },
@@ -52,6 +69,7 @@ pub fn definitions() -> Vec<Value> {
         "anim_in": anim, "anim_out": anim,
         "pinned": { "type": "boolean", "description": "Default true: stays with its moment of the recording when earlier footage is cut. false: fixed time in the final video" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
+        "order": order,
     });
     merge(&mut add_title, &title_props);
     let mut add_overlay = json!({
@@ -63,6 +81,7 @@ pub fn definitions() -> Vec<Value> {
         "anim_in": anim, "anim_out": anim,
         "pinned": { "type": "boolean", "description": "Default true, as for titles" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
+        "order": order,
     });
     merge(&mut add_overlay, &overlay_props);
     let mut update = json!({
@@ -75,6 +94,7 @@ pub fn definitions() -> Vec<Value> {
         "pinned": { "type": "boolean" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
         "hidden": { "type": "boolean", "description": "Hide or show the whole lane the clip is on" },
+        "order": order,
     });
     merge(&mut update, &title_props);
     merge(&mut update, &overlay_props);
@@ -86,12 +106,12 @@ pub fn definitions() -> Vec<Value> {
         }),
         json!({
             "name": "add_overlay",
-            "description": "Show an image or video file over the recording for a while (a product card, a screenshot, b-roll), or artwork you draw yourself as SVG (`svg` in place of `path`: an illustration, an icon, a diagram, a mock panel, a list card; transparent where nothing is drawn; give it a viewBox, text in font-family Inter or Montserrat at 34 px or more for a 860 px wide card, a few words only). Centred by default, full frame, picture-in-picture in a corner, or a custom rect (draw the SVG in the rect's proportions). Videos play silently. backdrop_blur and backdrop_dim put the recording behind out of focus so the overlay stands out.",
+            "description": "Show an image or video file over the recording for a while (a product card, a screenshot, b-roll), or artwork you draw yourself as SVG (`svg` in place of `path`: an illustration, an icon, a diagram, a mock panel, a list card; transparent where nothing is drawn; give it a viewBox, text in font-family Inter, Montserrat, JetBrains Mono (monospace) or Source Serif 4 (serif), at 34 px or more for a 860 px wide card, a few words only; transparent artwork gets no shadow or rounded corners unless you ask). Centred by default, full frame, picture-in-picture in a corner, or a custom rect (draw the SVG in the rect's proportions). Videos play silently. backdrop_blur and backdrop_dim put the recording behind out of focus so the overlay stands out.",
             "input_schema": { "type": "object", "properties": add_overlay, "required": ["start_ms"] }
         }),
         json!({
             "name": "update_clip",
-            "description": "Change a title or overlay from get_project (titles, overlays): text and style, timing, placement, animations, backdrop, pinned.",
+            "description": "Change a title or overlay from get_project (titles, overlays): text and style, timing, placement, fit and focus, front or back, animations, backdrop, pinned.",
             "input_schema": { "type": "object", "properties": update, "required": ["id"] }
         }),
         json!({
@@ -231,10 +251,20 @@ fn apply_overlay(clip: &mut Clip, input: &Value) -> Result<(), String> {
         clip.placement = Some(p.into());
     }
     if let Some(r) = input.get("rect").filter(|v| !v.is_null()) {
-        let (x, y) = (num(r, "x")?.clamp(0.0, 1.0), num(r, "y")?.clamp(0.0, 1.0));
-        let (w, h) = (num(r, "width")?.clamp(0.02, 1.0 - x), num(r, "height")?.clamp(0.02, 1.0 - y));
-        clip.rect01 = Some(Rect { x, y, width: w.max(0.02), height: h.max(0.02) });
+        // it may run off the frame (a statue cut by the bottom edge), but part of it stays in view
+        let (w, h) = (num(r, "width")?.clamp(0.02, 2.0), num(r, "height")?.clamp(0.02, 2.0));
+        let (x, y) = (num(r, "x")?.clamp(0.02 - w, 0.98), num(r, "y")?.clamp(0.02 - h, 0.98));
+        clip.rect01 = Some(Rect { x, y, width: w, height: h });
         clip.placement = Some("custom".into());
+    }
+    if let Some(f) = str_in(input, "fit", &Clip::FITS)? {
+        clip.fit = (f == "cover").then(|| f.to_string());
+    }
+    if let Some(p) = input.get("focus") {
+        clip.focus01 = if p.is_null() { None } else { Some(Point::new(num(p, "x")?.clamp(0.0, 1.0), num(p, "y")?.clamp(0.0, 1.0))) };
+    }
+    if let Some(l) = input.get("look") {
+        clip.look = if l.is_null() { None } else { Some(image_look(l, clip.look.clone().unwrap_or_default())?) };
     }
     if let Some(c) = opt_num(input, "corner_ratio")? {
         clip.corner_ratio = c.clamp(0.0, 0.5);
@@ -249,6 +279,43 @@ fn apply_overlay(clip: &mut Clip, input: &Value) -> Result<(), String> {
         clip.backdrop_dim = d.clamp(0.0, 1.0);
     }
     Ok(())
+}
+
+/// An image look from `look`, changing only what it names of `base`.
+fn image_look(input: &Value, mut look: ImageLook) -> Result<ImageLook, String> {
+    if let Some(d) = input.get("dark") {
+        look.dark = if d.is_null() { None } else { Some(color(input, "dark")?.ok_or("`dark` is a #rrggbb colour")?) };
+    }
+    if let Some(l) = color(input, "light")? {
+        look.light = l;
+    }
+    if let Some(s) = str_in(input, "screen", &ImageLook::SCREENS)? {
+        look.screen = s.into();
+    }
+    if let Some(d) = opt_num(input, "dot_size")? {
+        look.dot01 = d.clamp(0.001, 0.05);
+    }
+    if let Some(c) = opt_num(input, "contrast")? {
+        look.contrast = c.clamp(0.0, 1.0);
+    }
+    if let Some(c) = opt_num(input, "cutoff")? {
+        look.cutoff = c.clamp(0.0, 0.95);
+    }
+    if let Some(f) = opt_num(input, "fade")? {
+        look.fade01 = f.clamp(0.0, 0.5);
+    }
+    if let Some(sides) = input.get("fade_sides").and_then(Value::as_array) {
+        look.fade_sides = sides
+            .iter()
+            .map(|s| s.as_str().filter(|s| ImageLook::SIDES.contains(s)).map(str::to_string).ok_or_else(|| format!("fade_sides are {}", ImageLook::SIDES.join(", "))))
+            .collect::<Result<_, _>>()?;
+    }
+    Ok(look)
+}
+
+/// `order`: in front of or behind what the clip overlaps.
+fn order(input: &Value) -> Result<Option<Stack>, String> {
+    Ok(str_in(input, "order", &["front", "back"])?.map(|o| if o == "front" { Stack::Front } else { Stack::Back }))
 }
 
 fn apply_anims(clip: &mut Clip, input: &Value) -> Result<(), String> {
@@ -393,8 +460,9 @@ impl Workspace {
         Self::pin(&tl, &mut clip, input.get("pinned").and_then(Value::as_bool).unwrap_or(true));
         clip.set_group(input.get("group").and_then(Value::as_str));
         let id = clip.id.clone();
+        let stack = order(input)?.unwrap_or(Stack::Front);
         let mut t = self.project.scenes[0].tracks();
-        tracks::add_clip(&mut t, clip);
+        tracks::add_clip_stacked(&mut t, clip, stack, false);
         self.project.scenes[0].set_tracks(t);
         let line = content.lines().next().unwrap_or("").replace('*', "");
         Ok(Outcome::edit(json!({ "id": id }), format!("Title \"{line}\" {} – {}", clock(start), clock(start + dur))))
@@ -423,8 +491,10 @@ impl Workspace {
         let name = item.path.rsplit('/').next().unwrap_or(&item.path).to_string();
         let scene = &mut self.project.scenes[0];
         scene.add_media(item);
+        let stack = order(input)?;
         let mut t = scene.tracks();
-        tracks::add_clip(&mut t, clip);
+        // over the overlays it overlaps unless told otherwise; asked, over or under everything
+        tracks::add_clip_stacked(&mut t, clip, stack.unwrap_or(Stack::Front), stack.is_none());
         scene.set_tracks(t);
         Ok(Outcome::edit(json!({ "id": id }), format!("Overlay {name} {} – {}", clock(start), clock(start + dur))))
     }
@@ -472,6 +542,9 @@ impl Workspace {
             let clip = t[track].clips.remove(moved);
             tracks::add_clip(&mut t, clip);
             t.retain(|tr| !tr.clips.is_empty() || !tr.is_visual());
+        }
+        if let Some(stack) = order(input)? {
+            tracks::move_clip(&mut t, id, stack);
         }
         self.project.scenes[0].set_tracks(t);
         Ok(Outcome::edit(json!({ "ok": true }), "Changed a title or overlay"))
@@ -541,6 +614,9 @@ impl Workspace {
                             "file": m.map(|m| m.path.rsplit('/').next().unwrap_or(&m.path).to_string()),
                             "kind": m.map(|m| if m.kind == MediaKind::Video { "video" } else { "image" }),
                             "placement": c.placement,
+                            "fit": if c.covers() { "cover" } else { "contain" },
+                            "focus": c.focus01,
+                            "look": c.look,
                             "backdropBlur": c.backdrop_blur,
                             "backdropDim": c.backdrop_dim,
                         }),
@@ -626,12 +702,13 @@ mod tests {
         assert_eq!(v["titles"][0]["startMs"], 5000.0);
         assert_eq!(v["titles"][0]["endMs"], 7000.0);
 
-        // a second title at the same time goes on its own lane; unpinned keeps its time
+        // a second title at the same time goes on its own lane, over the first; unpinned keeps its time
         w.run("add_title", &json!({ "content": "Two", "start_ms": 5500, "pinned": false, "anim_in": "fade", "anim_out": "none" })).unwrap();
         let t = w.project.scenes[0].tracks();
         assert_eq!(t.len(), 2);
-        assert!(t[1].clips[0].link.is_none() && t[1].clips[0].anim_out.is_none());
-        assert_eq!(t[1].clips[0].output_duration_ms(), 2500.0, "cut to the end of the video");
+        assert_eq!(t[1].clips[0].id, tid);
+        assert!(t[0].clips[0].link.is_none() && t[0].clips[0].anim_out.is_none());
+        assert_eq!(t[0].clips[0].output_duration_ms(), 2500.0, "cut to the end of the video");
     }
 
     #[test]
@@ -659,15 +736,57 @@ mod tests {
         assert_eq!(c.id, id(&o));
         w.run("add_overlay", &json!({ "path": "/tmp/demo.mp4", "start_ms": 1000, "rect": { "x": 0.5, "y": 0.1, "width": 0.4, "height": 0.4 } })).unwrap();
         let t = w.project.scenes[0].tracks();
-        let v = &t[1].clips[0];
+        // added later over the same time: drawn over the first
+        let v = &t[0].clips[0];
         assert_eq!((v.placement.as_deref(), v.output_duration_ms()), (Some("custom"), 5000.0));
         let ov = overview(&mut w);
-        assert_eq!(ov["overlays"][1]["kind"], "video");
-        assert_eq!(ov["overlays"][0]["file"], "abcd1234-card.png");
+        assert_eq!(ov["overlays"][0]["kind"], "video");
+        assert_eq!(ov["overlays"][1]["file"], "abcd1234-card.png");
         assert!(w.run("add_overlay", &json!({ "path": "/tmp/song.mp3", "start_ms": 0 })).unwrap_err().contains("audio"));
         assert!(w.run("add_overlay", &json!({ "path": "/tmp/card.png", "start_ms": 0, "placement": "sideways" })).is_err());
         let mut no_host = Workspace::new(w.project.clone());
         assert!(no_host.run("add_overlay", &json!({ "path": "/tmp/card.png", "start_ms": 0 })).is_err());
+    }
+
+    #[test]
+    fn overlays_cover_their_box_and_stack_as_asked() {
+        let mut w = ws();
+        let title = id(&w.run("add_title", &json!({ "content": "Name", "start_ms": 0, "duration_ms": 4000 })).unwrap());
+        let photo = id(&w.run("add_overlay", &json!({ "path": "/tmp/card.png", "start_ms": 0, "rect": { "x": 0.6, "y": 0, "width": 0.4, "height": 1 }, "fit": "cover", "focus": { "x": 0.3, "y": 0.5 } })).unwrap());
+        let lanes = |w: &Workspace| w.project.scenes[0].tracks().iter().filter(|t| t.is_visual()).map(|t| t.clips[0].id.clone()).collect::<Vec<_>>();
+        assert_eq!(lanes(&w), [title.clone(), photo.clone()], "a new overlay stays under the title over it");
+        let ov = overview(&mut w);
+        assert_eq!((ov["overlays"][0]["fit"].as_str(), ov["overlays"][0]["focus"]["x"].as_f64()), (Some("cover"), Some(0.3)));
+        // a later overlay goes over the photo; then sent behind it, and the photo brought over the title
+        let art = id(&w.run("add_overlay", &json!({ "path": "/tmp/card.png", "start_ms": 1000 })).unwrap());
+        assert_eq!(lanes(&w), [title.clone(), art.clone(), photo.clone()]);
+        w.run("update_clip", &json!({ "id": art, "order": "back" })).unwrap();
+        assert_eq!(lanes(&w), [title.clone(), photo.clone(), art.clone()]);
+        w.run("update_clip", &json!({ "id": photo, "order": "front", "fit": "contain", "focus": null })).unwrap();
+        assert_eq!(lanes(&w), [photo.clone(), title.clone(), art.clone()]);
+        let c = w.project.scenes[0].tracks()[0].clips[0].clone();
+        assert!(!c.covers() && c.focus01.is_none());
+        // a title added later goes over everything it overlaps
+        let late = id(&w.run("add_title", &json!({ "content": "Over", "start_ms": 500 })).unwrap());
+        assert_eq!(lanes(&w)[0], late);
+        // a look, changed a part at a time and removed
+        w.run("update_clip", &json!({ "id": art, "look": { "light": "#ffffff", "fade": 0.2, "fade_sides": ["left", "bottom"] } })).unwrap();
+        w.run("update_clip", &json!({ "id": art, "look": { "dark": "#1b1c2e", "screen": "dots" } })).unwrap();
+        let find = |w: &Workspace| w.project.scenes[0].tracks().iter().flat_map(|t| t.clips.clone()).find(|c| c.id == art).unwrap();
+        let l = find(&w).look.unwrap();
+        assert_eq!((l.light.as_str(), l.dark.as_deref(), l.screen.as_str(), l.fade01, l.fade_sides.len()), ("#ffffff", Some("#1b1c2e"), "dots", 0.2, 2));
+        assert!(w.run("update_clip", &json!({ "id": art, "look": { "fade_sides": ["middle"] } })).is_err());
+        w.run("update_clip", &json!({ "id": art, "look": null })).unwrap();
+        assert!(find(&w).look.is_none());
+        assert!(w.run("update_clip", &json!({ "id": art, "order": "middle" })).is_err());
+        assert!(w.run("update_clip", &json!({ "id": art, "fit": "stretch" })).is_err());
+        // a box may bleed off the frame, but not leave it
+        w.run("update_clip", &json!({ "id": art, "rect": { "x": 0.5, "y": -0.1, "width": 0.6, "height": 1.4 } })).unwrap();
+        let r = w.project.scenes[0].tracks().iter().flat_map(|t| t.clips.clone()).find(|c| c.id == art).unwrap().rect01.unwrap();
+        assert_eq!((r.x, r.y, r.width, r.height), (0.5, -0.1, 0.6, 1.4));
+        w.run("update_clip", &json!({ "id": art, "rect": { "x": 3, "y": -5, "width": 0.5, "height": 0.5 } })).unwrap();
+        let r = w.project.scenes[0].tracks().iter().flat_map(|t| t.clips.clone()).find(|c| c.id == art).unwrap().rect01.unwrap();
+        assert_eq!((r.x, r.y), (0.98, 0.02 - 0.5));
     }
 
     #[test]
