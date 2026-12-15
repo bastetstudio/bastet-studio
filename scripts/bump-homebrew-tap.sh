@@ -6,15 +6,16 @@
 #   scripts/bump-homebrew-tap.sh v0.1.65 dir/with/files
 #
 # The cask URLs are already versioned (dl.screenforge.studio/v#{version}/...), so
-# this only bumps the version and the two sha256 lines. Needs HOMEBREW_TAP_DEPLOY_KEY,
-# the private half of a write deploy key on screenforgestudio/homebrew-tap.
+# this only bumps the version and the two sha256 lines. Needs HOMEBREW_TAP_TOKEN: a
+# fine-grained personal access token limited to screenforgestudio/homebrew-tap with
+# Contents: read and write (the org does not allow deploy keys).
 set -euo pipefail
 
 TAG=${1:?usage: bump-homebrew-tap.sh <tag> <dir>}
 DIR=${2:?usage: bump-homebrew-tap.sh <tag> <dir>}
 VER=${TAG#v}
 [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be vX.Y.Z, got $TAG" >&2; exit 1; }
-: "${HOMEBREW_TAP_DEPLOY_KEY:?HOMEBREW_TAP_DEPLOY_KEY is not set}"
+: "${HOMEBREW_TAP_TOKEN:?HOMEBREW_TAP_TOKEN is not set}"
 
 MAC_FILE="$DIR/ScreenForge-$VER.dmg"
 LINUX_FILE="$DIR/ScreenForge-$VER-linux-x86_64.tar.gz"
@@ -25,19 +26,16 @@ sha() { sha256sum "$1" | awk '{print $1}'; }
 MAC=$(sha "$MAC_FILE")
 LINUX=$(sha "$LINUX_FILE")
 
-KEY=$(mktemp)
 WORKDIR=$(mktemp -d)
-trap 'rm -f "$KEY"; rm -rf "$WORKDIR"' EXIT
-printf '%s\n' "$HOMEBREW_TAP_DEPLOY_KEY" > "$KEY"
-chmod 600 "$KEY"
+trap 'rm -rf "$WORKDIR"' EXIT
 
-mkdir -p ~/.ssh
-# GitHub's published ed25519 host key. Pinned so the first connection is not learned from the network.
-grep -q 'AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' ~/.ssh/known_hosts 2>/dev/null \
-  || echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
-export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+# The token goes in a request header for this process only: not in the remote URL, not in git's
+# config on disk.
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
 
-git clone --depth 1 git@github.com:screenforgestudio/homebrew-tap.git "$WORKDIR"
+git clone --depth 1 https://github.com/screenforgestudio/homebrew-tap.git "$WORKDIR"
 CASK="$WORKDIR/Casks/screenforge.rb"
 CUR=$(sed -nE 's/^  version "(.*)"/\1/p' "$CASK")
 if [ "$VER" = "$CUR" ]; then
