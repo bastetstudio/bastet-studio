@@ -210,8 +210,9 @@ involved (Developer ID distribution). `scripts/setup-release.sh --ci` additional
 certificate and sets the secrets for `.github/workflows/release.yml`, if releases should run on
 Actions instead. After publishing a build, the workflow pushes the new version and checksums to
 the cask in [screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap)
-(`scripts/bump-homebrew-tap.sh`), which needs the `HOMEBREW_TAP_DEPLOY_KEY` secret: the private half
-of a deploy key with write access on that repo. The tap also runs `brew bump` daily as a fallback.
+(`scripts/bump-homebrew-tap.sh`), which needs the `HOMEBREW_TAP_TOKEN` secret: a fine-grained
+personal access token limited to that repo with Contents read and write (the org does not allow
+deploy keys). The tap also runs `brew bump` daily as a fallback.
 
 ## Third-party software in the app bundle
 
