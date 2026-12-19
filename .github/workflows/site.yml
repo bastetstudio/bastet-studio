@@ -39,6 +39,11 @@ jobs:
       - name: Shared footer on every page
         if: ${{ env.CF_TOKEN != '' }}
         run: python3 scripts/site_partials.py
+      - name: Supabase anon key into the pages and functions (the repo keeps a placeholder)
+        if: ${{ env.CF_TOKEN != '' }}
+        env:
+          SF_SUPABASE_ANON_KEY: ${{ secrets.SF_SUPABASE_ANON_KEY }}
+        run: ./scripts/site-anon-key.sh fill
       - name: Deploy site/ to Cloudflare Pages
         if: ${{ env.CF_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3

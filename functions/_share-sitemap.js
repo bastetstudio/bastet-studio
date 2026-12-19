@@ -2,8 +2,8 @@
 // share-sitemap.xml.js is the sitemap index, share-sitemap/[n].js one page of 1,000 links.
 
 const SUPABASE_URL = "https://kxpppjdcqkxpybdawxum.supabase.co";
-// the public anon key (as in functions/s/[id].js)
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4cHBwamRjcWt4cHliZGF3eHVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MTc3NjAsImV4cCI6MjEwNzM5Mzc2MH0.FT7EFB8DG8WW49NllafP4v6GfrGQ4ELYB-8NuvY5Jmw";
+// the public anon key: site.yml / deploy-site.sh fill in the placeholder at deploy time
+const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
 export const HSTS = "max-age=31536000; includeSubDomains";
 export const ORIGIN = "https://screenforge.studio";
 

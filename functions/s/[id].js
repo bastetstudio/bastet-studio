@@ -5,9 +5,9 @@
 // from the R2 bucket's public domain (media.screenforge.studio).
 
 const SUPABASE_URL = "https://kxpppjdcqkxpybdawxum.supabase.co";
-// the public anon key (also in crates/sf-license); the share function only answers `get` and
+// the public anon key, filled in at deploy time (scripts/site-anon-key.sh); the share function only answers `get` and
 // `view` without a device-bound license key
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4cHBwamRjcWt4cHliZGF3eHVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MTc3NjAsImV4cCI6MjEwNzM5Mzc2MH0.FT7EFB8DG8WW49NllafP4v6GfrGQ4ELYB-8NuvY5Jmw";
+const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
 
 // _headers does not apply to Pages Function responses, so the share page sets HSTS itself
 const HSTS = "max-age=31536000; includeSubDomains";

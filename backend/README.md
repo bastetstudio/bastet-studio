@@ -53,9 +53,13 @@ The key is verified offline and stored under `~/Library/Application Support/Scre
 expired monthly key. Keys from before device activation (and builds before 0.1.30, which only
 trust the embedded public key offline) are not bound to a computer: new builds ask to activate
 once; already-activated old builds keep working until updated, since they never ask the server. `license-refresh` only answers activated devices; builds before 0.1.30
-that call it with an email alone are asked to update. Set `SUPABASE_URL` and
-`SUPABASE_ANON_KEY` in `crates/sf-license/src/lib.rs` to the project's values (and deploy the
-functions with `--no-verify-jwt`, or keep JWT verification: the anon key is sent as a bearer token).
+that call it with an email alone are asked to update. Set `SUPABASE_URL` in
+`crates/sf-license/src/lib.rs` to the project's URL. The anon key is not kept in this public repo:
+`crates/sf-license/build.rs` compiles it in from `SF_SUPABASE_ANON_KEY` (a GitHub secret for the
+release and site workflows) or from `~/Library/Application Support/ScreenForge/supabase-anon-key`
+on a developer Mac, and `scripts/site-anon-key.sh` puts it into `site/` and `functions/` at deploy
+time in place of `__SUPABASE_ANON_KEY__` (keep JWT verification on the functions: the anon key is
+sent as a bearer token).
 
 Every export needs a license; there are no free exports since v0.1.40. Releases up to v0.1.39
 allowed three without one and still call `free-export` (`{ device }` when the export dialog opens,
