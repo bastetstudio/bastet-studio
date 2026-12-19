@@ -33,12 +33,15 @@ pub const PRICE_PRO: &str = "US$7.99/month";
 pub const PURCHASE_URL: &str = "https://screenforge.studio/pricing.html";
 
 /// Supabase project hosting the edge functions in `backend/` (see backend/README.md).
-/// Placeholders until the project exists; activation reports a clear error meanwhile.
+/// Without the anon key (see below) activation reports a clear error.
 pub const SUPABASE_URL: &str = "https://kxpppjdcqkxpybdawxum.supabase.co";
-pub const SUPABASE_ANON_KEY: &str = "__SUPABASE_ANON_KEY__";
+/// The project's public anon key. It is not kept in the source: build.rs takes it from
+/// `SF_SUPABASE_ANON_KEY` (a CI secret) or `~/Library/Application Support/ScreenForge/supabase-anon-key`.
+/// Without it the build works offline and backend calls report that the backend is not set up.
+pub const SUPABASE_ANON_KEY: &str = env!("SF_SUPABASE_ANON_KEY");
 
 fn backend_configured() -> bool {
-    !SUPABASE_URL.contains("SUPABASE_PROJECT_REF")
+    !SUPABASE_URL.contains("SUPABASE_PROJECT_REF") && !SUPABASE_ANON_KEY.is_empty()
 }
 
 /// POST `body` to edge function `name`: the JSON reply, or the HTTP status (0 for a network

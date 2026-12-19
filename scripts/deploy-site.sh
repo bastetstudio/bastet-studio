@@ -69,6 +69,9 @@ echo "→ Release notes pages from the GitHub releases"
 python3 scripts/gen-releases.py
 echo "→ Shared footer on every page"
 python3 scripts/site_partials.py
+echo "→ Supabase anon key into the pages (taken out again afterwards)"
+scripts/site-anon-key.sh fill
+trap 'scripts/site-anon-key.sh clear' EXIT
 echo "→ Deploying $SITE_DIR"
 CLOUDFLARE_ACCOUNT_ID=$ACCOUNT_ID npx --yes wrangler@4 pages deploy "$SITE_DIR" --project-name "$PROJECT" --branch main --commit-dirty=true
 
