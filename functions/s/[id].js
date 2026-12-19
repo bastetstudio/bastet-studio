@@ -5,7 +5,7 @@
 // from the R2 bucket's public domain (media.screenforge.studio).
 
 const SUPABASE_URL = "https://kxpppjdcqkxpybdawxum.supabase.co";
-// the public anon key (also in crates/sf-license); the share function only answers `get` and
+// the public anon key, filled in at deploy time (scripts/site-anon-key.sh); the share function only answers `get` and
 // `view` without a device-bound license key
 const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
 

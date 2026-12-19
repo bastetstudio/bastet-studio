@@ -30,6 +30,11 @@ on:
 permissions:
   contents: write
   actions: write   # start the site deploy (release notes pages) once published
+# the Supabase anon key is not in the repo; crates/sf-license/build.rs compiles it in from here
+env:
+  SF_SUPABASE_ANON_KEY: ${{ secrets.SF_SUPABASE_ANON_KEY }}
+  SF_REQUIRE_ANON_KEY: "1"   # a release without the key could not license or export
+
 jobs:
   build:
     name: Build, sign, notarize
