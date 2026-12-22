@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Ui};
+use egui::{pos2, vec2, Align2, CornerRadius, FontId, RichText, Sense, Stroke, Ui};
 
 use crate::app::Prefs;
 use crate::theme;
@@ -93,6 +93,27 @@ pub enum Appearance {
 }
 
 impl Appearance {
+    /// Every choice with its name, in menu order.
+    pub const ALL: [(Appearance, &'static str); 6] = [
+        (Appearance::ScreenForge, "ScreenForge Dark"),
+        (Appearance::ScreenForgeLight, "ScreenForge Light"),
+        (Appearance::System, "Match system"),
+        (Appearance::Dark, "Catppuccin Mocha"),
+        (Appearance::Light, "Solarized Light"),
+        (Appearance::OsakaJade, "Osaka Jade"),
+    ];
+
+    /// The choices as menu rows, `self` ticked; returns the one picked.
+    pub fn menu(self, ui: &mut Ui) -> Option<Appearance> {
+        let mut picked = None;
+        for (choice, name) in Self::ALL {
+            if widgets::menu_item(ui, self == choice, name).clicked() {
+                picked = Some(choice);
+            }
+        }
+        picked
+    }
+
     pub fn preference(self) -> egui::ThemePreference {
         match self {
             Appearance::System => egui::ThemePreference::System,
@@ -139,6 +160,10 @@ pub enum PickerAction {
     SetCheckUpdates(bool),
     /// Check for a newer release now.
     CheckUpdates,
+    /// The projects and templates, in the main window.
+    ShowProjects,
+    /// Back to the recording toolbar.
+    ShowToolbar,
     /// Move a recent project to the Trash and forget it.
     RemoveProject(PathBuf),
     Quit,
@@ -162,68 +187,7 @@ pub struct RecordRequest {
     pub device: Option<String>,
 }
 
-/// Thumbnails decoded on a background thread (the QuickLook previews are full-size PNGs).
-/// A project whose preview is still being written (just saved in the editor) is decoded
-/// again once the write finishes.
-pub struct ThumbCache {
-    tx: std::sync::mpsc::Sender<(PathBuf, egui::ColorImage)>,
-    rx: std::sync::mpsc::Receiver<(PathBuf, egui::ColorImage)>,
-    pub textures: std::collections::HashMap<PathBuf, egui::TextureHandle>,
-    /// Projects whose preview is being written; reloaded when the write finishes.
-    pub refreshing: Vec<PathBuf>,
-    /// Decode threads still running.
-    decoding: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-}
-
-impl ThumbCache {
-    pub fn start(paths: Vec<PathBuf>) -> Self {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let refreshing = paths.iter().filter(|p| sf_session::preview::is_pending(p)).cloned().collect();
-        let cache = ThumbCache { tx, rx, textures: Default::default(), refreshing, decoding: Default::default() };
-        cache.decode(paths);
-        cache
-    }
-
-    fn decode(&self, paths: Vec<PathBuf>) {
-        let tx = self.tx.clone();
-        let decoding = self.decoding.clone();
-        decoding.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        std::thread::spawn(move || {
-            for p in paths {
-                let preview = p.join("QuickLook").join("Preview.png");
-                let Ok(img) = image::open(&preview) else { continue };
-                let thumb = img.thumbnail(352, 220).to_rgba8();
-                let (w, h) = thumb.dimensions();
-                let ci = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &thumb);
-                if tx.send((p, ci)).is_err() {
-                    break;
-                }
-            }
-            decoding.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-        });
-    }
-
-    /// True while thumbnails are still decoding or previews are still being written.
-    pub fn busy(&self) -> bool {
-        self.decoding.load(std::sync::atomic::Ordering::SeqCst) > 0 || !self.refreshing.is_empty()
-    }
-
-    /// Upload any thumbnails that finished decoding, and reload those whose preview was rewritten.
-    pub fn pump(&mut self, ctx: &egui::Context) {
-        let (pending, done): (Vec<PathBuf>, Vec<PathBuf>) = std::mem::take(&mut self.refreshing).into_iter().partition(|p| sf_session::preview::is_pending(p));
-        self.refreshing = pending;
-        if !done.is_empty() {
-            self.decode(done);
-        }
-        while let Ok((p, ci)) = self.rx.try_recv() {
-            let name = format!("thumb:{}", p.display());
-            self.textures.insert(p, ctx.load_texture(name, ci, egui::TextureOptions::LINEAR));
-        }
-    }
-}
-
 pub struct Picker {
-    pub thumbs: Option<ThumbCache>,
     pub inputs: Inputs,
     pub mode: Option<Mode>,
     pub camera: Option<String>,
@@ -235,22 +199,8 @@ pub struct Picker {
     pub system_audio: bool,
     pub countdown_ms: u64,
     /// Short notice above the bar ("Moved … to the Trash") and when it was shown; it fades
-    /// out after [`STATUS_FOR`] or when the recent panel closes, whichever comes first.
+    /// out after [`STATUS_FOR`].
     status: Option<(String, std::time::Instant)>,
-    pub show_recent: bool,
-    /// The recent panel shows the templates in place of the recent projects.
-    show_templates: bool,
-    /// The templates' pictures, loaded when the templates are first shown.
-    template_pictures: std::collections::HashMap<&'static str, egui::TextureHandle>,
-    /// The pictures of the templates the user saved, by package path (`None`: it has none).
-    user_pictures: std::collections::HashMap<PathBuf, Option<egui::TextureHandle>>,
-    /// When the recent panel last closed: the window stays tall for a moment so a quick
-    /// re-open does not resize it (and lose the click) again.
-    recent_closed_at: Option<std::time::Instant>,
-    /// Page dot clicked in the recent panel: the card to scroll to on the next frame.
-    recent_scroll_to: Option<usize>,
-    /// Screen rect of the recent panel (last frame), for click-outside detection.
-    pub recent_rect: egui::Rect,
     /// The bar, in window points (last frame).
     pub bar_rect: egui::Rect,
     /// Height the window should have this frame (bar only, or bar + open panel/menu).
@@ -265,7 +215,7 @@ pub struct Picker {
 
 impl Default for Picker {
     fn default() -> Self {
-        Picker { thumbs: None, inputs: Inputs::default(), mode: None, camera: None, microphone: None, mic_meter: None, bar_w: PILL_SIZE.x, system_audio: false, countdown_ms: 5000, status: None, show_recent: std::env::var_os("SF_SHOW_TEMPLATES").is_some(), show_templates: std::env::var_os("SF_SHOW_TEMPLATES").is_some(), template_pictures: Default::default(), user_pictures: Default::default(), recent_closed_at: None, recent_scroll_to: None, recent_rect: egui::Rect::NOTHING, bar_rect: egui::Rect::NOTHING, wanted_height: BAR_WINDOW_H, devices_rx: None, menus_warm: false, agents: Default::default() }
+        Picker { inputs: Inputs::default(), mode: None, camera: None, microphone: None, mic_meter: None, bar_w: PILL_SIZE.x, system_audio: false, countdown_ms: 5000, status: None, bar_rect: egui::Rect::NOTHING, wanted_height: BAR_WINDOW_H, devices_rx: None, menus_warm: false, agents: Default::default() }
     }
 }
 
@@ -282,20 +232,7 @@ const STATUS_FOR: std::time::Duration = std::time::Duration::from_secs(4);
 /// Window height while a menu is open: tall enough for the settings menu above the bar
 /// (its AI agents section included).
 pub const MENU_WINDOW_H: f32 = 720.0;
-/// Project card in the recent panel (thumbnail, name, age).
-const CARD_SIZE: egui::Vec2 = vec2(176.0, 150.0);
-/// Page dots sit this far above the recent panel's bottom edge (centre of the dots).
-const DOTS_FROM_BOTTOM: f32 = 18.0;
-/// Recent panel sized to its content: padding, header row and one row of cards (with layout
-/// spacing), then bottom padding...
-const RECENT_PANEL_H: f32 = 14.0 + 28.0 + 6.0 + CARD_SIZE.y + 8.0 + 14.0;
-/// ...or, when the cards overflow, room for the page dots with clear space around them.
-const RECENT_PANEL_DOTS_H: f32 = RECENT_PANEL_H - 14.0 + 12.0 + DOTS_FROM_BOTTOM + 3.0;
-/// Window height above the bar's margin+pill while the recent panel is open (8 px gap, 4 px slack).
-pub const RECENT_WINDOW_H: f32 = RECENT_PANEL_DOTS_H + 8.0 + 4.0;
 pub const PILL_RADIUS: f32 = 10.0;
-/// The recent-projects panel above the bar: same corners as the bar.
-const RECENT_RADIUS: u8 = 10;
 
 impl Picker {
     /// Fill `inputs`: displays now (cheap), the rest from a background thread so the toolbar
@@ -315,21 +252,17 @@ impl Picker {
         self.menus_warm = false;
     }
 
-    /// Lay out the menus' and the recent panel's text once so its glyphs are rasterized before
-    /// a menu or the panel first opens (a new glyph or size rebuilds the font atlas mid-frame).
-    fn warm_menu_text(&self, ui: &Ui, prefs: &Prefs) {
+    /// Lay out the menus' text once so its glyphs are rasterized before a menu first opens (a new glyph or size rebuilds the font atlas mid-frame).
+    fn warm_menu_text(&self, ui: &Ui) {
         let color = theme::p().on_glass;
         let fonts = [egui::TextStyle::Body.resolve(ui.style()), egui::TextStyle::Button.resolve(ui.style()), egui::TextStyle::Small.resolve(ui.style()), FontId::proportional(11.0), FontId::proportional(12.0), FontId::proportional(13.0)];
         let mut texts: Vec<String> = [
             "Don't record camera", "Don't record microphone", "Don't record system audio", "Record system audio from all apps",
             "Recording countdown", "None", "3 seconds", "5 seconds", "10 seconds", "Appearance", "Match system", "Light", "Dark", "Osaka Jade", "Quit ScreenForge",
-            "RECENT PROJECTS", "TEMPLATES", "Templates", "Recent", "Open", "New", "No projects yet. Record something or open a project.", "Loading…", "No preview", "0123456789 min h d ago", "Move to Trash",
         ]
         .map(String::from)
         .to_vec();
         texts.extend(self.inputs.cameras.iter().chain(&self.inputs.microphones).map(|d| d.name.clone()));
-        texts.extend(prefs.recent.iter().filter_map(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned()));
-        texts.extend(sf_services::templates::TEMPLATES.iter().flat_map(|t| [t.label.to_string(), "No recording needed".to_string()]));
         ui.fonts_mut(|f| {
             for t in &texts {
                 for font in &fonts {
@@ -341,7 +274,6 @@ impl Picker {
 
     pub fn ui(&mut self, ui: &mut Ui, prefs: &Prefs) -> Option<PickerAction> {
         let mut action = None;
-        let was_recent = self.show_recent;
         if let Some(rx) = &self.devices_rx {
             match rx.try_recv() {
                 Ok(d) => {
@@ -354,21 +286,12 @@ impl Picker {
             }
         }
         if !self.menus_warm {
-            self.warm_menu_text(ui, prefs);
+            self.warm_menu_text(ui);
             self.menus_warm = true;
-        }
-        if self.thumbs.is_none() {
-            self.thumbs = Some(ThumbCache::start(prefs.recent.iter().filter(|p| p.exists()).cloned().collect()));
-        }
-        if let Some(t) = self.thumbs.as_mut() {
-            t.pump(ui.ctx());
-            if t.busy() {
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
-            }
         }
         let full = ui.max_rect();
         // transparent window anchored to the bottom of the screen: the pill sits at the
-        // bottom, menus and the recent-projects panel open upwards
+        // bottom, menus open upwards
         let pill = egui::Rect::from_center_size(pos2(full.center().x, full.bottom() - PILL_MARGIN - PILL_SIZE.y / 2.0), vec2(self.bar_w.min(full.width() - 2.0 * PILL_MARGIN), PILL_SIZE.y));
         self.bar_rect = pill;
         crate::vibrancy::set(Some([pill.left(), pill.top(), pill.width(), pill.height()]), full.height(), PILL_RADIUS);
@@ -485,18 +408,9 @@ impl Picker {
         });
         divider(ui);
 
-        // recent projects panel toggle
-        let folder = widgets::icon_button_tinted(ui, widgets::Icon::Folder, 18.0, "Recent projects", theme::p().accent);
-        let folder_clicked = folder.clicked();
-        if folder_clicked {
-            self.show_recent = !self.show_recent;
-            if !self.show_recent {
-                self.recent_closed_at = Some(std::time::Instant::now());
-            }
-            ui.ctx().request_repaint();
-        }
-        if self.show_recent {
-            ui.painter().circle_filled(pos2(folder.rect.right() - 4.0, folder.rect.top() + 4.0), 3.0, theme::p().accent_hover);
+        // the projects open in the main window, like a new project
+        if widgets::icon_button_tinted(ui, widgets::Icon::Folder, 18.0, "Projects", theme::p().accent).clicked() {
+            action = Some(PickerAction::ShowProjects);
         }
         // settings (a dot when a newer release is out)
         let update = crate::update::current();
@@ -522,10 +436,8 @@ impl Picker {
                 }
             });
             menu_section(ui, "Appearance", false);
-            for (choice, l) in [(Appearance::ScreenForge, "ScreenForge Dark"), (Appearance::ScreenForgeLight, "ScreenForge Light"), (Appearance::System, "Match system"), (Appearance::Dark, "Catppuccin Mocha"), (Appearance::Light, "Solarized Light"), (Appearance::OsakaJade, "Osaka Jade")] {
-                if crate::widgets::menu_item(ui, prefs.appearance == choice, l).clicked() {
-                    action = Some(PickerAction::SetAppearance(choice));
-                }
+            if let Some(choice) = prefs.appearance.menu(ui) {
+                action = Some(PickerAction::SetAppearance(choice));
             }
             menu_section(ui, "Auto zoom", false);
             let typing = sf_recording::permissions::accessibility().is_granted();
@@ -611,41 +523,15 @@ impl Picker {
         // frames for the window to resize. Tested against this frame's button rects: egui's
         // hover state uses last frame's layout, which is off by the resize just made.
         let pointer = ui.input(|i| i.pointer.latest_pos());
-        let menu_hover = pointer.is_some_and(|p| [&cam_menu, &mic_menu, &sys_menu, &gear, &folder].iter().any(|r| r.rect.contains(p)));
+        let menu_hover = pointer.is_some_and(|p| [&cam_menu, &mic_menu, &sys_menu, &gear].iter().any(|r| r.rect.contains(p)));
         let any_menu = egui::Popup::is_any_open(ui.ctx()) || menu_hover;
-        if self.show_recent {
-            // only make room for page dots when the cards overflow the panel
-            let n = prefs.recent.iter().filter(|p| p.exists()).count() as f32;
-            let gap = ui.spacing().item_spacing.x;
-            let overflows = n * (CARD_SIZE.x + gap) - gap > pill.width() - 28.0;
-            let h = if overflows { RECENT_PANEL_DOTS_H } else { RECENT_PANEL_H };
-            let panel = egui::Rect::from_min_size(pos2(pill.left(), pill.top() - 8.0 - h), vec2(pill.width(), h));
-            // same frosted glass as the bar, so the two read as one surface
-            crate::vibrancy::set_panel(Some([panel.left(), panel.top(), panel.width(), panel.height()]), full.height(), RECENT_RADIUS as f32);
-            self.recent_panel(ui, panel, prefs, &mut action);
-        } else {
-            crate::vibrancy::set_panel(None, 0.0, 0.0);
-        }
-        // after the panel closes the window keeps its height while the pointer stays on the bar
-        // (and briefly after): toggling the folder button would otherwise grow and shrink the
-        // window on every click, and a click landing mid-resize falls through to the app behind
-        const LINGER: std::time::Duration = std::time::Duration::from_millis(450);
-        let over_bar = pointer.is_some_and(|p| pill.contains(p));
-        let lingering = self.recent_closed_at.is_some_and(|t| t.elapsed() < LINGER || over_bar);
-        if lingering {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-        } else {
-            self.recent_closed_at = None;
-        }
         // the status notice expires on its own
         if self.status.as_ref().is_some_and(|(_, at)| at.elapsed() >= STATUS_FOR) {
             self.status = None;
         }
         let status_h = if self.status.is_some() { STATUS_WINDOW_H } else { 0.0 };
-        // a menu opened from the recent panel (which closes it but lingers) still needs its full height
-        let recent_h = if self.show_recent || lingering { PILL_MARGIN + PILL_SIZE.y + RECENT_WINDOW_H } else { 0.0 };
         let menu_h = if any_menu { MENU_WINDOW_H } else { 0.0 };
-        let wanted = recent_h.max(menu_h).max(BAR_WINDOW_H.max(status_h));
+        let wanted = menu_h.max(status_h).max(BAR_WINDOW_H);
         // never shrink mid-click: resizing moves the bar in window coordinates, and the release
         // would land somewhere else and lose the click
         self.wanted_height = if ui.input(|i| i.pointer.any_down()) { wanted.max(self.wanted_height) } else { wanted };
@@ -656,134 +542,12 @@ impl Picker {
             ui.painter().text(r.center(), Align2::CENTER_CENTER, s, FontId::proportional(13.0), theme::p().text_dim);
             ui.ctx().request_repaint_after(STATUS_FOR.saturating_sub(at.elapsed()));
         }
-        // Esc, clicking anything else on the bar (mode buttons, input menus, settings) or
-        // picking a project hides the recent panel; moving one to the Trash keeps it open
-        if self.show_recent && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-            self.show_recent = false;
-            self.recent_closed_at = Some(std::time::Instant::now());
-            ui.ctx().request_repaint();
-        }
-        if self.show_recent && !folder_clicked {
-            let other_click = ui.input(|i| i.pointer.any_click()) && !self.pointer_in_recent(ui);
-            let closes = action.is_some() && !matches!(action, Some(PickerAction::RemoveProject(_) | PickerAction::RemoveTemplate(_)));
-            if closes || egui::Popup::is_any_open(ui.ctx()) || other_click {
-                self.show_recent = false;
-                self.recent_closed_at = Some(std::time::Instant::now());
-            }
-        }
-        // the notice belongs to the panel it was shown over: closing the panel takes it along
-        if was_recent && !self.show_recent {
-            self.status = None;
-        }
         action
     }
 
     /// Show a short notice above the bar; it goes away on its own.
     pub fn set_status(&mut self, msg: impl Into<String>) {
         self.status = Some((msg.into(), std::time::Instant::now()));
-    }
-
-    fn pointer_in_recent(&self, ui: &Ui) -> bool {
-        let rect = self.recent_rect;
-        ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| rect.contains(p))
-    }
-
-    fn recent_panel(&mut self, ui: &mut Ui, rect: egui::Rect, prefs: &Prefs, action: &mut Option<PickerAction>) {
-        self.recent_rect = rect;
-        let p = ui.painter();
-        let tint = if crate::vibrancy::is_active() { theme::p().glass } else { theme::p().glass_solid };
-        p.rect(rect, CornerRadius::same(RECENT_RADIUS), tint, Stroke::new(1.0, theme::p().glass_border), egui::StrokeKind::Inside);
-        let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(14.0)).layout(egui::Layout::top_down(egui::Align::Min)));
-        inner.horizontal(|ui| {
-            ui.label(RichText::new(if self.show_templates { "TEMPLATES" } else { "RECENT PROJECTS" }).small().color(theme::p().text_dim));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (word, tip) = if self.show_templates { ("Recent", "Back to your recent projects") } else { ("Templates", "Start a video from a template: no recording needed") };
-                if open_button(ui, if self.show_templates { widgets::Icon::Folder } else { widgets::Icon::Sparkle }, word, tip).clicked() {
-                    self.show_templates = !self.show_templates;
-                }
-                if open_button(ui, widgets::Icon::Folder, "Open", "Open a project, or import a Screen Studio project").clicked() {
-                    *action = Some(PickerAction::OpenProjectDialog);
-                }
-                if open_button(ui, widgets::Icon::Plus, "New", "A new project from a screencast or video you already have").clicked() {
-                    *action = Some(PickerAction::NewProject);
-                }
-            });
-        });
-        inner.add_space(6.0);
-        if self.show_templates {
-            // more templates than fit: trackpad or wheel scrolling, as for the recent projects
-            egui::ScrollArea::horizontal().id_salt("template_cards").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(&mut inner, |ui| {
-                ui.horizontal(|ui| {
-                    // the templates the user saved come first, each with the picture its
-                    // project had; the trash button moves one to the Trash
-                    let yours = sf_services::templates::user_folder().map(|f| sf_services::templates::user_templates(&f)).unwrap_or_default();
-                    for t in &yours {
-                        let picture = self.user_pictures.entry(t.path.clone()).or_insert_with(|| {
-                            let img = image::open(t.picture()).ok()?.thumbnail(528, 330).to_rgba8();
-                            let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], &img);
-                            Some(ui.ctx().load_texture(format!("user-template-{}", t.name), ci, egui::TextureOptions::LINEAR))
-                        });
-                        let (card, trash) = project_card(ui, &t.path, picture.as_ref(), false);
-                        if trash {
-                            *action = Some(PickerAction::RemoveTemplate(t.path.clone()));
-                        } else if card.on_hover_text("Your template: a new project that starts as the one you saved").clicked() {
-                            *action = Some(PickerAction::NewFromUserTemplate(t.path.clone()));
-                        }
-                    }
-                    for t in &sf_services::templates::TEMPLATES {
-                        if !self.template_pictures.contains_key(t.key) {
-                            if let Some(img) = template_picture(t.key).and_then(|png| image::load_from_memory(png).ok()).map(|i| i.to_rgba8()) {
-                                let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], &img);
-                                self.template_pictures.insert(t.key, ui.ctx().load_texture(format!("template-{}", t.key), ci, egui::TextureOptions::LINEAR));
-                            }
-                        }
-                        if template_card(ui, t, self.template_pictures.get(t.key)).clicked() {
-                            *action = Some(PickerAction::NewFromTemplate(t.key.to_string()));
-                        }
-                    }
-                });
-            });
-            return;
-        }
-        let recent: Vec<PathBuf> = prefs.recent.iter().filter(|p| p.exists()).cloned().collect();
-        if recent.is_empty() {
-            inner.label(RichText::new("No projects yet. Record something or open a project.").color(theme::p().text_dim));
-            return;
-        }
-        let thumbs = self.thumbs.as_ref();
-        let scroll_to = self.recent_scroll_to.take();
-        let gap = inner.spacing().item_spacing.x;
-        // no scrollbar: trackpad / wheel scrolling, with page dots underneath when it overflows
-        let out = egui::ScrollArea::horizontal().id_salt("recent_cards").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(&mut inner, |ui| {
-            ui.horizontal(|ui| {
-                for (i, path) in recent.iter().enumerate() {
-                    let tex = thumbs.and_then(|t| t.textures.get(path));
-                    let refreshing = thumbs.is_some_and(|t| t.refreshing.contains(path));
-                    let (card, trash) = project_card(ui, path, tex, refreshing);
-                    if scroll_to == Some(i) {
-                        card.scroll_to_me(Some(egui::Align::Min));
-                    }
-                    if trash {
-                        *action = Some(PickerAction::RemoveProject(path.clone()));
-                    } else if card.clicked() {
-                        *action = Some(PickerAction::OpenProject(path.clone()));
-                    }
-                }
-            });
-        });
-        let view = out.inner_rect.width();
-        let max_offset = (out.content_size.x - view).max(0.0);
-        if max_offset > 1.0 {
-            let step = CARD_SIZE.x + gap;
-            let per_page = ((view + gap) / step).floor().max(1.0) as usize;
-            let pages = recent.len().div_ceil(per_page);
-            let offset = out.state.offset.x;
-            let current = if offset >= max_offset - 1.0 { pages - 1 } else { ((offset / (step * per_page as f32)).round() as usize).min(pages - 1) };
-            if let Some(page) = page_dots(&mut inner, rect.center().x, rect.bottom() - DOTS_FROM_BOTTOM, pages, current) {
-                self.recent_scroll_to = Some(page * per_page);
-                inner.ctx().request_repaint();
-            }
-        }
     }
 
     /// Build a request for `mode` with the current input choices.
@@ -958,199 +722,4 @@ pub(crate) fn bar_menu(resp: &egui::Response, align: egui::RectAlign, add: impl 
         v.widgets.hovered.fg_stroke = Stroke::new(1.0, pal.on_glass);
         add(ui);
     });
-}
-
-
-/// Thumbnail card for a recent project (uses the package's QuickLook preview).
-/// `refreshing`: a new preview is being written (the project was just saved); a spinner sits
-/// over the old one. Returns the card response and whether its trash button was clicked.
-fn project_card(ui: &mut Ui, path: &std::path::Path, tex: Option<&egui::TextureHandle>, refreshing: bool) -> (egui::Response, bool) {
-    let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let size = CARD_SIZE;
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let thumb = egui::Rect::from_min_size(rect.min, vec2(size.x, 110.0));
-    // trash button in the thumbnail's top-right corner, only while the card is hovered
-    let trash_rect = egui::Rect::from_min_size(pos2(thumb.right() - 30.0, thumb.top() + 6.0), vec2(24.0, 24.0));
-    let trash = ui.interact(trash_rect, resp.id.with("trash"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let card_hovered = resp.hovered() || trash.hovered();
-    let p = ui.painter();
-    if card_hovered {
-        p.rect_filled(rect.expand(4.0), CornerRadius::same(12), theme::glass_alpha(14));
-    }
-    let mut drawn = false;
-    if let Some(texture) = tex {
-        {
-            let (w, h) = (texture.size()[0] as f32, texture.size()[1] as f32);
-            let target = thumb.width() / thumb.height();
-            // a vertical video is shown whole, standing in the middle of the card: filling the
-            // card would show only a band across its middle
-            if w / h < 0.9 {
-                p.rect_filled(thumb, CornerRadius::same(8), theme::p().thumb_empty);
-                let tall = egui::Rect::from_center_size(thumb.center(), vec2(thumb.height() * w / h, thumb.height()));
-                let mut mesh = egui::Mesh::with_texture(texture.id());
-                mesh.add_rect_with_uv(tall, egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-                p.add(egui::Shape::mesh(mesh));
-                drawn = true;
-            }
-            let uv = if w / h > target {
-                let f = (h * target) / w;
-                egui::Rect::from_min_max(pos2((1.0 - f) / 2.0, 0.0), pos2((1.0 + f) / 2.0, 1.0))
-            } else {
-                let f = (w / target) / h;
-                egui::Rect::from_min_max(pos2(0.0, (1.0 - f) / 2.0), pos2(1.0, (1.0 + f) / 2.0))
-            };
-            if !drawn {
-                let mut mesh = egui::Mesh::with_texture(texture.id());
-                mesh.add_rect_with_uv(thumb, uv, Color32::WHITE);
-                p.add(egui::Shape::mesh(mesh));
-                drawn = true;
-            }
-        }
-    }
-    if !drawn {
-        p.rect_filled(thumb, CornerRadius::same(8), theme::p().thumb_empty);
-        p.text(thumb.center(), Align2::CENTER_CENTER, if path.join("QuickLook/Preview.png").is_file() { "Loading…" } else { "No preview" }, FontId::proportional(12.0), theme::p().text_dim);
-    }
-    p.rect_stroke(thumb, 8.0, Stroke::new(3.0, theme::p().glass_solid), egui::StrokeKind::Outside);
-    if refreshing && drawn {
-        let badge = egui::Rect::from_min_size(pos2(thumb.left() + 6.0, thumb.bottom() - 30.0), vec2(24.0, 24.0));
-        p.rect_filled(badge, CornerRadius::same(2), theme::p().glass_solid);
-        egui::Spinner::new().size(14.0).color(theme::p().text_dim).paint_at(ui, badge.shrink(5.0));
-    }
-    if card_hovered {
-        p.rect_filled(trash_rect, CornerRadius::same(2), if trash.hovered() { theme::p().danger } else { theme::p().glass_solid });
-        widgets::paint_icon(p, trash_rect.shrink(5.0), widgets::Icon::Trash, if trash.hovered() { Color32::WHITE } else { theme::p().on_glass });
-    }
-    let mut job = egui::text::LayoutJob::simple_singleline(name, FontId::proportional(13.0), theme::p().text);
-    job.wrap = egui::text::TextWrapping { max_width: size.x, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
-    let galley = p.layout_job(job);
-    p.galley(pos2(rect.left(), thumb.bottom() + 8.0), galley, theme::p().text);
-    let modified = std::fs::metadata(path.join("project.json")).and_then(|m| m.modified()).ok().map(|t| {
-        let secs = std::time::SystemTime::now().duration_since(t).map(|d| d.as_secs()).unwrap_or(0);
-        if secs < 3600 { format!("{} min ago", secs / 60) } else if secs < 86400 { format!("{} h ago", secs / 3600) } else { format!("{} d ago", secs / 86400) }
-    });
-    if let Some(m) = modified {
-        p.text(pos2(rect.left(), rect.bottom() - 6.0), Align2::LEFT_BOTTOM, m, FontId::proportional(11.0), theme::p().text_dim);
-    }
-    let trash_clicked = trash.clicked();
-    let _ = trash.on_hover_text("Move to Trash");
-    (resp.on_hover_cursor(egui::CursorIcon::PointingHand), trash_clicked)
-}
-
-/// A colour a template gives as `#rrggbb` (its own artwork, not the app's palette).
-fn template_color(hex: &str, alpha: u8) -> Color32 {
-    let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0);
-    Color32::from_rgba_unmultiplied((v >> 16) as u8, (v >> 8) as u8, v as u8, alpha)
-}
-
-/// The picture of template `key` for the Templates view: its first beat, rendered from a
-/// project made with the template (scripts/gen-template-previews.sh writes them).
-fn template_picture(key: &str) -> Option<&'static [u8]> {
-    Some(match key {
-        "feature-short" => include_bytes!("../assets/templates/feature-short.png"),
-        "how-to-steps" => include_bytes!("../assets/templates/how-to-steps.png"),
-        "announcement" => include_bytes!("../assets/templates/announcement.png"),
-        "top-three" => include_bytes!("../assets/templates/top-three.png"),
-        "quick-tip" => include_bytes!("../assets/templates/quick-tip.png"),
-        "did-you-know" => include_bytes!("../assets/templates/did-you-know.png"),
-        "before-after" => include_bytes!("../assets/templates/before-after.png"),
-        "testimonial" => include_bytes!("../assets/templates/testimonial.png"),
-        "sale" => include_bytes!("../assets/templates/sale.png"),
-        _ => return None,
-    })
-}
-
-/// A template in the panel: its picture (or, without one, a sketch of its look: background,
-/// glows, a headline and a card), its name and a line under it. The size of a project card.
-fn template_card(ui: &mut Ui, t: &sf_services::templates::Template, picture: Option<&egui::TextureHandle>) -> egui::Response {
-    let size = CARD_SIZE;
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let thumb = egui::Rect::from_min_size(rect.min, vec2(size.x, 110.0));
-    let p = ui.painter();
-    if resp.hovered() {
-        p.rect_filled(rect.expand(4.0), CornerRadius::same(12), theme::glass_alpha(14));
-    }
-    p.rect_filled(thumb, CornerRadius::same(8), template_color(t.base, 255));
-    if let Some(texture) = picture {
-        // the picture has the thumbnail's proportions
-        let mut mesh = egui::Mesh::with_texture(texture.id());
-        mesh.add_rect_with_uv(thumb, egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-        p.add(egui::Shape::mesh(mesh));
-        p.rect_stroke(thumb, 8.0, Stroke::new(3.0, theme::p().glass_solid), egui::StrokeKind::Outside);
-        // the words sit a little in from the picture's edge, with air between the two lines
-        p.text(pos2(rect.left() + 2.0, thumb.bottom() + 9.0), Align2::LEFT_TOP, t.label, FontId::proportional(13.0), theme::p().text);
-        p.text(pos2(rect.left() + 2.0, rect.bottom() - 4.0), Align2::LEFT_BOTTOM, "No recording needed", FontId::proportional(11.0), theme::p().text_dim);
-        return resp.on_hover_text(t.about);
-    }
-    let art = p.with_clip_rect(thumb);
-    // the glows, as a few rings fading out
-    for (color, x, y, r) in t.glows {
-        let c = pos2(thumb.left() + x as f32 * thumb.width(), thumb.top() + y as f32 * thumb.height());
-        for step in 1..=6 {
-            art.circle_filled(c, r as f32 * thumb.height() * step as f32 / 6.0, template_color(color, 14));
-        }
-    }
-    // a headline in two lines and a card under it, as the template lays a beat out
-    let cx = thumb.center().x;
-    art.rect_filled(egui::Rect::from_center_size(pos2(cx, thumb.top() + 22.0), vec2(70.0, 7.0)), CornerRadius::same(2), template_color(sf_services::templates::TEXT, 235));
-    art.rect_filled(egui::Rect::from_center_size(pos2(cx, thumb.top() + 34.0), vec2(92.0, 7.0)), CornerRadius::same(2), template_color(t.accent, 255));
-    let card = egui::Rect::from_center_size(pos2(cx, thumb.top() + 74.0), vec2(96.0, 50.0));
-    art.rect_filled(card, CornerRadius::same(5), template_color(t.panel, 245));
-    for row in 0..3 {
-        let y = card.top() + 12.0 + row as f32 * 13.0;
-        art.circle_filled(pos2(card.left() + 12.0, y), 3.5, template_color(t.accent, 255));
-        art.rect_filled(egui::Rect::from_min_size(pos2(card.left() + 21.0, y - 2.5), vec2(58.0 - row as f32 * 9.0, 5.0)), CornerRadius::same(2), template_color(sf_services::templates::TEXT, 150));
-    }
-    p.rect_stroke(thumb, 8.0, Stroke::new(3.0, theme::p().glass_solid), egui::StrokeKind::Outside);
-    p.text(pos2(rect.left(), thumb.bottom() + 8.0), Align2::LEFT_TOP, t.label, FontId::proportional(13.0), theme::p().text);
-    p.text(pos2(rect.left(), rect.bottom() - 6.0), Align2::LEFT_BOTTOM, "No recording needed", FontId::proportional(11.0), theme::p().text_dim);
-    resp.on_hover_text(t.about)
-}
-
-/// An icon and a word for the recent-projects panel ("Open", "New"): quiet on the glass,
-/// filled on hover.
-fn open_button(ui: &mut Ui, icon: widgets::Icon, text: &str, tip: &str) -> egui::Response {
-    let pal = theme::p();
-    let galley = ui.painter().layout_no_wrap(text.into(), egui::FontId::proportional(13.0), Color32::PLACEHOLDER);
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(galley.size().x + 44.0, 28.0), egui::Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let fg = if resp.hovered() { pal.glass_button_fg } else { pal.on_glass };
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(2), pal.glass_button);
-    }
-    widgets::paint_icon(ui.painter(), egui::Rect::from_center_size(pos2(rect.left() + 17.0, rect.center().y), egui::vec2(14.0, 14.0)), icon, fg);
-    ui.painter().galley(pos2(rect.left() + 32.0, rect.center().y - galley.size().y / 2.0), galley, fg);
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tip)
-}
-
-/// A row of page dots centred on (`cx`, `cy`); returns the page whose dot was clicked.
-fn page_dots(ui: &mut Ui, cx: f32, cy: f32, pages: usize, current: usize) -> Option<usize> {
-    const PITCH: f32 = 14.0;
-    let pal = theme::p();
-    let x0 = cx - PITCH * (pages as f32 - 1.0) / 2.0;
-    let mut clicked = None;
-    for i in 0..pages {
-        let c = pos2(x0 + PITCH * i as f32, cy);
-        let hit = ui.interact(egui::Rect::from_center_size(c, egui::vec2(PITCH, PITCH)), ui.id().with(("page_dot", i)), egui::Sense::click());
-        let color = if i == current { pal.on_glass } else if hit.hovered() { theme::glass_alpha(120) } else { theme::glass_alpha(60) };
-        ui.painter().circle_filled(c, 3.0, color);
-        if hit.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-            clicked = Some(i);
-        }
-    }
-    clicked
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn every_template_has_its_picture() {
-        for t in &sf_services::templates::TEMPLATES {
-            let png = super::template_picture(t.key).unwrap_or_else(|| panic!("no picture for {}: run scripts/gen-template-previews.sh and add it to template_picture", t.key));
-            let img = image::load_from_memory(png).unwrap();
-            assert_eq!((img.width(), img.height()), (528, 330), "{}", t.key);
-        }
-    }
 }

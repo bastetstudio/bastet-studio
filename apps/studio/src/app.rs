@@ -22,6 +22,8 @@ pub enum Screen {
     Opening(PathBuf, std::sync::mpsc::Receiver<anyhow::Result<sf_session::Session>>, std::sync::Arc<sf_project::ImportProgress>),
     /// A new, empty project: drop a screencast or video in (or choose one) to start it.
     Blank,
+    /// The recent projects and the templates (main window).
+    Projects(Box<crate::projects::Projects>),
 }
 
 pub struct App {
@@ -46,7 +48,9 @@ pub struct App {
     appending: bool,
     /// Why adding to the project failed (it reopens as it was), shown once it has.
     append_failed: std::sync::Arc<std::sync::Mutex<Option<String>>>,
-    /// SF_START_NEW was handled.
+    /// The keep-or-trash question was asked on the way to the projects, not to the toolbar.
+    close_to_projects: bool,
+    /// SF_START_NEW or SF_SHOW_TEMPLATES was handled.
     started_new: bool,
     /// A file dialog open on its own thread (see `ask`), answering with the pick or `None`.
     picking: Option<std::sync::mpsc::Receiver<Option<PathBuf>>>,
@@ -155,7 +159,7 @@ impl App {
         crate::theme::apply(&cc.egui_ctx);
         let splash = crate::splash::Splash::start(&cc.egui_ctx);
         let perm_setup = (crate::permissions::PermissionsSetup::needed() || std::env::var_os("SF_SHOW_PERMISSIONS").is_some()).then(crate::permissions::PermissionsSetup::start);
-        let app = App { gpu, screen: Screen::Splash(splash), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, confirm_close: None, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
+        let app = App { gpu, screen: Screen::Splash(splash), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, confirm_close: None, close_to_projects: false, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
         crate::open_docs::set_context(&cc.egui_ctx);
         // a project on the command line opens on the first frame (`pending_open`)
         app
@@ -252,12 +256,12 @@ impl App {
     fn update_window_shape(&mut self, ctx: &egui::Context) {
         let Some(shape) = self.window_shape.as_mut() else { return };
         let base = match &self.screen {
-            Screen::Picker(p) if self.window_mode == WindowMode::Picker => Some((p.bar_rect, if p.show_recent { p.recent_rect } else { egui::Rect::NOTHING }, crate::picker::PILL_RADIUS)),
-            Screen::Recording(r) if self.window_mode == WindowMode::Picker => Some((r.hud_rect, egui::Rect::NOTHING, crate::picker::PILL_RADIUS)),
+            Screen::Picker(p) if self.window_mode == WindowMode::Picker => Some((p.bar_rect, crate::picker::PILL_RADIUS)),
+            Screen::Recording(r) if self.window_mode == WindowMode::Picker => Some((r.hud_rect, crate::picker::PILL_RADIUS)),
             _ => None,
         };
-        let rects = base.map(|(bar, panel, radius)| {
-            let mut v = vec![(bar, radius), (panel, radius)];
+        let rects = base.map(|(bar, radius)| {
+            let mut v = vec![(bar, radius)];
             // menus, popups, tooltips and dialogs are egui areas above the background layer
             ctx.memory(|m| {
                 for layer in m.areas().visible_layer_ids() {
@@ -586,6 +590,14 @@ impl App {
             }
         }
         last
+    }
+
+    /// The projects (or the templates) in the main window.
+    fn show_projects(&mut self, ctx: &egui::Context, templates: bool) {
+        self.leave_editor();
+        self.screen = Screen::Projects(Box::new(crate::projects::Projects::new(templates)));
+        self.set_window_mode(ctx, WindowMode::Editor);
+        ctx.send_viewport_cmd(egui::ViewportCommand::Title("Projects".into()));
     }
 
     fn show_picker(&mut self, ctx: &egui::Context) {
@@ -1132,8 +1144,8 @@ impl eframe::App for App {
         self.leave_editor();
     }
 
-    /// The toolbar window grows and shrinks upwards from its bottom edge (menus, the recent
-    /// panel), which moves the bar in window coordinates. macOS sends no pointer event for a
+    /// The toolbar window grows and shrinks upwards from its bottom edge for menus,
+    /// which moves the bar in window coordinates. macOS sends no pointer event for a
     /// resize, so egui would keep the old position: hover flips, the window resizes back and a
     /// click in between is lost. Shift the pointer by the height change instead.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -1236,6 +1248,7 @@ impl eframe::App for App {
         }
         let fixed_picker = self.fixed_picker();
         let mut go_home = false;
+        let mut to_projects = false;
         let mut action: Option<PickerAction> = None;
         let mut outcome: Option<RecordingOutcome> = None;
         let mut loaded: Option<(PathBuf, anyhow::Result<sf_session::Session>)> = None;
@@ -1284,8 +1297,9 @@ impl eframe::App for App {
                 if ed.ui(ui, &rs) {
                     if ed.fresh_recording {
                         self.confirm_close = Some(false);
+                        self.close_to_projects = true;
                     } else {
-                        go_home = true;
+                        to_projects = true;
                     }
                 }
                 if let Some(p) = ed.renamed_to.take() {
@@ -1293,9 +1307,10 @@ impl eframe::App for App {
                     self.prefs.touch(&p);
                 }
             }
+            Screen::Projects(p) => action = p.ui(ui, &self.prefs),
             Screen::Blank => match blank_ui(ui) {
                 Some(BlankAction::Choose) => self.ask(ctx, pick_video, &mut open_request),
-                Some(BlankAction::Home) => go_home = true,
+                Some(BlankAction::Home) => to_projects = true,
                 Some(BlankAction::Loom(link)) => open_request = Some(PathBuf::from(link)),
                 None => {}
             },
@@ -1316,7 +1331,7 @@ impl eframe::App for App {
             self.quitting = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        // Closing the editor window goes back to the recording toolbar (like its home button);
+        // Closing the main window (editor, projects, new project) goes back to the recording toolbar;
         // the app quits only from the toolbar or the menu bar icon.
         if !self.quitting && ctx.input(|i| i.viewport().close_requested()) {
             if let Screen::Editor(ed) = &self.screen {
@@ -1325,9 +1340,13 @@ impl eframe::App for App {
                     // keep the editor while an export runs
                 } else if ed.fresh_recording {
                     self.confirm_close = Some(false);
+                    self.close_to_projects = false;
                 } else {
                     go_home = true;
                 }
+            } else if matches!(self.screen, Screen::Projects(_) | Screen::Blank) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                go_home = true;
             }
         }
         match outcome {
@@ -1376,6 +1395,8 @@ impl eframe::App for App {
                 if let Screen::Editor(ed) = &mut self.screen { ed.fresh_recording = false; }
                 if quit {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                } else if self.close_to_projects {
+                    to_projects = true;
                 } else {
                     go_home = true;
                 }
@@ -1419,10 +1440,18 @@ impl eframe::App for App {
                 p.set_status(format!("Moved “{name}” to the Trash"));
             }
         }
-        // SF_START_NEW opens the empty project window straight away (for screenshots)
-        if action.is_none() && !self.started_new && std::env::var_os("SF_START_NEW").is_some() {
+        if to_projects && !go_home {
+            self.show_projects(ctx, false);
+        }
+        // SF_START_NEW opens the empty project window and SF_SHOW_TEMPLATES the templates
+        // straight away (for screenshots)
+        if action.is_none() && !self.started_new && !splashing {
             self.started_new = true;
-            action = Some(PickerAction::NewProject);
+            if std::env::var_os("SF_START_NEW").is_some() {
+                action = Some(PickerAction::NewProject);
+            } else if std::env::var_os("SF_SHOW_TEMPLATES").is_some() {
+                self.show_projects(ctx, true);
+            }
         }
         match action {
             Some(PickerAction::OpenProject(p)) => open_request = Some(p),
@@ -1431,6 +1460,8 @@ impl eframe::App for App {
                 self.set_window_mode(ctx, WindowMode::Editor);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Title("New project".into()));
             }
+            Some(PickerAction::ShowProjects) => self.show_projects(ctx, false),
+            Some(PickerAction::ShowToolbar) => self.show_picker(ctx),
             Some(PickerAction::OpenProjectDialog) => self.ask(ctx, pick_project, &mut open_request),
             // opened like an import: the editor window with the progress dialog, then the project
             Some(PickerAction::NewFromUserTemplate(template)) => {
@@ -1442,7 +1473,8 @@ impl eframe::App for App {
                 let name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
                 match crate::os::move_to_trash(&p) {
                     Ok(()) => {
-                        if let Screen::Picker(pk) = &mut self.screen {
+                        if let Screen::Projects(pk) = &mut self.screen {
+                            pk.reload_templates();
                             pk.set_status(format!("Moved the template “{name}” to the Trash"));
                         }
                     }
@@ -1511,8 +1543,7 @@ impl eframe::App for App {
                     Ok(()) => {
                         self.prefs.recent.retain(|r| r != &p);
                         self.prefs.save();
-                        if let Screen::Picker(pk) = &mut self.screen {
-                            pk.thumbs = None;
+                        if let Screen::Projects(pk) = &mut self.screen {
                             pk.set_status(format!("Moved “{name}” to the Trash"));
                         }
                     }

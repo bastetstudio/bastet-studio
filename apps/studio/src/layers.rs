@@ -19,7 +19,7 @@ use crate::{theme, widgets};
 
 /// Height of one title or overlay lane on the timeline, and the gap between lanes.
 pub const LANE_H: f32 = 40.0;
-const LANE_GAP: f32 = 4.0;
+pub const LANE_GAP: f32 = 4.0;
 const HANDLE_W: f32 = 6.0;
 /// How long a new image overlay shows.
 const IMAGE_MS: f64 = 4000.0;
@@ -352,7 +352,7 @@ pub fn lanes_ui(ed: &mut Editor, ui: &mut egui::Ui, rect: Rect, top: f32, x_of: 
             let (x0, x1) = (x_of(start), x_of(end));
             let block = Rect::from_min_max(pos2(x0 + 1.5, lt + 3.0), pos2((x1 - 1.5).max(x0 + 4.0), lt + LANE_H - 3.0));
             let visible = block.intersect(rect);
-            if visible.width() <= 0.0 {
+            if !visible.is_positive() {
                 continue;
             }
             let selected = ed.selected_clip.as_deref() == Some(c.id.as_str());
@@ -385,7 +385,7 @@ pub fn lanes_ui(ed: &mut Editor, ui: &mut egui::Ui, rect: Rect, top: f32, x_of: 
             if block.width() > HANDLE_W * 3.0 {
                 for (kind, hr) in [(DragKind::TrimStart, Rect::from_min_max(block.left_top(), pos2(block.left() + HANDLE_W, block.bottom()))), (DragKind::TrimEnd, Rect::from_min_max(pos2(block.right() - HANDLE_W, block.top()), block.right_bottom()))] {
                     let hr = hr.intersect(rect);
-                    if hr.width() <= 0.0 {
+                    if !hr.is_positive() {
                         continue;
                     }
                     let h = ui.interact(hr, ui.id().with(("layer-trim", &c.id, kind == DragKind::TrimStart)), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);

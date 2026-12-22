@@ -56,7 +56,8 @@ once; already-activated old builds keep working until updated, since they never 
 that call it with an email alone are asked to update. Set `SUPABASE_URL` in
 `crates/sf-license/src/lib.rs` to the project's URL. The anon key is not kept in this public repo:
 `crates/sf-license/build.rs` compiles it in from `SF_SUPABASE_ANON_KEY` (a GitHub secret for the
-release and site workflows) or from `~/Library/Application Support/ScreenForge/supabase-anon-key`
+release and site workflows), from `scripts/build-deps.sh` (fetches it with the
+Supabase CLI: `supabase login` once, with access to the project) or from `~/Library/Application Support/ScreenForge/supabase-anon-key`
 on a developer Mac, and `scripts/site-anon-key.sh` puts it into `site/` and `functions/` at deploy
 time in place of `__SUPABASE_ANON_KEY__` (keep JWT verification on the functions: the anon key is
 sent as a bearer token).
