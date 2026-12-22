@@ -53,12 +53,21 @@
     },
     {
       "@type": "VideoObject",
-      "name": "Claude Code records and edits its own screencast with ScreenForge",
-      "description": "Asked to create a screencast and update the website, Claude Code records its own terminal window through the ScreenForge MCP server while it rewrites the landing page, then cuts, titles and exports the recording.",
-      "thumbnailUrl": "https://screenforge.studio/agent-demo-poster-v2.jpg",
-      "contentUrl": "https://screenforge.studio/agent-demo-v2.mp4",
-      "uploadDate": "2026-11-26",
-      "duration": "PT16S"
+      "name": "Edit a screen recording by hand in ScreenForge",
+      "description": "A recording of a household budget edited by hand in six steps: cut the dead air, frame it on a background, zoom in on the total, style the title card, layer it and crossfade into the recording.",
+      "thumbnailUrl": "https://screenforge.studio/edit-demo-poster-v1.jpg",
+      "contentUrl": "https://screenforge.studio/edit-demo-v1.mp4",
+      "uploadDate": "2026-12-21",
+      "duration": "PT29S"
+    },
+    {
+      "@type": "VideoObject",
+      "name": "An AI agent edits a screen recording through ScreenForge",
+      "description": "Claude Code makes the same edit through the ScreenForge MCP server: the cut, background, zoom, title card and crossfade appear on the timeline one after another.",
+      "thumbnailUrl": "https://screenforge.studio/ai-edit-demo-poster-v1.jpg",
+      "contentUrl": "https://screenforge.studio/ai-edit-demo-v1.mp4",
+      "uploadDate": "2026-12-21",
+      "duration": "PT28S"
     },
     {
       "@type": "VideoObject",
@@ -302,7 +311,7 @@
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
   .demo img.editor { aspect-ratio: 2160 / 1350; }
-  #agents .shot + .grid { margin-top: 40px; }
+  #features .shot + .grid, #agents .shot + .grid { margin-top: 40px; }
   .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
@@ -714,6 +723,12 @@ gtag('config', 'G-ZYRJDJ736V');
       <p class="sec-sub">Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
 
+    <figure class="shot">
+      <div class="demo">
+        <video src="edit-demo-v1.mp4" poster="edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The ScreenForge editor, used by hand on a recording of a household budget: cut the idle start, frame it on a background, zoom in on the new total, turn a statue photo into stipple on the title card, move a layer behind it and add a crossfade"></video>
+      </div>
+      <figcaption>A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Watch it with narration</a></figcaption>
+    </figure>
     <div class="grid">
       <div class="card wide">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
@@ -799,9 +814,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="agent-demo-v2.mp4" poster="agent-demo-poster-v2.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="A Claude Code session in a terminal: asked for a screencast, the agent records its own window with ScreenForge while it rebuilds this page, then edits and exports the recording"></video>
+        <video src="ai-edit-demo-v1.mp4" poster="ai-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The same household budget recording edited by an AI agent in the ScreenForge editor: the cut, background, zoom, title card and crossfade appear on the timeline one after another"></video>
       </div>
-      <figcaption>Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. <a href="https://screenforge.studio/s/UZ5mpOOpsrb5">Watch the full 47-second version</a></figcaption>
+      <figcaption>The same edit, made by Claude Code through ScreenForge. Each change lands on the timeline, where you can undo or adjust it. Waits are cut.</figcaption>
     </figure>
     <div class="grid">
       <div class="card wide">
