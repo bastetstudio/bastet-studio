@@ -1,5 +1,5 @@
-//! The window shown while the app starts: the logo with the name beside it and a progress bar
-//! along the bottom, while models, prices and this computer's
+//! The window shown while the app starts: the logo and name on the left, a progress line along
+//! the bottom edge, while models, prices and this computer's
 //! export allowance brought up to date from the backend into the local database. It never holds
 //! the app up: offline or on a slow connection the toolbar comes up with what was saved last
 //! time, and a sync still running finishes in the background.
@@ -11,13 +11,15 @@ use sf_license::Sync;
 
 use crate::theme;
 
-pub const SIZE: [f32; 2] = [560.0, 260.0];
+pub const SIZE: [f32; 2] = [640.0, 400.0];
 /// Shown at least this long, so it does not flash by.
 const MIN_SHOWN: Duration = Duration::from_millis(900);
 /// The longest it waits for the backend.
 const MAX_WAIT: Duration = Duration::from_millis(3500);
-const LOGO: f32 = 112.0;
-const MARGIN: f32 = 40.0;
+const LOGO: f32 = 88.0;
+const MARGIN: f32 = 44.0;
+const BAR_H: f32 = 4.0;
+const DESCRIPTION: &str = "Screen recorder with\nan integrated AI editor";
 
 pub struct Splash {
     started: Instant,
@@ -25,6 +27,8 @@ pub struct Splash {
     result: Option<Sync>,
     placed: bool,
     logo: Option<egui::TextureHandle>,
+    /// A faint glow and lens rings on the right, see-through so the theme's background shows.
+    art: Option<egui::TextureHandle>,
     /// The bar as drawn, 0 to 1; it only moves forward.
     bar: f32,
     /// It has been shown; what comes next may appear.
@@ -63,7 +67,7 @@ impl Splash {
             let _ = tx.send(sf_license::sync());
             ctx.request_repaint();
         });
-        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, bar: 0.0, over: false, parked: false }
+        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, art: None, bar: 0.0, over: false, parked: false }
     }
 
     /// Draw it; true once the app should go on.
@@ -87,7 +91,13 @@ impl Splash {
         let rect = ui.max_rect();
         // the window has no transparency on Windows, so it is filled to its corners there
         let radius = if cfg!(target_os = "windows") { 0 } else { 10 };
-        ui.painter().rect(rect, egui::CornerRadius::same(radius), pal.bg, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
+        let corners = egui::CornerRadius::same(radius);
+        ui.painter().rect_filled(rect, corners, pal.bg);
+        let art = self.art.get_or_insert_with(|| {
+            let img = image::load_from_memory(include_bytes!("../assets/splash-art.png")).expect("splash art").to_rgba8();
+            ctx.load_texture("splash-art", egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
+        });
+        egui::Image::new((art.id(), rect.size())).corner_radius(corners).paint_at(ui, rect);
         let logo = self.logo.get_or_insert_with(|| {
             let px = (LOGO * 2.0) as u32;
             let img = image::load_from_memory(include_bytes!("../assets/icon-256.png")).expect("app icon").resize_exact(px, px, image::imageops::FilterType::Lanczos3).to_rgba8();
@@ -100,19 +110,19 @@ impl Splash {
         self.bar = self.bar.max(egui::lerp(self.bar..=progress(shown, synced), (dt * 12.0).min(1.0)));
 
         // the logo on the left (its image has a tenth of clear space around it, which hangs out so
-        // it lines up with the bar), the name beside it
-        let mid = rect.top() + 108.0;
-        let tile = egui::Rect::from_min_size(egui::pos2(rect.left() + MARGIN - LOGO * 0.1, mid - LOGO / 2.0), egui::vec2(LOGO, LOGO));
+        // it lines up with the text), the name under it
+        let left = rect.left() + MARGIN;
+        let tile = egui::Rect::from_min_size(egui::pos2(left - LOGO * 0.1, rect.top() + 72.0), egui::vec2(LOGO, LOGO));
         egui::Image::new((logo.id(), tile.size())).paint_at(ui, tile);
         let p = ui.painter();
-        let x = tile.right() + 28.0;
-        p.text(egui::pos2(x, mid - 12.0), egui::Align2::LEFT_CENTER, "ScreenForge", egui::FontId::proportional(38.0), pal.text);
-        p.text(egui::pos2(x + 2.0, mid + 24.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(13.0), pal.text_faint);
-        // what it is doing, over the progress bar
-        let track = egui::Rect::from_min_max(egui::pos2(rect.left() + MARGIN, rect.bottom() - 35.0), egui::pos2(rect.right() - MARGIN, rect.bottom() - 32.0));
-        p.text(egui::pos2(track.left(), track.top() - 10.0), egui::Align2::LEFT_BOTTOM, line(self.result), egui::FontId::proportional(12.5), pal.text_dim);
-        p.rect_filled(track, 1.0, pal.card_3);
-        p.rect_filled(track.with_max_x(track.left() + track.width() * self.bar), 1.0, pal.accent);
+        p.text(egui::pos2(left - 2.0, tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "ScreenForge", egui::FontId::proportional(42.0), pal.text);
+        p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
+        p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
+        p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, line(self.result), egui::FontId::proportional(12.0), pal.text_faint);
+        // the progress line runs along the bottom edge, inside the window's round corners
+        let clip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - BAR_H), egui::pos2(rect.left() + rect.width() * self.bar, rect.bottom()));
+        p.with_clip_rect(clip).rect_filled(rect, corners, pal.accent);
+        p.rect_stroke(rect, corners, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
         ctx.request_repaint();
         finished(shown, synced, self.bar)
     }
