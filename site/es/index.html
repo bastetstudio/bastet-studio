@@ -376,6 +376,7 @@
   .card code { font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
   /* the agent card shows a prompt and what came back */
   .ask-demo { margin-top: 22px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink); padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; }
+  .ask-demo.asked { max-width: 860px; margin: 32px auto 28px; background: var(--panel); }
   .ask-demo .q { display: flex; gap: 10px; color: var(--white); line-height: 1.5; }
   .ask-demo .q::before { content: '›'; color: var(--jade); font-weight: 700; }
   .ask-demo .r { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -653,7 +654,7 @@ gtag('config', 'G-ZYRJDJ736V');
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Descargar para macOS</span>
       </a>
-      <a class="alt" href="#how">Mira cómo se hace</a>
+      <a class="alt" href="#how">Mira cómo pedirlo</a>
       <span class="note os-note">Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA integrado · también en <a href="download.html#windows">Windows</a> y <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Con el apoyo de
@@ -665,9 +666,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="../title-demo-v1.mp4" poster="../title-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="Una portada que se construye por partes: un punto de grabación naranja, una estatua clásica punteada delante y después el nombre ScreenForge y una ficha técnica"></video>
+        <video src="../ryko-card-v1.mp4" poster="../ryko-card-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="Una portada para RYKO, una grabadora de bolsillo inventada, que se construye por partes: un círculo naranja, una estatua clásica punteada, letras de píxeles, un lema, cinco filas de datos y un recuadro con tres cifras"></video>
       </div>
-      <figcaption>Ocho segundos, seis capas, hecho en ScreenForge.</figcaption>
+      <figcaption>Hecha por el editor de IA de ScreenForge con una sola petición. RYKO es un producto inventado.</figcaption>
     </figure>
     <ul class="stats" aria-label="De un vistazo">
       <li><b>Gratis</b><span>grabar y editar, con tus 2 primeras exportaciones</span></li>
@@ -681,33 +682,38 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="how" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · Cómo se hace</div>
-      <h2>Ese vídeo,<br><em>por dentro.</em></h2>
-      <p class="sec-sub">Es el mismo proyecto en el editor. Cada parte es una capa propia en la línea de tiempo: puedes moverla, cambiar cuándo entra o sustituirla.</p>
+      <div class="sec-label">01 · Hecho con solo pedirlo</div>
+      <h2>Una foto, una petición.<br><em>El resto lo hizo la IA.</em></h2>
+      <p class="sec-sub">Pusimos la foto de una estatua en ScreenForge y escribimos esto en el panel del agente (en inglés). El vídeo muestra el proceso real, con las esperas aceleradas.</p>
+    </div>
+    <div class="ask-demo asked">
+      <div class="q" lang="en">Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.</div>
+      <div class="r"><span class="ok">letras de píxeles dibujadas</span><span class="ok">estatua punteada</span><span class="ok">5 filas de datos</span><span class="ok">cada parte a su tiempo</span><span>un solo deshacer</span></div>
     </div>
     <div class="demo">
-      <img class="editor" src="../title-editor-v1.jpg" width="2160" height="1350" loading="lazy" alt="El editor de ScreenForge con la portada abierta: arriba la imagen terminada y debajo una línea de tiempo con seis capas de texto e imagen, cada una con su propio momento de entrada">
+      <video src="../ryko-ask-v1.mp4" poster="../ryko-ask-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="970" aria-label="El panel del agente en ScreenForge: se escribe la petición, la foto de la estatua se convierte en una impresión punteada y aparecen el círculo naranja, las letras de píxeles, el lema y las filas de datos con sus capas en la línea de tiempo; al final se reproduce la portada terminada"></video>
     </div>
     <div class="grid">
       <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></div>
+        <div class="k">Empieza</div>
+        <h3>Pon lo que tengas</h3>
+        <p>Una grabación, una foto, un clip. Aquí fue una sola foto recortada sobre una portada vacía.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9.5H11L7 19v-3.5H5z"/><path d="M8.5 10.7h7"/></svg></div>
+        <div class="k">Pide</div>
+        <h3>Di lo que quieres ver</h3>
+        <p>Describe el aspecto, las palabras y los tiempos. El editor de IA dibuja, escribe el texto y lo coloca todo en la línea de tiempo.</p>
+      </div>
+      <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8zM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16"/></svg></div>
-        <div class="k">Capas</div>
-        <h3>Apila títulos e imágenes</h3>
-        <p>El punto va al fondo, la estatua delante y el texto encima. Trae cualquier capa al frente o envíala atrás.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="17" cy="7" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="17" cy="12" r="1.6"/><circle cx="7" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></div>
-        <div class="k">Aspecto</div>
-        <h3>Convierte una foto en impresión</h3>
-        <p>La estatua es una foto recortada normal. El ajuste de aspecto la redibuja en dos colores con puntos finos.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></div>
-        <div class="k">Tiempo</div>
-        <h3>Que cada parte haga su entrada</h3>
-        <p>Las capas empiezan con un instante de diferencia y entran con zoom, subiendo o con fundido. Arrastra un borde en la línea de tiempo para cambiarlo.</p>
+        <div class="k">Cambia</div>
+        <h3>Vuelve a pedir o hazlo a mano</h3>
+        <p>«Haz el círculo más grande». O toma el control: cada parte es una capa que puedes mover, cambiar de momento o sustituir.</p>
       </div>
     </div>
+    <p class="fine">La IA se inventó los datos, y lo dice en su respuesta. Pon los tuyos.</p>
   </div>
 </section>
 
