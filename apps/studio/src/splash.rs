@@ -23,6 +23,10 @@ pub struct Splash {
     result: Option<Sync>,
     placed: bool,
     logo: Option<egui::TextureHandle>,
+    /// It has been shown; what comes next may appear.
+    pub over: bool,
+    /// Its window was moved out of the way of the Welcome window.
+    pub parked: bool,
 }
 
 /// The splash is over: the sync is done (or given up on) and it has been seen.
@@ -48,7 +52,7 @@ impl Splash {
             let _ = tx.send(sf_license::sync());
             ctx.request_repaint();
         });
-        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None }
+        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, over: false, parked: false }
     }
 
     /// Draw it; true once the app should go on.
