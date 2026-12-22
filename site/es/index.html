@@ -230,28 +230,6 @@
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
   }
-  /* the headline's one moving word, on a soft highlight: each word slides up into place in turn.
-     All the words share one grid cell, so the slot is always as wide as the longest and the line
-     never changes width or wraps differently as they change. */
-  h1 .rot {
-    display: inline-grid; vertical-align: bottom; white-space: nowrap; overflow: hidden;
-    padding: .02em .14em .12em; margin-bottom: -.12em; border-radius: .16em;
-    background: color-mix(in srgb, var(--jade) 16%, transparent);
-  }
-  h1 .rot .w {
-    grid-area: 1 / 1; justify-self: center; display: inline-flex; align-items: center; opacity: 0; transform: translateY(70%);
-    transition: transform .5s cubic-bezier(.65,0,.35,1), opacity .35s;
-  }
-  h1 .rot .w.on { opacity: 1; transform: none; }
-  h1 .rot .w.out { opacity: 0; transform: translateY(-70%); }
-  h1 .nw { white-space: nowrap; }
-  /* each word's own icon, on a small accent tile in front of it */
-  h1 .rot .ic {
-    display: inline-grid; place-items: center; flex: none; width: .78em; height: .78em; margin-right: .2em;
-    border-radius: .14em; background: var(--jade); color: var(--on-accent);
-  }
-  h1 .rot .ic svg { width: .5em; height: .5em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  h1 .rot .ic .f { fill: currentColor; }
   /* example asks, one lit at a time, in the agent's own voice */
   .asks { list-style: none; margin: 32px auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 760px; }
   .asks li {
@@ -638,7 +616,7 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1 aria-label="Grabación y edición de pantalla con agentes. Pide a tu agente una demo, guía, clase o promo. La graba. La edita."><span class="eyebrow">Grabación y edición con agentes</span>Pide a tu agente una <span class="nw"><span class="rot" aria-hidden="true"><span class="w on"><i class="ic"><svg viewBox="0 0 24 24"><path class="f" d="M8.5 6.5v11l9-5.5z"/></svg></i>demo</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 5.5c2.8-1 5.8-.8 8.5 1 2.7-1.8 5.7-2 8.5-1v13c-2.8-1-5.8-.8-8.5 1-2.7-1.8-5.7-2-8.5-1zM12 6.5v13"/></svg></i>guía</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4c1.5 1.4 3.5 2 5.5 2s4-.6 5.5-2v-4"/></svg></i>clase</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4.5v-13L7 10zM17.5 9.5a3.5 3.5 0 0 1 0 5"/></svg></i>promo</span></span>.</span><br>La graba. La edita.</h1>
+    <h1><span class="eyebrow">Grabación y edición con agentes</span>Pide la edición.<br>Mira cómo ocurre.</h1>
     <ul class="asks" aria-label="Cosas que puedes pedir a tu agente">
       <li>graba esta ventana mientras arreglo el fallo</li>
       <li>quita las pausas y haz zoom en lo importante</li>
@@ -646,8 +624,8 @@ gtag('config', 'G-ZYRJDJ736V');
       <li>expórtalo y dame el enlace</li>
     </ul>
     <p class="lede">
-      Un grabador de pantalla y editor de vídeo en una sola app. Pídele al editor de IA integrado el corte que quieres,
-      o abre la línea de tiempo y da forma a cada capa.
+      Un grabador de pantalla con un editor de IA integrado, sin nada que configurar. Di lo que quieres y mira cómo cambia
+      la línea de tiempo mientras trabaja; después afina lo que quieras a mano.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
@@ -666,9 +644,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="../ryko-card-v1.mp4" poster="../ryko-card-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="Una portada para RYKO, una grabadora de bolsillo inventada, que se construye por partes: un círculo naranja, una estatua clásica punteada, letras de píxeles, un lema, cinco filas de datos y un recuadro con tres cifras"></video>
+        <video src="../app-demo-v1.mp4" poster="../app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1296" height="900" aria-label="El panel Agente de la app de ScreenForge: una sola petición escrita y el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo; cada cambio aparece en la línea de tiempo"></video>
       </div>
-      <figcaption>Hecha por el editor de IA de ScreenForge con una sola petición. RYKO es un producto inventado.</figcaption>
+      <figcaption>Una sola petición escrita. El editor de IA corta la espera, acelera el vídeo y añade un fondo y música.</figcaption>
     </figure>
     <ul class="stats" aria-label="De un vistazo">
       <li><b>Gratis</b><span>grabar y editar, con tus 2 primeras exportaciones</span></li>
@@ -713,27 +691,14 @@ gtag('config', 'G-ZYRJDJ736V');
         <p>«Haz el círculo más grande». O toma el control: cada parte es una capa que puedes mover, cambiar de momento o sustituir.</p>
       </div>
     </div>
-    <p class="fine">La IA se inventó los datos, y lo dice en su respuesta. Pon los tuyos.</p>
-  </div>
-</section>
-
-<section id="app">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="sec-label">02 · En la app</div>
-      <h2>Pide la edición.<br><em>Mira cómo ocurre.</em></h2>
-      <p class="sec-sub">La app lleva integrado un editor de IA, sin nada que configurar. Di lo que quieres y mira cómo cambia la línea de tiempo mientras trabaja; después afina lo que quieras a mano. Un <code>⌘Z</code> deshace una respuesta entera.</p>
-    </div>
-    <div class="demo">
-      <video src="../app-demo-v1.mp4" poster="../app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1296" height="900" aria-label="El panel Agente de la app de ScreenForge: una sola petición escrita y el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo; cada cambio aparece en la línea de tiempo"></video>
-    </div>
+    <p class="fine">RYKO es un producto inventado. La IA también se inventó los datos, y lo dice en su respuesta. Pon los tuyos.</p>
   </div>
 </section>
 
 <section id="features" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">03 · La app</div>
+      <div class="sec-label">02 · La app</div>
       <h2>Graba, edita, exporta.<br><em>Una app nativa.</em></h2>
       <p class="sec-sub">Todo lo que hace el editor de IA también lo puedes hacer a mano: grabador y editor de línea de tiempo en una sola ventana. Sin Electron ni vista web; el compositor corre en la GPU y la interfaz se dibuja de forma nativa.</p>
     </div>
@@ -816,7 +781,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">04 · Desde tu agente</div>
+      <div class="sec-label">03 · Desde tu agente</div>
       <h2>Entra una descripción.<br><em>Sale un vídeo terminado.</em></h2>
       <p class="sec-sub">¿Ya trabajas con Claude Code o Cursor? Tu propio agente tiene las mismas herramientas: puede grabar tu pantalla y editar el resultado. Todo se ejecuta en tu ordenador, y editar con tu propio agente no gasta créditos de IA de ScreenForge.</p>
     </div>
@@ -860,7 +825,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="uses" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">05 · Pensado para</div>
+      <div class="sec-label">04 · Pensado para</div>
       <h2>Para cualquiera<br><em>que tenga algo que enseñar.</em></h2>
       <p class="sec-sub">Una demo, una guía, una clase o un vídeo promocional: el mismo grabador, editor y agente, para otro trabajo.</p>
     </div>
@@ -890,7 +855,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">06 · Plataformas</div>
+      <div class="sec-label">05 · Plataformas</div>
       <h2>Una app. <em>Todos los escritorios.</em></h2>
       <p class="sec-sub">El mismo grabador y editor en las tres, con proyectos que se abren en cualquiera. Grabar y editar es gratis en todas.</p>
     </div>
@@ -924,7 +889,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">07 · Precios</div>
+        <div class="sec-label">06 · Precios</div>
         <h2>Precios que se ajustan<br><em>a tu forma de trabajar.</em></h2>
         <p class="sec-sub">Grabar y editar es gratis, y tus 2 primeras exportaciones también. Después, exportar requiere licencia: Pro añade el agente con 400 créditos al mes y exportación ilimitada; Creator es solo exportación, 49 US$ una vez. Las claves de exportación se verifican sin conexión.</p>
         <div class="free">
@@ -957,7 +922,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="questions" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">08 · Preguntas</div>
+      <div class="sec-label">07 · Preguntas</div>
       <h2>Antes de <em>descargar.</em></h2>
     </div>
   <div class="faq">
@@ -1080,21 +1045,6 @@ gtag('config', 'G-ZYRJDJ736V');
         ? 'Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA integrado · también en <a href="download.html#mac">macOS</a> y <a href="download.html#windows">Windows</a>'
         : 'Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA integrado · también en <a href="download.html#mac">macOS</a> y <a href="download.html#linux">Linux</a>';
     });
-  })();
-</script>
-<script>
-  // The headline's moving word, in step with the example asks (one every 2.8 s).
-  (function () {
-    var rot = document.querySelector('h1 .rot');
-    if (!rot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var words = rot.querySelectorAll('.w'), i = 0;
-    setInterval(function () {
-      var cur = words[i], next = words[(i + 1) % words.length];
-      i = (i + 1) % words.length;
-      cur.classList.remove('on'); cur.classList.add('out');
-      next.classList.remove('out'); next.classList.add('on');
-      setTimeout(function () { cur.classList.remove('out'); }, 520);
-    }, 2800);
   })();
 </script>
 </body>

@@ -237,28 +237,6 @@
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
   }
-  /* the headline's one moving word, on a soft highlight: each word slides up into place in turn.
-     All the words share one grid cell, so the slot is always as wide as the longest and the line
-     never changes width or wraps differently as they change. */
-  h1 .rot {
-    display: inline-grid; vertical-align: bottom; white-space: nowrap; overflow: hidden;
-    padding: .02em .14em .12em; margin-bottom: -.12em; border-radius: .16em;
-    background: color-mix(in srgb, var(--jade) 16%, transparent);
-  }
-  h1 .rot .w {
-    grid-area: 1 / 1; justify-self: center; display: inline-flex; align-items: center; opacity: 0; transform: translateY(70%);
-    transition: transform .5s cubic-bezier(.65,0,.35,1), opacity .35s;
-  }
-  h1 .rot .w.on { opacity: 1; transform: none; }
-  h1 .rot .w.out { opacity: 0; transform: translateY(-70%); }
-  h1 .nw { white-space: nowrap; }
-  /* each word's own icon, on a small accent tile in front of it */
-  h1 .rot .ic {
-    display: inline-grid; place-items: center; flex: none; width: .78em; height: .78em; margin-right: .2em;
-    border-radius: .14em; background: var(--jade); color: var(--on-accent);
-  }
-  h1 .rot .ic svg { width: .5em; height: .5em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  h1 .rot .ic .f { fill: currentColor; }
   /* example asks, one lit at a time, in the agent's own voice */
   .asks { list-style: none; margin: 32px auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 760px; }
   .asks li {
@@ -649,7 +627,7 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1 aria-label="Agentic screen recording and editing. Ask your agent for a demo, guide, lesson or promo. It records. It edits."><span class="eyebrow">Agentic screen recording &amp; editing</span>Ask your agent for a <span class="nw"><span class="rot" aria-hidden="true"><span class="w on"><i class="ic"><svg viewBox="0 0 24 24"><path class="f" d="M8.5 6.5v11l9-5.5z"/></svg></i>demo</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 5.5c2.8-1 5.8-.8 8.5 1 2.7-1.8 5.7-2 8.5-1v13c-2.8-1-5.8-.8-8.5 1-2.7-1.8-5.7-2-8.5-1zM12 6.5v13"/></svg></i>guide</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4c1.5 1.4 3.5 2 5.5 2s4-.6 5.5-2v-4"/></svg></i>lesson</span><span class="w"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4.5v-13L7 10zM17.5 9.5a3.5 3.5 0 0 1 0 5"/></svg></i>promo</span></span>.</span><br>It records. It edits.</h1>
+    <h1><span class="eyebrow">Agentic screen recording &amp; editing</span>Ask for the edit.<br>Watch it happen.</h1>
     <ul class="asks" aria-label="Things you can ask your agent">
       <li>record this window while I fix the bug</li>
       <li>cut the pauses, zoom on what matters</li>
@@ -657,8 +635,8 @@ gtag('config', 'G-ZYRJDJ736V');
       <li>export it and give me the link</li>
     </ul>
     <p class="lede">
-      A screen recorder and video editor in one app. Ask the built-in AI editor for the cut you want,
-      or open the timeline and shape every layer yourself.
+      A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change
+      as it works, then fine-tune anything by hand.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
@@ -677,9 +655,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="ryko-card-v1.mp4" poster="ryko-card-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="A title card for RYKO, a made-up pocket recorder, building up: an orange circle, a stippled classical statue in front of it, chunky pixel letters, a tagline, five spec rows and a box of three numbers"></video>
+        <video src="app-demo-v1.mp4" poster="app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1296" height="900" aria-label="The Agent panel in the ScreenForge app: one typed prompt, then the agent cuts the wait at the start, speeds the recording up to under 30 seconds, sets a mountain wallpaper and adds background music, each edit appearing on the timeline"></video>
       </div>
-      <figcaption>Made by the AI editor in ScreenForge, from one request. RYKO is a made-up product.</figcaption>
+      <figcaption>One typed request. The AI editor cuts the wait, speeds it up and adds a wallpaper and music.</figcaption>
     </figure>
     <ul class="stats" aria-label="At a glance">
       <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
@@ -724,27 +702,14 @@ gtag('config', 'G-ZYRJDJ736V');
         <p>“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.</p>
       </div>
     </div>
-    <p class="fine">The AI made up the specs, and says so in its answer. Swap in your own.</p>
-  </div>
-</section>
-
-<section id="app">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="sec-label">02 · In the app</div>
-      <h2>Ask for the edit.<br><em>Watch it happen.</em></h2>
-      <p class="sec-sub">An AI editor is built into the app, with nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One <code>⌘Z</code> undoes a whole answer.</p>
-    </div>
-    <div class="demo">
-      <video src="app-demo-v1.mp4" poster="app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1296" height="900" aria-label="The Agent panel in the ScreenForge app: one typed prompt, then the agent cuts the wait at the start, speeds the recording up to under 30 seconds, sets a mountain wallpaper and adds background music, each edit appearing on the timeline"></video>
-    </div>
+    <p class="fine">RYKO is a made-up product. The AI made up the specs too, and says so in its answer. Swap in your own.</p>
   </div>
 </section>
 
 <section id="features" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">03 · The app</div>
+      <div class="sec-label">02 · The app</div>
       <h2>Record, edit, export.<br><em>One native app.</em></h2>
       <p class="sec-sub">Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
@@ -827,7 +792,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">04 · From your agent</div>
+      <div class="sec-label">03 · From your agent</div>
       <h2>One description in.<br><em>A finished video out.</em></h2>
       <p class="sec-sub">Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.</p>
     </div>
@@ -871,7 +836,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="uses" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">05 · Built for</div>
+      <div class="sec-label">04 · Built for</div>
       <h2>Made for anyone<br><em>with something to show.</em></h2>
       <p class="sec-sub">A demo, a guide, a lesson or a promo: the same recorder, editor and agent, pointed at a different job.</p>
     </div>
@@ -901,7 +866,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">06 · Platforms</div>
+      <div class="sec-label">05 · Platforms</div>
       <h2>One app. <em>Every desktop.</em></h2>
       <p class="sec-sub">The same recorder and editor on all three, with projects that open anywhere. Recording and editing are free on each.</p>
     </div>
@@ -935,7 +900,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">07 · Pricing</div>
+        <div class="sec-label">06 · Pricing</div>
         <h2>Pricing that fits<br><em>how you work.</em></h2>
         <p class="sec-sub">Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 400 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.</p>
         <div class="free">
@@ -968,7 +933,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="questions" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">08 · Questions</div>
+      <div class="sec-label">07 · Questions</div>
       <h2>Before you <em>download.</em></h2>
     </div>
   <div class="faq">
@@ -1091,21 +1056,6 @@ gtag('config', 'G-ZYRJDJ736V');
         ? 'Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#mac">macOS</a> and <a href="download.html#windows">Windows</a>'
         : 'Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#mac">macOS</a> and <a href="download.html#linux">Linux</a>';
     });
-  })();
-</script>
-<script>
-  // The headline's moving word, in step with the example asks (one every 2.8 s).
-  (function () {
-    var rot = document.querySelector('h1 .rot');
-    if (!rot || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var words = rot.querySelectorAll('.w'), i = 0;
-    setInterval(function () {
-      var cur = words[i], next = words[(i + 1) % words.length];
-      i = (i + 1) % words.length;
-      cur.classList.remove('on'); cur.classList.add('out');
-      next.classList.remove('out'); next.classList.add('on');
-      setTimeout(function () { cur.classList.remove('out'); }, 520);
-    }, 2800);
   })();
 </script>
 </body>
