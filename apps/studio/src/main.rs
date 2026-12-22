@@ -23,6 +23,7 @@ mod open_docs;
 mod os;
 mod permissions;
 mod picker;
+mod projects;
 mod recorder;
 mod shaped;
 mod share;

@@ -1472,12 +1472,11 @@ impl Editor {
         self.sidebar_open = sidebar_open;
 
         // ── bottom: transport + timeline ──
-        // opens at a quarter of the height below the title bar, so the preview gets three times
-        // the room of the timeline (dragging the edge still resizes it); more lanes than fit
-        // scroll inside it. The id is not "timeline": sizes stored under that one had grown
-        // with the lanes.
-        let timeline_h = (root.available_height() / 4.0).max(200.0);
-        egui::Panel::bottom("timeline-panel").resizable(true).default_size(timeline_h).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
+        // opens at 40% of the height below the title bar, the preview keeping 60% (dragging the
+        // edge still resizes it); more lanes than fit scroll inside it. The id is not "timeline":
+        // sizes stored under that one had grown with the lanes.
+        let timeline_h = (root.available_height() * 0.4).max(200.0);
+        egui::Panel::bottom("timeline-40").resizable(true).default_size(timeline_h).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
             self.transport_ui(ui);
             ui.add_space(4.0);
             let mut tl = std::mem::take(&mut self.timeline);
