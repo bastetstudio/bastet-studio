@@ -12,63 +12,39 @@ This is the full text of the main pages of screenforge.studio. The short index i
 
 Source: https://screenforge.studio/
 
-## Agentic screen recording & editingAsk for the edit. Watch it happen.
+## Agentic screen recording & editingEdit your screen recordings like a pro.
 
-- record this window while I fix the bug
-- cut the pauses, zoom on what matters
-- narrate it and add calm music
-- export it and give me the link
+A screen recorder and editor in one app. Cut the dead air, frame it, zoom in on what matters. Do it by hand, or ask the built-in AI and watch the timeline change.
 
-A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand.
-
-Download for macOS See how to ask for it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
+Download for macOS Or ask AI to do it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
 Backed by
 
-One typed request. The AI editor cuts the wait, speeds it up and adds a wallpaper and music.
+A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. Watch it with narration
 
 - Freeto record and edit, with your first 2 exports
 - 3 desktopsmacOS, Windows and Linux, one project format
 - 0 creditswhen your own agent does the editing
 - On devicecaptions and six narration voices, nothing uploaded
 
-01 · Made by asking
+01 · Ask for it
 
-## One photo, one request. The AI built the rest.
+## Ask for the edit. Watch it happen.
 
-We dropped a photo of a statue into ScreenForge and typed this into the Agent panel. The film shows the real run, with the waiting sped up.
+The same recording, edited by the AI built into the app. Say what you want, then fine-tune anything by hand.
 
-Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.
+- record this window while I fix the bug
+- cut the pauses, zoom on what matters
+- narrate it and add calm music
+- export it and give me the link
 
-pixel letters drawnstatue as a stipple print5 spec rowseach part timedone undo
-
-Start
-
-### Drop in what you have
-
-A recording, a photo, a clip. Here it was one cut-out photo on an empty card.
-
-Ask
-
-### Say what you want to see
-
-Describe the look, the words and the timing. The AI editor draws the artwork, writes the text and places it all on the timeline.
-
-Change
-
-### Ask again, or do it by hand
-
-“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.
-
-RYKO is a made-up product. The AI made up the specs too, and says so in its answer. Swap in your own.
+One typed request. The AI editor cuts the idle start, sets a wallpaper, zooms in on the total and adds a title card. Typing sped up, waits cut.
 
 02 · The app
 
 ## Record, edit, export. One native app.
 
 Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.
-
-A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. Watch it with narration
 
 AI editing agent new
 

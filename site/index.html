@@ -72,11 +72,11 @@
     {
       "@type": "VideoObject",
       "name": "The ScreenForge AI agent edits a recording from one prompt",
-      "description": "One prompt typed into the Agent panel of the ScreenForge app: the agent cuts the wait at the start, speeds the recording up to under 30 seconds, sets a mountain wallpaper and adds background music, with each edit appearing on the timeline.",
-      "thumbnailUrl": "https://screenforge.studio/app-demo-poster-v1.jpg",
-      "contentUrl": "https://screenforge.studio/app-demo-v1.mp4",
-      "uploadDate": "2026-11-26",
-      "duration": "PT25S"
+      "description": "One request typed into the Agent panel of the ScreenForge app: the AI editor cuts the idle start of a spreadsheet recording, sets a wallpaper, zooms in on the new total and adds a title card, with each edit appearing on the timeline.",
+      "thumbnailUrl": "https://screenforge.studio/ask-edit-demo-poster-v1.jpg",
+      "contentUrl": "https://screenforge.studio/ask-edit-demo-v1.mp4",
+      "uploadDate": "2026-12-22",
+      "duration": "PT26S"
     }
   ]
 }
@@ -311,7 +311,8 @@
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
   .demo img.editor { aspect-ratio: 2160 / 1350; }
-  #features .shot + .grid, #agents .shot + .grid { margin-top: 40px; }
+  #agents .shot + .grid { margin-top: 40px; }
+  #how .shot { margin-top: 32px; }
   .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
@@ -636,23 +637,17 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1><span class="eyebrow">Agentic screen recording &amp; editing</span>Ask for the edit.<br>Watch it happen.</h1>
-    <ul class="asks" aria-label="Things you can ask your agent">
-      <li>record this window while I fix the bug</li>
-      <li>cut the pauses, zoom on what matters</li>
-      <li>narrate it and add calm music</li>
-      <li>export it and give me the link</li>
-    </ul>
+    <h1><span class="eyebrow">Agentic screen recording &amp; editing</span>Edit your screen recordings<br>like a pro.</h1>
     <p class="lede">
-      A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change
-      as it works, then fine-tune anything by hand.
+      A screen recorder and editor in one app. Cut the dead air, frame it, zoom in on what matters. Do it by hand, or ask the
+      built-in AI and watch the timeline change.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Download for macOS</span>
       </a>
-      <a class="alt" href="#how">See how to ask for it</a>
+      <a class="alt" href="#how">Or ask AI to do it</a>
       <span class="note os-note">Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#windows">Windows</a> and <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Backed by
@@ -664,9 +659,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="app-demo-v1.mp4" poster="app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1296" height="900" aria-label="The Agent panel in the ScreenForge app: one typed prompt, then the agent cuts the wait at the start, speeds the recording up to under 30 seconds, sets a mountain wallpaper and adds background music, each edit appearing on the timeline"></video>
+        <video src="edit-demo-v1.mp4" poster="edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="The ScreenForge editor, used by hand on a recording of a household budget: cut the idle start, frame it on a background, zoom in on the new total, turn a statue photo into stipple on the title card, move a layer behind it and add a crossfade"></video>
       </div>
-      <figcaption>One typed request. The AI editor cuts the wait, speeds it up and adds a wallpaper and music.</figcaption>
+      <figcaption>A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Watch it with narration</a></figcaption>
     </figure>
     <ul class="stats" aria-label="At a glance">
       <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
@@ -680,38 +675,23 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="how" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · Made by asking</div>
-      <h2>One photo, one request.<br><em>The AI built the rest.</em></h2>
-      <p class="sec-sub">We dropped a photo of a statue into ScreenForge and typed this into the Agent panel. The film shows the real run, with the waiting sped up.</p>
+      <div class="sec-label">01 · Ask for it</div>
+      <h2>Ask for the edit.<br><em>Watch it happen.</em></h2>
+      <p class="sec-sub">The same recording, edited by the AI built into the app. Say what you want, then fine-tune anything by hand.</p>
     </div>
-    <div class="ask-demo asked">
-      <div class="q">Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.</div>
-      <div class="r"><span class="ok">pixel letters drawn</span><span class="ok">statue as a stipple print</span><span class="ok">5 spec rows</span><span class="ok">each part timed</span><span>one undo</span></div>
-    </div>
-    <div class="demo">
-      <video src="ryko-ask-v1.mp4" poster="ryko-ask-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="970" aria-label="The Agent panel in ScreenForge: the request is typed in, the plain statue photo turns into a stippled print, then the orange circle, pixel letters, tagline and spec rows appear with their layers on the timeline, and the finished card plays"></video>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></div>
-        <div class="k">Start</div>
-        <h3>Drop in what you have</h3>
-        <p>A recording, a photo, a clip. Here it was one cut-out photo on an empty card.</p>
+    <ul class="asks" aria-label="Things you can ask your agent">
+      <li>record this window while I fix the bug</li>
+      <li>cut the pauses, zoom on what matters</li>
+      <li>narrate it and add calm music</li>
+      <li>export it and give me the link</li>
+    </ul>
+
+    <figure class="shot">
+      <div class="demo">
+        <video src="ask-edit-demo-v1.mp4" poster="ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The ScreenForge editor with a recording of a household budget: one request is typed into the Agent panel, then the AI cuts the idle start, sets a purple wallpaper, zooms in on the new total and adds a December budget title card on the timeline"></video>
       </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9.5H11L7 19v-3.5H5z"/><path d="M8.5 10.7h7"/></svg></div>
-        <div class="k">Ask</div>
-        <h3>Say what you want to see</h3>
-        <p>Describe the look, the words and the timing. The AI editor draws the artwork, writes the text and places it all on the timeline.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8zM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16"/></svg></div>
-        <div class="k">Change</div>
-        <h3>Ask again, or do it by hand</h3>
-        <p>“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.</p>
-      </div>
-    </div>
-    <p class="fine">RYKO is a made-up product. The AI made up the specs too, and says so in its answer. Swap in your own.</p>
+      <figcaption>One typed request. The AI editor cuts the idle start, sets a wallpaper, zooms in on the total and adds a title card. Typing sped up, waits cut.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -723,12 +703,6 @@ gtag('config', 'G-ZYRJDJ736V');
       <p class="sec-sub">Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
 
-    <figure class="shot">
-      <div class="demo">
-        <video src="edit-demo-v1.mp4" poster="edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The ScreenForge editor, used by hand on a recording of a household budget: cut the idle start, frame it on a background, zoom in on the new total, turn a statue photo into stipple on the title card, move a layer behind it and add a crossfade"></video>
-      </div>
-      <figcaption>A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Watch it with narration</a></figcaption>
-    </figure>
     <div class="grid">
       <div class="card wide">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>

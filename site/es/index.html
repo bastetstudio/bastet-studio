@@ -56,11 +56,11 @@
       "@type": "VideoObject",
       "name": "El agente de IA de ScreenForge edita una grabación a partir de una sola petición",
       "inLanguage": "en",
-      "description": "Una sola petición escrita en el panel Agente de la app de ScreenForge: el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo, y cada cambio aparece en la línea de tiempo.",
-      "thumbnailUrl": "https://screenforge.studio/app-demo-poster-v1.jpg",
-      "contentUrl": "https://screenforge.studio/app-demo-v1.mp4",
-      "uploadDate": "2026-11-26",
-      "duration": "PT25S"
+      "description": "Una sola petición escrita en el panel Agente de la app de ScreenForge: el editor de IA corta el inicio sin actividad de la grabación de una hoja de cálculo, pone un fondo, hace zoom en el nuevo total y añade una portada, y cada cambio aparece en la línea de tiempo.",
+      "thumbnailUrl": "https://screenforge.studio/ask-edit-demo-poster-v1.jpg",
+      "contentUrl": "https://screenforge.studio/ask-edit-demo-v1.mp4",
+      "uploadDate": "2026-12-22",
+      "duration": "PT26S"
     }
   ]
 }
@@ -295,7 +295,8 @@
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
   .demo img.editor { aspect-ratio: 2160 / 1350; }
-  #features .shot + .grid, #agents .shot + .grid { margin-top: 40px; }
+  #agents .shot + .grid { margin-top: 40px; }
+  #how .shot { margin-top: 32px; }
   .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
@@ -616,23 +617,17 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1><span class="eyebrow">Grabación y edición con agentes</span>Pide la edición.<br>Mira cómo ocurre.</h1>
-    <ul class="asks" aria-label="Cosas que puedes pedir a tu agente">
-      <li>graba esta ventana mientras arreglo el fallo</li>
-      <li>quita las pausas y haz zoom en lo importante</li>
-      <li>nárralo y añade música tranquila</li>
-      <li>expórtalo y dame el enlace</li>
-    </ul>
+    <h1><span class="eyebrow">Grabación y edición con agentes</span>Edita tus grabaciones<br>como un profesional.</h1>
     <p class="lede">
-      Un grabador de pantalla con un editor de IA integrado, sin nada que configurar. Di lo que quieres y mira cómo cambia
-      la línea de tiempo mientras trabaja; después afina lo que quieras a mano.
+      Un grabador de pantalla y un editor en una sola app. Corta los tiempos muertos, ponle un fondo y haz zoom en lo importante. Hazlo a mano, o pídeselo
+      a la IA integrada y mira cómo cambia la línea de tiempo.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Descargar para macOS</span>
       </a>
-      <a class="alt" href="#how">Mira cómo pedirlo</a>
+      <a class="alt" href="#how">O pídeselo a la IA</a>
       <span class="note os-note">Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA integrado · también en <a href="download.html#windows">Windows</a> y <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Con el apoyo de
@@ -644,9 +639,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="../app-demo-v1.mp4" poster="../app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1296" height="900" aria-label="El panel Agente de la app de ScreenForge: una sola petición escrita y el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo; cada cambio aparece en la línea de tiempo"></video>
+        <video src="../edit-demo-v1.mp4" poster="../edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="El editor de ScreenForge usado a mano con la grabación de un presupuesto doméstico: se corta el inicio sin actividad, se pone un fondo, se hace zoom en el nuevo total, la foto de una estatua pasa a punteado en la portada, se lleva una capa detrás y se añade un fundido"></video>
       </div>
-      <figcaption>Una sola petición escrita. El editor de IA corta la espera, acelera el vídeo y añade un fondo y música.</figcaption>
+      <figcaption>La grabación de una hoja de cálculo, editada a mano en seis pasos: cortar, encuadrar, hacer zoom, dar estilo, ordenar capas y fundir. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Ver con narración (en inglés)</a></figcaption>
     </figure>
     <ul class="stats" aria-label="De un vistazo">
       <li><b>Gratis</b><span>grabar y editar, con tus 2 primeras exportaciones</span></li>
@@ -660,38 +655,23 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="how" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · Hecho con solo pedirlo</div>
-      <h2>Una foto, una petición.<br><em>El resto lo hizo la IA.</em></h2>
-      <p class="sec-sub">Pusimos la foto de una estatua en ScreenForge y escribimos esto en el panel del agente (en inglés). El vídeo muestra el proceso real, con las esperas aceleradas.</p>
+      <div class="sec-label">01 · Pídelo</div>
+      <h2>Pide la edición.<br><em>Mira cómo ocurre.</em></h2>
+      <p class="sec-sub">La misma grabación, editada por la IA integrada en la app. Di lo que quieres y después afina lo que haga falta a mano.</p>
     </div>
-    <div class="ask-demo asked">
-      <div class="q" lang="en">Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.</div>
-      <div class="r"><span class="ok">letras de píxeles dibujadas</span><span class="ok">estatua punteada</span><span class="ok">5 filas de datos</span><span class="ok">cada parte a su tiempo</span><span>un solo deshacer</span></div>
-    </div>
-    <div class="demo">
-      <video src="../ryko-ask-v1.mp4" poster="../ryko-ask-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="970" aria-label="El panel del agente en ScreenForge: se escribe la petición, la foto de la estatua se convierte en una impresión punteada y aparecen el círculo naranja, las letras de píxeles, el lema y las filas de datos con sus capas en la línea de tiempo; al final se reproduce la portada terminada"></video>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></div>
-        <div class="k">Empieza</div>
-        <h3>Pon lo que tengas</h3>
-        <p>Una grabación, una foto, un clip. Aquí fue una sola foto recortada sobre una portada vacía.</p>
+    <ul class="asks" aria-label="Cosas que puedes pedir a tu agente">
+      <li>graba esta ventana mientras arreglo el fallo</li>
+      <li>quita las pausas y haz zoom en lo importante</li>
+      <li>nárralo y añade música tranquila</li>
+      <li>expórtalo y dame el enlace</li>
+    </ul>
+
+    <figure class="shot">
+      <div class="demo">
+        <video src="../ask-edit-demo-v1.mp4" poster="../ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="El editor de ScreenForge con la grabación de un presupuesto doméstico: se escribe una petición en el panel Agente y la IA corta el inicio sin actividad, pone un fondo morado, hace zoom en el nuevo total y añade una portada en la línea de tiempo"></video>
       </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9.5H11L7 19v-3.5H5z"/><path d="M8.5 10.7h7"/></svg></div>
-        <div class="k">Pide</div>
-        <h3>Di lo que quieres ver</h3>
-        <p>Describe el aspecto, las palabras y los tiempos. El editor de IA dibuja, escribe el texto y lo coloca todo en la línea de tiempo.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8zM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16"/></svg></div>
-        <div class="k">Cambia</div>
-        <h3>Vuelve a pedir o hazlo a mano</h3>
-        <p>«Haz el círculo más grande». O toma el control: cada parte es una capa que puedes mover, cambiar de momento o sustituir.</p>
-      </div>
-    </div>
-    <p class="fine">RYKO es un producto inventado. La IA también se inventó los datos, y lo dice en su respuesta. Pon los tuyos.</p>
+      <figcaption>Una sola petición escrita. El editor de IA corta el inicio sin actividad, pone un fondo, hace zoom en el total y añade una portada. Escritura acelerada, esperas cortadas.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -703,12 +683,6 @@ gtag('config', 'G-ZYRJDJ736V');
       <p class="sec-sub">Todo lo que hace el editor de IA también lo puedes hacer a mano: grabador y editor de línea de tiempo en una sola ventana. Sin Electron ni vista web; el compositor corre en la GPU y la interfaz se dibuja de forma nativa.</p>
     </div>
 
-    <figure class="shot">
-      <div class="demo">
-        <video src="../edit-demo-v1.mp4" poster="../edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="El editor de ScreenForge usado a mano con la grabación de un presupuesto doméstico: se corta el inicio sin actividad, se pone un fondo, se hace zoom en el nuevo total, la foto de una estatua pasa a punteado en la portada, se lleva una capa detrás y se añade un fundido"></video>
-      </div>
-      <figcaption>La grabación de una hoja de cálculo, editada a mano en seis pasos: cortar, encuadrar, hacer zoom, dar estilo, ordenar capas y fundir. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Ver con narración (en inglés)</a></figcaption>
-    </figure>
     <div class="grid">
       <div class="card wide">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
