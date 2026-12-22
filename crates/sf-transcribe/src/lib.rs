@@ -152,6 +152,14 @@ pub fn download_verified(urls: &[String], sha256: &str, dest: &Path, cancel: &At
 }
 
 /// Stream `url` into `part`, returning the hex SHA-256 of what arrived.
+/// SHA-256 of a file, in hex.
+pub fn file_sha256(path: &Path) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut std::fs::File::open(path)?, &mut hasher)?;
+    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 fn download_one(url: &str, part: &Path, cancel: &AtomicBool, progress: &mut impl FnMut(Progress)) -> Result<String> {
     use sha2::{Digest, Sha256};
     let resp = ureq::get(url).call()?;

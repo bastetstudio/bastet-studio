@@ -12,7 +12,8 @@ use std::sync::{mpsc, Arc};
 
 use egui::{vec2, CornerRadius, RichText, Stroke};
 use serde_json::{json, Value};
-use sf_agent::{Action, Conversation, Event, Route, Settings, Usage, Workspace, MODELS};
+use sf_agent::quick::Quick;
+use sf_agent::{Action, Conversation, Event, Route, Settings, Usage, Workspace};
 use sf_project::Project;
 
 use crate::editor::{fmt_ms, Editor};
@@ -33,7 +34,7 @@ fn route() -> Result<Route, String> {
 
 /// How Export asks Claude for a video's title, description and tags: the agent's route and the
 /// model chosen in the agent panel. `None` when this computer cannot be identified.
-pub fn details_route() -> Option<(Route, &'static str)> {
+pub fn details_route() -> Option<(Route, String)> {
     let model = settings_path().map(|p| Settings::load(&p)).unwrap_or_default().pick();
     route().ok().map(|r| (r, model))
 }
@@ -80,6 +81,10 @@ struct Job {
     applied: Project,
     /// Edited by hand during the turn: the agent was stopped and its later edits are dropped.
     overridden: bool,
+    /// What the user asked for.
+    text: String,
+    /// The server could not be reached.
+    offline: bool,
 }
 
 #[derive(Default)]
@@ -96,6 +101,8 @@ pub struct AgentPanel {
     /// Messages sent while the agent was working, oldest first: each runs when the one before
     /// it finishes.
     queue: std::collections::VecDeque<String>,
+    /// The message put back in the queue because the connection dropped: tried again once.
+    requeued: Option<String>,
     /// The last answer failed or was stopped: the queue waits (its text goes back to the field).
     queue_held: bool,
     /// Tokens and cost of this conversation.
@@ -106,9 +113,9 @@ pub struct AgentPanel {
     composer_h: f32,
     /// Credit balance and what can be bought (the backend's `credits` summary); hosted only.
     credits: Option<Value>,
-    credits_rx: Option<mpsc::Receiver<Result<Value, String>>>,
-    /// The plan could not be checked (offline): shown with Try again.
-    credits_error: Option<String>,
+    credits_rx: Option<mpsc::Receiver<Result<Value, Away>>>,
+    /// The agent cannot be reached: why, and when to look again (it reconnects by itself).
+    away: Option<Away>,
     /// Email for top-up checkout when the computer has no license email saved.
     email: String,
     /// Coupon typed on the upgrade card (applied to the Pro checkout), and whether its field
@@ -141,6 +148,34 @@ pub struct AgentPanel {
     license_seen: Option<u64>,
     /// "Signed in." and the like: shown above the suggestions until the first message.
     notice: Option<String>,
+}
+
+/// Why the agent is not there. The panel stays usable without it ([`AgentPanel::away_ui`]).
+#[derive(Clone)]
+struct Away {
+    offline: bool,
+    next_check: std::time::Instant,
+}
+
+/// How often the panel looks whether the agent is back.
+const RECONNECT_EVERY: std::time::Duration = std::time::Duration::from_secs(10);
+
+impl Away {
+    fn new(offline: bool) -> Self {
+        Away { offline, next_check: std::time::Instant::now() + RECONNECT_EVERY }
+    }
+
+    fn title(&self) -> &'static str {
+        if self.offline { "You're offline" } else { "The AI agent is unavailable" }
+    }
+
+    fn message(&self) -> &'static str {
+        if self.offline {
+            "The AI agent needs the internet and reconnects by itself. Editing, recording and the voices on this computer keep working."
+        } else {
+            "ScreenForge's server has a problem. The agent comes back by itself; editing, recording and the voices on this computer keep working."
+        }
+    }
 }
 
 /// Same edit state, ignoring `data` (the autosave writes the playhead position there).
@@ -230,6 +265,11 @@ fn pack_tile(ui: &mut egui::Ui, w: f32, credits: &str, price: &str) -> egui::Res
     resp
 }
 
+/// "Pro · $7.99/month", with the synced price.
+fn pro_label() -> String {
+    format!("Pro · {}", sf_license::price_pro().trim_start_matches("US"))
+}
+
 /// Short balance for the header chip ("820 credits").
 fn credits_label(n: f64) -> String {
     let n = n.max(0.0).floor() as u64;
@@ -255,7 +295,10 @@ impl AgentPanel {
         let Some(device) = sf_license::device_id() else { return };
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
-            let _ = tx.send(sf_license::call_backend("credits", json!({ "device": device })));
+            let _ = tx.send(sf_license::call_backend_status_within("credits", json!({ "device": device }), 8).map_err(|(code, e)| {
+                tracing::info!("checking the plan: {code} {e}");
+                Away::new(code == 0)
+            }));
         });
         self.credits_rx = Some(rx);
     }
@@ -369,11 +412,14 @@ impl AgentPanel {
                         self.restore_rx = Some(rx);
                     }
                     self.credits = Some(v);
-                    self.credits_error = None;
+                    self.away = None;
                     self.credits_rx = None;
                 }
                 Ok(Err(e)) => {
-                    self.credits_error = Some(e);
+                    // a hiccup while the balance is known changes nothing; being offline does
+                    if e.offline || self.credits.is_none() || self.away.is_some() {
+                        self.away = Some(e);
+                    }
                     self.credits_rx = None;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => self.credits_rx = None,
@@ -499,7 +545,7 @@ impl AgentPanel {
     /// The license on this computer changed: check the plan again and tell the export dialog.
     fn after_account_change(&mut self, note: Option<String>) {
         self.credits = None;
-        self.credits_error = None;
+        self.away = None;
         self.conversation = Conversation::default();
         self.earlier.clear();
         self.log.clear();
@@ -640,7 +686,7 @@ impl AgentPanel {
                 if !pro {
                     ui.add_space(6.0);
                     let monthly = thousands(c["monthlyCredits"].as_f64().unwrap_or(400.0));
-                    if plan_card(ui, "Pro · $7.99/month", &format!("{monthly} credits a month and unlimited export")).clicked() {
+                    if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and unlimited export")).clicked() {
                         self.buy("pro");
                     }
                 }
@@ -685,7 +731,7 @@ impl AgentPanel {
         if !pro {
             section_label(ui, "PLAN");
             let monthly = thousands(num("monthlyCredits"));
-            if plan_card(ui, "Pro · $7.99/month", &format!("{monthly} credits a month and unlimited export")).clicked() {
+            if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and unlimited export")).clicked() {
                 self.buy("pro");
                 ui.close();
             }
@@ -735,19 +781,105 @@ impl AgentPanel {
         self.log.push(Entry::Note("The queued messages were not sent: they are back in the message field.".into()));
     }
 
-    /// Send `text`, or queue it while the agent is working.
+    /// Send `text`, or queue it while the agent is working or cannot be reached.
     fn send_or_queue(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
         let text = text.trim().to_string();
         if text.is_empty() {
             return;
         }
-        if self.job.is_some() {
+        if self.job.is_some() || self.away.is_some() {
+            self.queue_held &= self.away.is_none();
             self.queue.push_back(text);
             self.input.clear();
             return;
         }
         self.queue_held = false;
         self.send(ed, ctx, text);
+    }
+
+    /// The open project as the agent's tools see it.
+    fn workspace(&self, ed: &Editor, host: Option<Arc<dyn sf_agent::Host>>) -> Workspace {
+        Workspace {
+            project: ed.session.pkg.project.clone(),
+            words: ed.session.captions.lines.iter().flat_map(|l| l.words.iter().cloned()).collect(),
+            auto_zooms: ed.session.auto_zooms(),
+            activity: {
+                let t = &ed.session.cursor_track;
+                let clicks: Vec<f64> = t.clicks.iter().filter(|c| c.down).map(|c| c.time_ms).collect();
+                let moves: Vec<f64> = t.samples.iter().map(|s| s.time_ms).collect();
+                (!t.key_downs.is_empty() || !clicks.is_empty() || !moves.is_empty()).then(|| sf_agent::activity::Activity::from_events(&t.key_downs, &clicks, &moves, ed.session.source.duration_ms))
+            },
+            seek_to: None,
+            content_px: crate::masks::content_px(ed),
+            audio_tracks: crate::audio::AudioPlayer::available_tracks(&ed.session),
+            host,
+            actions: vec![],
+            earlier: self.earlier.clone(),
+            user_text: String::new(),
+        }
+    }
+
+    /// Make one of the edits that need no AI, as one undo step.
+    fn run_quick(&mut self, ed: &mut Editor, quick: Quick) {
+        let mut ws = self.workspace(ed, None);
+        self.log.push(Entry::User(quick.label().into()));
+        match quick.run(&mut ws) {
+            Ok(done) => {
+                self.earlier.push(ed.session.pkg.project.clone());
+                ed.edit(move |p| *p = ws.project);
+                ed.set_status("Edit applied · ⌘Z undoes it");
+                self.log.push(Entry::Assistant(done));
+            }
+            Err(why) => self.log.push(Entry::Note(why)),
+        }
+    }
+
+    /// Says that the agent cannot be reached (pinned above the conversation).
+    fn away_notice(ui: &mut egui::Ui, away: &Away) {
+        let pal = theme::p();
+        egui::Frame::NONE.fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(away.title()).size(14.0).color(pal.text));
+            ui.add(egui::Label::new(RichText::new(away.message()).size(12.5).color(pal.text_dim)).wrap());
+        });
+    }
+
+    /// Shown while the agent cannot be reached: the edits that work without it and the keyboard
+    /// shortcuts (folded under a conversation, so its last line stays in view). Returns the edit
+    /// that was clicked.
+    fn away_ui(&self, ui: &mut egui::Ui, away: &Away) -> Option<Quick> {
+        let pal = theme::p();
+        let mut clicked = None;
+        section_label(ui, if away.offline { "EDITS THAT WORK OFFLINE" } else { "EDITS THAT WORK WITHOUT IT" });
+        for q in Quick::ALL {
+            let b = egui::Button::new(RichText::new(q.label()).size(13.0).color(pal.text_dim)).fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).wrap();
+            if ui.add_enabled(self.job.is_none(), b).clicked() {
+                clicked = Some(q);
+            }
+        }
+        if self.log.is_empty() {
+            section_label(ui, "KEYBOARD SHORTCUTS");
+            Self::shortcuts_ui(ui);
+        } else {
+            egui::CollapsingHeader::new(RichText::new("Keyboard shortcuts").size(12.5).color(pal.text_dim)).id_salt("offline-shortcuts").show_unindented(ui, Self::shortcuts_ui);
+        }
+        clicked
+    }
+
+    fn shortcuts_ui(ui: &mut egui::Ui) {
+        let pal = theme::p();
+        ui.spacing_mut().item_spacing.y = 5.0;
+        for (keys, what) in crate::editor::SHORTCUTS {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(*what).size(12.5).color(pal.text_dim));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add_space(12.0); // clear of the scroll bar
+                    egui::Frame::NONE.fill(pal.card_3).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
+                        ui.label(RichText::new(*keys).size(12.0).color(pal.text));
+                    });
+                });
+            });
+        }
     }
 
     fn send(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
@@ -766,27 +898,11 @@ impl AgentPanel {
         self.input.clear();
         self.notice = None;
         self.log.push(Entry::User(text.clone()));
-        let workspace = Workspace {
-            project: ed.session.pkg.project.clone(),
-            words: ed.session.captions.lines.iter().flat_map(|l| l.words.iter().cloned()).collect(),
-            auto_zooms: ed.session.auto_zooms(),
-            activity: {
-                let t = &ed.session.cursor_track;
-                let clicks: Vec<f64> = t.clicks.iter().filter(|c| c.down).map(|c| c.time_ms).collect();
-                let moves: Vec<f64> = t.samples.iter().map(|s| s.time_ms).collect();
-                (!t.key_downs.is_empty() || !clicks.is_empty() || !moves.is_empty()).then(|| sf_agent::activity::Activity::from_events(&t.key_downs, &clicks, &moves, ed.session.source.duration_ms))
-            },
-            seek_to: None,
-            content_px: crate::masks::content_px(ed),
-            audio_tracks: crate::audio::AudioPlayer::available_tracks(&ed.session),
-            host: Some(Arc::new(new_host(ed, ctx))),
-            actions: vec![],
-            earlier: self.earlier.clone(),
-            user_text: String::new(),
-        };
+        let workspace = self.workspace(ed, Some(Arc::new(new_host(ed, ctx))));
         let context = editor_context(ed);
         let (tx, rx) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
+        let asked = text.clone();
         let (stop, conversation, ctx) = (cancel.clone(), self.conversation.clone(), ctx.clone());
         std::thread::spawn(move || {
             let mut ws = workspace;
@@ -798,7 +914,7 @@ impl AgentPanel {
             ctx.request_repaint();
         });
         let before = ed.session.pkg.project.clone();
-        self.job = Some(Job { rx, cancel, applied: before.clone(), before, overridden: false });
+        self.job = Some(Job { rx, cancel, applied: before.clone(), before, overridden: false, text: asked, offline: false });
     }
 
     /// Apply what the running turn sent since the last frame. Called every frame, whichever
@@ -806,11 +922,21 @@ impl AgentPanel {
     pub fn poll(&mut self, ed: &mut Editor, ctx: &egui::Context) {
         // the plan is checked even while another section is open
         self.poll_billing();
-        if self.credits.is_none() && self.credits_error.is_none() {
+        if self.credits.is_none() && self.away.is_none() {
             self.fetch_credits();
         }
+        // the agent cannot be reached: look again now and then, and keep the frames coming while
+        // a message waits for it
+        if let Some(away) = &self.away {
+            if self.credits_rx.is_none() && std::time::Instant::now() >= away.next_check {
+                self.fetch_credits();
+            }
+            if !self.queue.is_empty() {
+                ctx.request_repaint_after(std::time::Duration::from_secs(1));
+            }
+        }
         // the next queued message, once the one before it is done (whichever page is open)
-        if self.job.is_none() && !self.queue_held {
+        if self.job.is_none() && !self.queue_held && self.away.is_none() {
             if let Some(next) = self.queue.pop_front() {
                 // send() clears the field: keep what is being typed meanwhile
                 let typed = std::mem::take(&mut self.input);
@@ -852,6 +978,10 @@ impl AgentPanel {
                 Ok(Msg::Event(Event::Step { summary, failed })) => self.log.push(Entry::Step { text: summary, failed }),
                 Ok(Msg::Event(Event::Usage(u))) => self.usage.add(u),
                 Ok(Msg::Event(Event::Credits(c))) => self.credits = Some(c),
+                Ok(Msg::Event(Event::Error(e))) if e == sf_agent::client::OFFLINE => {
+                    job.offline = true;
+                    self.away = Some(Away::new(true));
+                }
                 Ok(Msg::Event(Event::Error(e))) => self.log.push(Entry::Error(e)),
                 Ok(Msg::Done(conv)) => {
                     done = Some(Some(conv));
@@ -866,8 +996,21 @@ impl AgentPanel {
         }
         let Some(conv) = done else { return };
         let job = self.job.take().expect("job");
-        self.fetch_credits();
-        let failed = conv.is_none() || job.overridden || job.cancel.load(Ordering::Relaxed) || matches!(self.log.last(), Some(Entry::Error(_)));
+        if job.offline && !job.overridden && !job.cancel.load(Ordering::Relaxed) && matches!(self.log.last(), Some(Entry::User(t)) if *t == job.text) && self.requeued.as_ref() != Some(&job.text) {
+            // nothing came of it: it goes first in the queue, to be sent once reconnected, and
+            // the conversation stays as it was before
+            self.log.pop();
+            self.requeued = Some(job.text.clone());
+            self.queue.push_front(job.text);
+            return;
+        }
+        self.requeued = None;
+        if job.offline {
+            self.log.push(Entry::Note("The connection dropped before the agent was done. What it changed so far is kept; ask again to carry on.".into()));
+        } else {
+            self.fetch_credits();
+        }
+        let failed = conv.is_none() || job.offline || job.overridden || job.cancel.load(Ordering::Relaxed) || matches!(self.log.last(), Some(Entry::Error(_)));
         match conv {
             Some(c) => self.conversation = c,
             None => self.log.push(Entry::Error("The agent stopped unexpectedly.".into())),
@@ -907,13 +1050,16 @@ impl AgentPanel {
             Some(seen) if seen != generation && self.credits_rx.is_none() => {
                 self.license_seen = Some(generation);
                 self.credits = None;
-                self.credits_error = None;
+                self.away = None;
                 self.fetch_credits();
             }
             _ => {}
         }
-        if self.credits.is_none() && self.credits_error.is_none() {
+        if self.credits.is_none() && self.away.is_none() {
             self.fetch_credits();
+        }
+        if self.away.is_some() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
         }
         if self.claim_until.is_some() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
@@ -934,7 +1080,7 @@ impl AgentPanel {
                     self.log.clear();
                     self.usage = Usage::default();
                 }
-                if let Some(n) = self.credits.as_ref().and_then(|c| c["credits"].as_f64()) {
+                if let Some(n) = self.credits.as_ref().filter(|_| self.away.is_none()).and_then(|c| c["credits"].as_f64()) {
                     let colour = if n <= 0.0 { pal.danger } else { pal.text_dim };
                     let chip = ui.add(egui::Button::new(RichText::new(credits_label(n)).size(12.0).color(colour)).fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS))).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Agent credits: plan, Pro and top-ups");
                     let frame = egui::Frame::menu(ui.style()).fill(pal.card).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8));
@@ -944,34 +1090,29 @@ impl AgentPanel {
         });
 
         // the chat for everyone: free credits first, top-ups or Pro from the credits button
-        match &self.credits {
-            Some(_) => {}
-            None => {
-                ui.add_space(24.0);
-                if let Some(e) = self.credits_error.clone() {
-                    widgets::hint(ui, &format!("Could not check your plan: {e}"));
-                    ui.add_space(8.0);
-                    if widgets::secondary_button(ui, "Try again").clicked() {
-                        self.credits_error = None;
-                        self.fetch_credits();
-                    }
-                } else {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(RichText::new("Checking your plan…").size(13.0).color(pal.text_dim));
-                    });
-                }
-                return;
-            }
+        let away = self.away.clone();
+        if self.credits.is_none() && away.is_none() {
+            ui.add_space(24.0);
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(RichText::new("Checking your plan…").size(13.0).color(pal.text_dim));
+            });
+            return;
+        }
+
+        if let Some(away) = &away {
+            Self::away_notice(ui, away);
+            ui.add_space(8.0);
         }
 
         // the composer's height from the last frame (it grows with the text)
         let composer_h = if self.composer_h > 0.0 { self.composer_h } else { 110.0 } + 8.0;
         let log_h = (ui.available_height() - composer_h).max(80.0);
         let mut suggestion = None;
-        egui::ScrollArea::vertical().id_salt("agent_log").max_height(log_h).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+        let mut quick = None;
+        egui::ScrollArea::vertical().id_salt("agent_log").max_height(log_h).auto_shrink([false, false]).stick_to_bottom(away.is_none() || !self.log.is_empty()).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
-            if self.log.is_empty() {
+            if self.log.is_empty() && away.is_none() {
                 if let Some(n) = &self.notice {
                     ui.label(RichText::new(n).size(12.5).color(pal.accent_hover));
                 }
@@ -1011,7 +1152,10 @@ impl AgentPanel {
                     }
                 }
             }
-            let out = self.job.is_none() && self.credits.as_ref().and_then(|c| c["credits"].as_f64()).is_some_and(|n| n <= 0.0);
+            if let Some(away) = &away {
+                quick = self.away_ui(ui, away);
+            }
+            let out = self.job.is_none() && away.is_none() && self.credits.as_ref().and_then(|c| c["credits"].as_f64()).is_some_and(|n| n <= 0.0);
             if out {
                 self.out_of_credits_ui(ui);
             }
@@ -1027,6 +1171,9 @@ impl AgentPanel {
         if let Some(s) = suggestion {
             self.send(ed, ui.ctx(), s);
         }
+        if let Some(q) = quick {
+            self.run_quick(ed, q);
+        }
 
         // ── composer: one card with the message and a footer (model, send), as in Cursor ──
         ui.add_space(8.0);
@@ -1038,7 +1185,7 @@ impl AgentPanel {
             egui::Frame::NONE.fill(pal.card_2).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(if i == 0 { "Next" } else { "Queued" }).size(11.0).color(pal.text_faint));
+                    ui.label(RichText::new(if away.is_some() { "Sends when reconnected" } else if i == 0 { "Next" } else { "Queued" }).size(11.0).color(pal.text_faint));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove from the queue").clicked() {
                             remove = Some(i);
@@ -1057,7 +1204,7 @@ impl AgentPanel {
         // Enter sends, Shift+Enter starts a new line (consume_key ignores an extra Shift, so
         // it is checked first and the key left to the text box)
         let mut send = focused && ui.input_mut(|i| !i.modifiers.shift && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-        let hint = if self.job.is_some() { "The agent is working… Enter queues your next request" } else { "Type your prompt here, e.g. cut the first 5 seconds" };
+        let hint = if self.job.is_some() { "The agent is working… Enter queues your next request" } else if away.is_some() { "Type a request: it is sent when the agent is back" } else { "Type your prompt here, e.g. cut the first 5 seconds" };
         egui::Frame::NONE
             .fill(pal.card_2)
             .stroke(Stroke::new(1.0, if focused { pal.text_faint } else { pal.border }))
@@ -1130,7 +1277,7 @@ impl AgentPanel {
     fn model_menu(&mut self, ui: &mut egui::Ui) {
         let pal = theme::p();
         let current = self.settings().choice().to_string();
-        let label = if current == sf_agent::client::AUTO { "Auto".to_string() } else { sf_agent::client::label(&current).trim_start_matches("Claude ").to_string() };
+        let label = if current == sf_agent::client::AUTO { "Auto".to_string() } else { sf_agent::client::short_label(&current) };
         let font = egui::FontId::proportional(12.5);
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.painter().layout_no_wrap(label.clone(), font.clone(), pal.text).size().x + 30.0, 28.0), egui::Sense::click());
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Model");
@@ -1145,7 +1292,7 @@ impl AgentPanel {
         let frame = egui::Frame::menu(ui.style()).fill(theme::p().card).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(4));
         egui::Popup::menu(&resp).frame(frame).show(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            // how fast each model uses credits, next to Sonnet (from the list prices)
+            // how fast each model uses credits, next to Auto's (from the list prices)
             let rate = |id: &str| {
                 let r = sf_agent::client::credit_rate(id);
                 if r > 1.01 {
@@ -1156,19 +1303,21 @@ impl AgentPanel {
                     "1× credits".to_string()
                 }
             };
-            let rows = [(sf_agent::client::AUTO, "Auto", "Sonnet 5.5, the best value".to_string())].into_iter().chain(MODELS.iter().map(|m| {
-                let what = if m.id.contains("haiku") { "Quickest" } else if m.id.contains("opus") { "Most capable" } else { "Everyday edits" };
-                (m.id, m.label.trim_start_matches("Claude "), format!("{what} · {}", rate(m.id)))
+            use sf_agent::client::{auto_model, models, short_label, AUTO};
+            let auto = (AUTO.to_string(), "Auto".to_string(), format!("{}, the best value", short_label(&auto_model().id)));
+            let rows = std::iter::once(auto).chain(models().into_iter().map(|m| {
+                let hint = if m.hint.is_empty() { rate(&m.id) } else { format!("{} · {}", m.hint, rate(&m.id)) };
+                (m.id.clone(), short_label(&m.id), hint)
             }));
             for (id, name, hint) in rows {
-                if model_row(ui, name, &hint, id == current).clicked() {
+                if model_row(ui, &name, &hint, id == current).clicked() {
                     chosen = Some(id);
                     ui.close();
                 }
             }
         });
         if let Some(id) = chosen {
-            self.settings().model = id.into();
+            self.settings().model = id;
             if let Err(e) = self.save_settings() {
                 self.log.push(Entry::Error(format!("Could not save the model choice: {e}")));
             }

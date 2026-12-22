@@ -20,6 +20,10 @@ FFDIR=$(./scripts/fetch-ffmpeg.sh)
 mkdir -p "$APP/Contents/Resources/bin"
 cp "$FFDIR/ffmpeg" "$APP/Contents/Resources/bin/ffmpeg"
 cp "$FFDIR/ffprobe" "$APP/Contents/Resources/bin/ffprobe"
+# Kokoro (the on-device narration voice): fetched to where .cargo/config.toml says, checksummed
+RELEASE_FLAG=; [ "$PROFILE" = release ] && RELEASE_FLAG=--release
+KOKORO=$(cargo run $RELEASE_FLAG -p sf-tts --bin fetch-kokoro)
+cp -R "$KOKORO" "$APP/Contents/Resources/kokoro-v1.0"
 VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -21,6 +21,16 @@ export async function signLicense(payload: Payload): Promise<string> {
   return `SF1.${b64url(json)}.${b64url(sig)}`;
 }
 
+/** This computer's free exports, signed for it: the app keeps the answer in its local database and
+ *  trusts it offline only for its own device id. Prefix SFA1, so it is never taken for a key. */
+export async function signAllowance(device: string, used: number, free: number): Promise<string> {
+  const secret = Deno.env.get("SF_LICENSE_SIGNING_KEY");
+  if (!secret) throw new Error("SF_LICENSE_SIGNING_KEY not set");
+  const json = new TextEncoder().encode(JSON.stringify({ device, used, free, issued: isoDate(new Date()) }));
+  const sig = await ed.signAsync(json, fromB64url(secret));
+  return `SFA1.${b64url(json)}.${b64url(sig)}`;
+}
+
 export function isoDate(d: Date): string { return d.toISOString().slice(0, 10); }
 
 /** The issuer's public key (the same one embedded in `crates/sf-license`). */

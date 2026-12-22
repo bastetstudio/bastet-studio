@@ -599,6 +599,8 @@ impl Server {
         let request = args["request"].as_str().map(str::trim).filter(|r| !r.is_empty()).ok_or_else(|| anyhow!("`request` is required: what the video should become, in plain words"))?.to_string();
         let device = sf_license::device_id().ok_or_else(|| anyhow!("ScreenForge cannot identify this computer, so its AI editor is not available. Edit with the other tools."))?;
         let route = sf_agent::Route { url: format!("{}/functions/v1/agent", sf_license::SUPABASE_URL), anon_key: sf_license::SUPABASE_ANON_KEY.into(), device };
+        // the app syncs the models when it starts; here only when that was long ago
+        sf_license::sync_catalog_if_older(24);
         // the model chosen in the app's agent panel
         let settings = sf_license::key_file().map(|p| sf_agent::Settings::load(&p.with_file_name("agent.json"))).unwrap_or_default();
         if args["new_chat"].as_bool().unwrap_or(false) {
@@ -786,7 +788,7 @@ impl Server {
 }
 
 /// The export pay gate, as the app's Export dialog has it: a license on this computer exports
-/// (`Ok(false)`); without one the computer has [`sf_license::FREE_EXPORTS`] free exports, counted
+/// (`Ok(false)`); without one the computer has [`sf_license::free_exports`], counted
 /// by the server (`Ok(true)`: this export is one of them, to be recorded when it is written).
 /// The error says how to keep exporting.
 fn export_allowed() -> Result<bool> {
@@ -803,9 +805,9 @@ fn export_allowed() -> Result<bool> {
         Ok(left) if left > 0 => Ok(true),
         Ok(_) => Err(anyhow!(
             "Export needs a license: the {} free exports on this computer are used. Pro ({}) exports without limit and includes the AI agent in the app; Creator ({}) exports without limit. The user can buy either at {} or in the ScreenForge app (Export), sign in there with the email used at checkout, then export again. Recording and editing stay free.",
-            sf_license::FREE_EXPORTS,
-            sf_license::PRICE_PRO,
-            sf_license::PRICE_LIFETIME,
+            sf_license::free_exports(),
+            sf_license::price_pro(),
+            sf_license::price_lifetime(),
             sf_license::PURCHASE_URL
         )),
         Err(e) => Err(anyhow!("Without a license, export needs the license server to count this computer's free exports, and it did not answer: {e}")),

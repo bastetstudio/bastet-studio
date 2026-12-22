@@ -1,0 +1,11 @@
+# Set for every cargo build, run and test in this repo, here and in CI.
+[env]
+# Kokoro, the on-device narration voice, ships inside the app. The bundle scripts run
+#   cargo run -p sf-tts --bin fetch-kokoro
+# which downloads the model, the dictionaries and the voices from these places (our mirror
+# first), checks their SHA-256 (crates/sf-tts/src/lib.rs) and leaves them in SF_KOKORO_DIR to be
+# copied into the package. A variable set in the shell wins over these.
+SF_KOKORO_DIR = { value = "target/kokoro-v1.0", relative = true }
+SF_KOKORO_MIRROR = "https://dl.screenforge.studio/models-v1"
+SF_KOKORO_MODEL_REPO = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231"
+SF_KOKORO_DICT_REPO = "https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data"

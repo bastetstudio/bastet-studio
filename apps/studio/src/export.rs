@@ -70,6 +70,8 @@ pub struct ExportDialog {
     /// (`Err`: the server could not be reached, so there is none).
     free_left: Option<Result<u32, String>>,
     free_rx: Option<Receiver<Result<u32, String>>>,
+    /// When to ask again after an answer that could not be had.
+    next_free: Option<std::time::Instant>,
     /// The dialog was open last frame (opening it refreshes the free exports).
     was_open: bool,
     /// `sf_license::license_generation` the license was last read at: a key saved or removed
@@ -111,7 +113,7 @@ pub struct ExportDialog {
 /// that loads the license and talks to the backend.
 impl Default for ExportDialog {
     fn default() -> Self {
-        ExportDialog { open: false, license: sf_license::Status::Invalid("no key".into()), email: String::new(), activation: None, check_in: None, activation_msg: None, code_sent_to: None, code: String::new(), signing_in: false, promo: String::new(), promo_open: false, checkout: None, claim_until: None, next_claim: None, claim: None, free_left: None, free_rx: None, was_open: false, license_seen: 0, free_job: false, format: Format::Mp4, fps: 60.0, height: 1080, quality: QualityPreset::SocialMedia, codec: VideoCodec::H264, audio: true, job: None, progress: None, result: None, started: None, share_request: None, share_details: None, share_running: None, share_cancel: false, last_link: None, share_with_export: false, export_shared: false, project_id: String::new(), qr_open: false, details: None }
+        ExportDialog { open: false, license: sf_license::Status::Invalid("no key".into()), email: String::new(), activation: None, check_in: None, activation_msg: None, code_sent_to: None, code: String::new(), signing_in: false, promo: String::new(), promo_open: false, checkout: None, claim_until: None, next_claim: None, claim: None, free_left: None, free_rx: None, next_free: None, was_open: false, license_seen: 0, free_job: false, format: Format::Mp4, fps: 60.0, height: 1080, quality: QualityPreset::SocialMedia, codec: VideoCodec::H264, audio: true, job: None, progress: None, result: None, started: None, share_request: None, share_details: None, share_running: None, share_cancel: false, last_link: None, share_with_export: false, export_shared: false, project_id: String::new(), qr_open: false, details: None }
     }
 }
 
@@ -138,6 +140,8 @@ impl ExportDialog {
         let mut d = ExportDialog { license, email, check_in, license_seen: sf_license::license_generation(), share_with_export: crate::share::with_export_enabled(), ..Default::default() };
         // known before the dialog first opens
         if !d.license.is_valid() {
+            // what this computer knows, straight away; then the backend's count
+            d.free_left = sf_license::free_exports_left_here().map(Ok);
             d.fetch_free_exports();
         }
         if !d.license.is_valid() && sf_license::pending_claim() {
@@ -260,13 +264,19 @@ impl ExportDialog {
         // meanwhile so the dialog does not change size as it appears
         let opened = self.open && !self.was_open;
         self.was_open = self.open;
-        if !self.license.is_valid() && self.free_rx.is_none() && (opened || (self.open && self.free_left.is_none())) {
+        let retry = self.next_free.is_some_and(|t| std::time::Instant::now() >= t);
+        if self.open && self.next_free.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
+        if !self.license.is_valid() && self.free_rx.is_none() && (opened || (self.open && (self.free_left.is_none() || retry))) {
             self.fetch_free_exports();
         }
         if let Some(rx) = &self.free_rx {
             match rx.try_recv() {
                 Ok(r) => {
                     self.free_rx = None;
+                    // never checked here and offline: look again by itself while the dialog is open
+                    self.next_free = r.is_err().then(|| std::time::Instant::now() + std::time::Duration::from_secs(10));
                     self.free_left = Some(r);
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(200)),
@@ -334,7 +344,7 @@ impl ExportDialog {
                         self.license = status.clone();
                         self.activation_msg = Some(match status {
                             sf_license::Status::Valid(_) => (true, "License activated on this Mac.".into()),
-                            sf_license::Status::Expired(p) => (false, format!("Your monthly key ended on {}. A lifetime key ({}) keeps exporting.", p.expires.map(|d| d.to_string()).unwrap_or_default(), sf_license::PRICE_LIFETIME)),
+                            sf_license::Status::Expired(p) => (false, format!("Your monthly key ended on {}. A lifetime key ({}) keeps exporting.", p.expires.map(|d| d.to_string()).unwrap_or_default(), sf_license::price_lifetime())),
                             sf_license::Status::Invalid(e) => (false, format!("The server sent a key this build cannot verify ({e}).")),
                         });
                     }
@@ -574,7 +584,7 @@ impl ExportDialog {
     fn free_upgrade_ui(&mut self, ui: &mut egui::Ui) -> bool {
         let pal = theme::p();
         widgets::title(ui, "License");
-        let free = sf_license::FREE_EXPORTS;
+        let free = sf_license::free_exports();
         let show = match &self.free_left {
             // same layout as the answer (the upgrade buttons below), so nothing jumps
             None => {
@@ -592,11 +602,7 @@ impl ExportDialog {
                 true
             }
             Some(Err(_)) => {
-                ui.add(egui::Label::new(RichText::new("Free exports need an internet connection. Connect and try again, or use a license (it works offline).").size(13.0).color(pal.danger)).wrap());
-                ui.add_space(4.0);
-                if ui.link(RichText::new("Try again").color(pal.text_dim)).clicked() {
-                    self.free_left = None;
-                }
+                ui.add(egui::Label::new(RichText::new("You're offline, and this computer's free exports have not been checked yet. Connect to the internet once and they work offline from then on. A license works offline too.").size(13.0).color(pal.text_dim)).wrap());
                 true
             }
         };
@@ -686,10 +692,10 @@ impl ExportDialog {
                     let opening = self.checkout.is_some();
                     ui.horizontal_wrapped(|ui| {
                         // both ways to export: Pro with the agent, or Creator for export alone
-                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::PRICE_PRO))).inner.on_hover_text("Unlimited export and the AI agent with 400 credits a month").clicked() {
+                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::price_pro()))).inner.on_hover_text(format!("Unlimited export and the AI agent with {} credits a month", sf_license::monthly_credits())).clicked() {
                             self.buy("pro");
                         }
-                        if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::PRICE_LIFETIME))).inner.on_hover_text("Unlimited export, without the AI agent").clicked() {
+                        if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::price_lifetime()))).inner.on_hover_text("Unlimited export, without the AI agent").clicked() {
                             self.buy("lifetime");
                         }
                     });
@@ -867,7 +873,7 @@ impl ExportDialog {
         std::thread::Builder::new()
             .name("export-details".into())
             .spawn(move || {
-                let drafted = if ai { crate::agent_panel::details_route().and_then(|(route, model)| sf_agent::details::draft(&route, model, &input).ok()) } else { None };
+                let drafted = if ai { crate::agent_panel::details_route().and_then(|(route, model)| sf_agent::details::draft(&route, &model, &input).ok()) } else { None };
                 let _ = details_tx.send(drafted.unwrap_or_else(|| sf_engine::details::template(&input)));
             })
             .expect("spawn export details");

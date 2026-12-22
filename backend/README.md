@@ -162,9 +162,9 @@ supabase db push            # agent_usage table (migration 20261022020000_agent_
 supabase functions deploy agent
 ```
 
-- Only what the agent needs is forwarded: the models the app offers (`MODELS`: Claude Sonnet
-  5.5, which Auto always uses, Claude Opus 5.5 and Claude Haiku 5.5; kept in step with
-  `crates/sf-agent/src/client.rs`). Credits are charged at each model's list price, so Opus
+- Only what the agent needs is forwarded: the models the catalog offers (see
+  "Models and prices" below; now Claude Sonnet 5.5, which Auto uses, Claude Opus 5.5 and Claude
+  Haiku 5.5). Credits are charged at each model's list price, so Opus
   uses them twice as fast as Sonnet and Haiku about 20 times slower; its own tools (no
   server tools such as web search), `max_tokens` up to 16,000. Sonnet and Opus requests get
   `fallbacks: "default"`; a reply from a fallback model is priced at that model's rates.
@@ -182,6 +182,34 @@ supabase functions deploy agent
   `AGENT_STAFF_EMAILS` (comma separated) lets the team use it with no balance.
 - Every build, debug or release, goes through this function: the Anthropic key lives only in
   the `ANTHROPIC_API_KEY` secret here, never in the app.
+
+## Models and prices (the catalog)
+
+The AI models and the prices the app shows are data, not code:
+
+- `functions/_shared/catalog.json` is the base. The functions import it and
+  `crates/sf-catalog` compiles it into the app, for a computer that has never been online.
+- `catalog_models` and `catalog_settings` (migration `20261221000000_catalog.sql`) are laid over
+  it, by model id and by key. **A new model or price is a row there**: no app release and no
+  function deploy. The migration's comments have the statements to copy.
+- The `catalog` function returns the result. The app asks for it on its splash screen
+  and keeps it in `~/Library/Application Support/ScreenForge/screenforge.db` (SQLite; tables
+  `models`, `settings`, `export_allowance`), which is what it uses offline. `agent` reads the
+  same catalog to decide which models may be asked for and what they cost.
+
+A catalog that makes no sense (a default model that is not offered, a price of 0) is refused by
+the app, which keeps what it had. What Stripe charges is still set by `update-price.sh` and
+`setup-credits.sh`; the catalog only holds the text. Raise `revision` whenever `catalog.json`
+changes, so an updated app does not prefer an older saved copy.
+
+`export-allowance` also returns `allowance`: the count signed with `SF_LICENSE_SIGNING_KEY` for the
+device id. The app keeps it in the database and checks it against its own device id, so the free
+exports left can be used offline; those are sent when it is next online.
+
+```
+supabase db push
+supabase functions deploy catalog agent export-allowance credits
+```
 
 ## Signing in and out, and billing
 

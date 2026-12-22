@@ -5,9 +5,10 @@
 // may buy packs (a computer spends them once it is signed in to that email).
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { newestLicense } from "./activation.ts";
+import { BASE } from "./catalog.ts";
 
 /** Pro's credits per billing period. */
-export const MONTHLY_CREDITS = Number(Deno.env.get("AGENT_MONTHLY_CREDITS") ?? "400");
+export const MONTHLY_CREDITS = Number(Deno.env.get("AGENT_MONTHLY_CREDITS") ?? BASE.pricing.monthlyCredits);
 /** Free credits each computer gets, spent before its account's (enough to edit one short video). */
 export const TRIAL_CREDITS = Number(Deno.env.get("AGENT_TRIAL_CREDITS") ?? "50");
 /** License emails that may use the agent without Pro (the team), comma separated. */

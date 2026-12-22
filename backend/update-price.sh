@@ -72,5 +72,9 @@ supabase functions deploy create-checkout --project-ref "$REF" >&2
 
 log ""
 log "Live checkout now charges $LABEL ($PL)."
-log "Remaining by hand: the price text in site/*.html, README.md, backend/README.md and crates/sf-license/src/lib.rs"
-log "(grep -rn 'US\$' site README.md backend/README.md crates/sf-license/src/lib.rs), then commit and deploy the site."
+log "The price the app shows (synced when it starts; run this in the Supabase SQL editor):"
+log "  insert into public.catalog_settings (key, value) values ('pricing', '{\"lifetime\": \"$LABEL\"}')"
+log "    on conflict (key) do update set value = catalog_settings.value || excluded.value, updated_at = now();"
+log "Remaining by hand: pricing.lifetime in supabase/functions/_shared/catalog.json (raise its revision), and the"
+log "price text in site/*.html, README.md and backend/README.md (grep -rn 'US\$' site README.md backend/README.md),"
+log "then commit and deploy the site."

@@ -1,0 +1,16 @@
+{
+  "revision": 1,
+  "defaultModel": "claude-sonnet-5-5",
+  "models": [
+    { "id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5", "hint": "Everyday edits", "input": 2, "output": 10, "cacheRead": 0.2, "fallbacks": true, "offered": true, "sort": 10 },
+    { "id": "claude-opus-5-5", "label": "Claude Opus 5.5", "hint": "Most capable", "input": 4, "output": 20, "cacheRead": 0.2, "fallbacks": true, "offered": true, "sort": 20 },
+    { "id": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "hint": "Quickest", "input": 0.1, "output": 0.5, "cacheRead": 0.01, "fallbacks": false, "offered": true, "sort": 30 },
+    { "id": "claude-fable-5-1", "label": "Claude Fable 5.1", "hint": "", "input": 10, "output": 50, "cacheRead": 0.25, "fallbacks": true, "offered": false, "sort": 90 }
+  ],
+  "pricing": {
+    "pro": "US$7.99/month",
+    "lifetime": "US$49 once",
+    "monthlyCredits": 400,
+    "freeExports": 2
+  }
+}

@@ -206,6 +206,8 @@ enum LicenseCmd {
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).init();
+    // models and prices as of the last sync
+    sf_catalog::init();
     match Cli::parse().cmd {
         Cmd::Inspect { path, json } => inspect(&path, json),
         Cmd::Mcp => mcp::serve(),

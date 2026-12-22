@@ -24,6 +24,9 @@ FFDIR=$(./scripts/fetch-ffmpeg.sh)
 cp "$FFDIR/ffmpeg" "$FFDIR/ffprobe" "$DIR/"
 cp "$FFDIR/LICENSE.txt" "$DIR/FFMPEG-LICENSE.txt"
 cp -R assets "$DIR/assets"
+# Kokoro (the on-device narration voice): fetched to where .cargo/config.toml says, checksummed
+KOKORO=$(cargo run --release -p sf-tts --bin fetch-kokoro)
+cp -R "$KOKORO" "$DIR/kokoro-v1.0"
 cp apps/studio/assets/icon-256.png "$DIR/screenforge.png"
 cat > "$DIR/screenforge.desktop" <<DESK
 [Desktop Entry]

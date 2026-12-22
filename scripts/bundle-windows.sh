@@ -24,6 +24,9 @@ cp "$FFDIR/LICENSE.txt" "$DIR/FFMPEG-LICENSE.txt"
 # Authenticode (Azure Trusted Signing); no-op without SF_SIGNTOOL, see scripts/sign-windows.sh
 ./scripts/sign-windows.sh "$DIR/screenforge.exe" "$DIR/ffmpeg.exe" "$DIR/ffprobe.exe"
 cp -R assets "$DIR/assets"
+# Kokoro (the on-device narration voice): fetched to where .cargo/config.toml says, checksummed
+KOKORO=$(cargo run --release -p sf-tts --bin fetch-kokoro | tr -d '\r')
+cp -R "$(cygpath -u "$KOKORO")" "$DIR/kokoro-v1.0"
 cp LICENSE "$DIR/LICENSE.txt"
 cat > "$DIR/README.txt" <<TXT
 ScreenForge $VERSION for Windows (x86_64)
