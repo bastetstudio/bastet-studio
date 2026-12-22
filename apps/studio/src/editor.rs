@@ -78,8 +78,8 @@ impl RailTool {
 }
 
 /// The editor's keyboard shortcuts (handled in `Editor::shortcuts`), for the command icon's
-/// tooltip and the agent panel while it is offline.
-pub const SHORTCUTS: &[(&str, &str)] = &[
+/// tooltip.
+const SHORTCUTS: &[(&str, &str)] = &[
     ("Space", "Play or pause"),
     ("S", "Split at the playhead"),
     ("⌫", "Delete the selection"),
@@ -1473,9 +1473,11 @@ impl Editor {
 
         // ── bottom: transport + timeline ──
         // opens at a quarter of the height below the title bar, so the preview gets three times
-        // the room of the timeline (dragging the edge still resizes it)
+        // the room of the timeline (dragging the edge still resizes it); more lanes than fit
+        // scroll inside it. The id is not "timeline": sizes stored under that one had grown
+        // with the lanes.
         let timeline_h = (root.available_height() / 4.0).max(200.0);
-        egui::Panel::bottom("timeline").resizable(true).default_size(timeline_h).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
+        egui::Panel::bottom("timeline-panel").resizable(true).default_size(timeline_h).min_size(200.0).frame(egui::Frame::default().fill(theme::p().bg).inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 10 })).show(root, |ui| {
             self.transport_ui(ui);
             ui.add_space(4.0);
             let mut tl = std::mem::take(&mut self.timeline);

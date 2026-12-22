@@ -151,15 +151,25 @@ fn audio_lanes_h(lanes: u32) -> f32 {
     n * AUDIO_H + (n - 1.0) * LANE_GAP
 }
 
-/// Top of the audio lanes, from the timeline rect top (constants only, so a live drag can
-/// use it before the lanes are laid out).
-fn audio_top_of(rect: Rect) -> f32 {
-    rect.top() + RULER_H + 2.0 + MARKER_H + GAP + CLIP_H + GAP
+/// Height of the ruler and marker row, which stay put while the lanes below them scroll.
+const HEAD_H: f32 = RULER_H + 2.0 + MARKER_H + GAP;
+/// Room the lanes' scroll bar takes on the right, and the width of the bar itself.
+const SCROLL_GUTTER: f32 = 12.0;
+const SCROLL_BAR_W: f32 = 6.0;
+
+/// `scroll` moved just enough to show `top..bottom` (from the top of the lanes) in a view
+/// `view_h` high; the top wins when it does not all fit.
+fn reveal(scroll: f32, view_h: f32, top: f32, bottom: f32) -> f32 {
+    scroll.max(bottom - view_h).min(top)
 }
 
 pub struct TimelineWidget {
     pub px_per_sec: f32,
     pub scroll_x: f32,
+    /// How far the lanes are scrolled down (0 while they all fit).
+    scroll_y: f32,
+    /// The selected item and its lane (top, bottom) last frame: a change scrolls it into view.
+    shown: Option<(String, f32, f32)>,
     drag: Option<Drag>,
     audio_drag: Option<AudioDrag>,
     /// Cached waveform peaks (track, peaks, recording duration ms).
@@ -184,9 +194,38 @@ pub struct TimelineWidget {
     chapter_drag: Option<Project>,
 }
 
+/// The selected item's id and its lane (top, bottom), from the top of the lanes. `heights` are
+/// those of the audio, title/overlay and mask tracks.
+fn selected_lane(ed: &Editor, heights: [f32; 3]) -> Option<(String, f32, f32)> {
+    use sf_engine::lanes::{key, occupancy, Kind};
+    let audio_top = CLIP_H + GAP;
+    let layers_top = audio_top + heights[0];
+    let mask_top = layers_top + heights[1];
+    let zoom_top = mask_top + heights[2];
+    if let Some(i) = ed.selected_slice {
+        return Some((format!("clip {i}"), 0.0, CLIP_H));
+    }
+    if let Some(id) = &ed.selected_zoom {
+        return Some((id.clone(), zoom_top, zoom_top + ZOOM_H));
+    }
+    if let Some(id) = &ed.selected_mask {
+        return Some((id.clone(), mask_top, mask_top + ZOOM_H));
+    }
+    if let Some(id) = &ed.selected_clip {
+        let i = ed.session.visuals.tracks.iter().position(|t| t.clips.iter().any(|c| &c.id == id))?;
+        let top = layers_top + i as f32 * (crate::layers::LANE_H + crate::layers::LANE_GAP);
+        return Some((id.clone(), top, top + crate::layers::LANE_H));
+    }
+    let picked = [(Kind::Recorded, &ed.selected_audio), (Kind::Voice, &ed.selected_voice_over), (Kind::Music, &ed.selected_music)];
+    let k = picked.into_iter().find_map(|(kind, id)| id.as_ref().map(|id| key(kind, id)))?;
+    let layer = occupancy(&ed.session.pkg.project, &ed.session.timeline).iter().find(|c| c.id == k)?.layer;
+    let top = audio_top + layer as f32 * (AUDIO_H + LANE_GAP);
+    Some((k, top, top + AUDIO_H))
+}
+
 impl Default for TimelineWidget {
     fn default() -> Self {
-        TimelineWidget { px_per_sec: 40.0, scroll_x: 0.0, drag: None, audio_drag: None, peaks: None, peaks_gen: u64::MAX, item_drag: None, voice_peaks: Default::default(), music_peaks: Default::default(), voice_peaks_gen: u64::MAX, ctx_ms: 0.0, snap_x: None, follow: true, was_playing: false, chapter_drag: None }
+        TimelineWidget { px_per_sec: 40.0, scroll_x: 0.0, scroll_y: 0.0, shown: None, drag: None, audio_drag: None, peaks: None, peaks_gen: u64::MAX, item_drag: None, voice_peaks: Default::default(), music_peaks: Default::default(), voice_peaks_gen: u64::MAX, ctx_ms: 0.0, snap_x: None, follow: true, was_playing: false, chapter_drag: None }
     }
 }
 
@@ -207,9 +246,18 @@ impl TimelineWidget {
         // titles and media over the recording, one lane per track
         let layers_h = crate::layers::lanes_height(ed);
         let layer_track_h = if layers_h > 0.0 { layers_h + GAP } else { 0.0 };
-        let (rect, resp) = ui.allocate_exact_size(vec2(avail.x, avail.y.max(RULER_H + MARKER_H + CLIP_H + audio_track_h + layer_track_h + mask_track_h + zoom_track_h + GAP * 2.0)), Sense::click_and_drag());
-        let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 0.0, theme::p().bg);
+        // the timeline takes the height it is given and never asks for more: lanes that do not
+        // fit scroll under the ruler, so adding some does not shrink the preview
+        let (full_rect, resp) = ui.allocate_exact_size(vec2(avail.x, avail.y.max(HEAD_H + CLIP_H)), Sense::click_and_drag());
+        let lanes_h = CLIP_H + GAP + audio_track_h + layer_track_h + mask_track_h + zoom_track_h - GAP;
+        let max_scroll_y = (lanes_h - (full_rect.height() - HEAD_H)).max(0.0);
+        let mut rect = full_rect;
+        if max_scroll_y > 0.0 {
+            rect.max.x -= SCROLL_GUTTER;
+        }
+        let lanes_rect = Rect::from_min_max(pos2(rect.left(), rect.top() + HEAD_H), rect.max);
+        let painter = ui.painter_at(full_rect);
+        painter.rect_filled(full_rect, 0.0, theme::p().bg);
 
         let view_len = ed.session.timeline.view_duration_ms().max(1.0);
         // auto-fit zoom the first time
@@ -220,20 +268,23 @@ impl TimelineWidget {
             }
         }
 
-        // wheel / trackpad: vertical scroll and pinch zoom the timeline around the pointer,
-        // horizontal scroll (or shift+wheel) pans. Pointer-in-rect rather than `resp.hovered()`:
+        // wheel / trackpad: pinch (or ⌘+wheel) zooms the timeline around the pointer, horizontal
+        // scroll (or shift+wheel) pans. Vertical scroll moves the lanes when they do not all
+        // fit, and zooms when they do or over the ruler. Pointer-in-rect rather than `resp.hovered()`:
         // the clip, zoom and audio blocks are widgets on top of `resp`, so it isn't hovered
         // over them and scrolling would stop there.
         if ed.playing && !self.was_playing {
             self.follow = true;
         }
         self.was_playing = ed.playing;
-        if ui.rect_contains_pointer(rect) {
+        if ui.rect_contains_pointer(full_rect) {
             let (d, pinch, shift, pointer) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers.shift, i.pointer.hover_pos()));
             let mut factor = pinch;
             let mut pan = 0.0;
             if shift {
                 pan = d.y + d.x;
+            } else if d.y.abs() > d.x.abs() && max_scroll_y > 0.0 && pointer.is_some_and(|p| p.y >= lanes_rect.top()) {
+                self.scroll_y -= d.y;
             } else if d.y.abs() > d.x.abs() {
                 factor *= (1.0 + d.y * 0.004).clamp(0.5, 2.0);
             } else {
@@ -258,6 +309,10 @@ impl TimelineWidget {
         }
         let content_w = view_len as f32 / 1000.0 * self.px_per_sec + 24.0;
         self.scroll_x = self.scroll_x.clamp(0.0, (content_w - rect.width()).max(0.0));
+        self.scroll_lanes(ed, ui, full_rect, lanes_rect, max_scroll_y, [audio_track_h, layer_track_h, mask_track_h]);
+        // where the lanes start on screen (above `lanes_rect` once scrolled)
+        let clip_top = lanes_rect.top() - self.scroll_y;
+        let audio_top = clip_top + CLIP_H + GAP;
         let map = ViewMap { left: rect.left(), px_per_sec: self.px_per_sec, scroll_x: self.scroll_x };
 
         // live drag update (before drawing so this frame reflects it)
@@ -284,7 +339,7 @@ impl TimelineWidget {
                 let view = ed.session.timeline.clone();
                 let x_of = |ms: f64| map.x(view.output_to_view(ms));
                 let ms_of = |x: f32| view.view_to_output(map.view_ms(x));
-                self.apply_audio_drag(&drag, ed, p, audio_top_of(rect), shift, x_of, ms_of);
+                self.apply_audio_drag(&drag, ed, p, audio_top, shift, x_of, ms_of);
             }
             if down {
                 self.audio_drag = Some(drag);
@@ -300,7 +355,7 @@ impl TimelineWidget {
             if let Some(p) = pos {
                 let view = ed.session.timeline.clone();
                 let x_of = |ms: f64| map.x(view.output_to_view(ms));
-                self.apply_item_drag(&drag, ed, view.view_to_output(map.view_ms(p.x)), p.y, audio_top_of(rect), shift, x_of);
+                self.apply_item_drag(&drag, ed, view.view_to_output(map.view_ms(p.x)), p.y, audio_top, shift, x_of);
             }
             if down {
                 self.item_drag = Some(drag);
@@ -347,7 +402,6 @@ impl TimelineWidget {
 
         // marker row: scissors badges at cuts
         let marker_top = ruler.bottom() + 2.0;
-        let clip_top = marker_top + MARKER_H + GAP;
         let spans: Vec<_> = ed.session.timeline.spans().to_vec();
         let zooms: Vec<Zoom> = ed.session.pkg.project.scenes[0].zooms.clone();
         let src_duration = ed.session.source.duration_ms;
@@ -367,12 +421,25 @@ impl TimelineWidget {
                 _ => 1.0,
             }
         };
+        // the lanes paint and take clicks only below the marker row
+        let (head_ui, head_painter, head_rect) = (ui, painter, rect);
+        let mut lanes_ui = head_ui.new_child(egui::UiBuilder::new().id_salt("lanes").max_rect(lanes_rect));
+        lanes_ui.set_clip_rect(lanes_rect.intersect(head_ui.clip_rect()));
+        let (ui, rect) = (&mut lanes_ui, lanes_rect);
+        let painter = ui.painter_at(rect);
         for span in &spans {
             let x0 = x_of(span.output_start_ms);
             let x1 = x_of(span.output_end_ms);
+            // cut marker badge at the start of every clip but the first
+            if span.index > 0 && x0 >= rect.left() && x0 <= rect.right() {
+                let c = pos2(x0, marker_top + 10.0);
+                head_painter.circle_filled(c, 11.0, theme::p().marker);
+                head_painter.text(c, egui::Align2::CENTER_CENTER, "✂", egui::FontId::proportional(12.0), theme::p().clip_text);
+                head_painter.line_segment([pos2(x0, marker_top + 21.0), pos2(x0, rect.top())], Stroke::new(1.0, theme::p().marker));
+            }
             let full = Rect::from_min_max(pos2(x0, clip_top), pos2(x1, clip_top + CLIP_H));
             let r = full.intersect(rect);
-            if r.width() <= 0.0 {
+            if !r.is_positive() {
                 continue;
             }
             let selected = ed.selected_slice == Some(span.index);
@@ -421,24 +488,16 @@ impl TimelineWidget {
             if r.width() > 60.0 && !span.card {
                 if audio_in_clips {
                     // label on top, waveform underneath
-                    painter.text(pos2(r.center().x, r.top() + 16.0), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(14.0), theme::p().text);
+                    painter.text(pos2(r.center().x, clip_top + 16.0), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(14.0), theme::p().text);
                 } else {
-                    painter.text(pos2(r.center().x, r.top() + 16.0), egui::Align2::CENTER_CENTER, "Clip", egui::FontId::proportional(12.0), theme::p().text_dim);
-                    painter.text(pos2(r.center().x, r.bottom() - 18.0), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(15.0), theme::p().text);
+                    painter.text(pos2(r.center().x, clip_top + 16.0), egui::Align2::CENTER_CENTER, "Clip", egui::FontId::proportional(12.0), theme::p().text_dim);
+                    painter.text(pos2(r.center().x, clip_top + CLIP_H - 18.0), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(15.0), theme::p().text);
                 }
             }
             // a transition into this clip: a badge on its left edge
             if ed.session.pkg.project.scenes[0].slices.get(span.index).is_some_and(|s| s.transition.is_some()) && x0 >= rect.left() - 12.0 && x0 <= rect.right() {
                 crate::layers::paint_transition_badge(&painter, x0 + 14.0, clip_top);
             }
-            // cut marker badge at the start of every clip but the first
-            if span.index > 0 && x0 >= rect.left() && x0 <= rect.right() {
-                let c = pos2(x0, marker_top + 10.0);
-                painter.circle_filled(c, 11.0, theme::p().marker);
-                painter.text(c, egui::Align2::CENTER_CENTER, "✂", egui::FontId::proportional(12.0), theme::p().clip_text);
-                painter.line_segment([pos2(x0, marker_top + 21.0), pos2(x0, clip_top)], Stroke::new(1.0, theme::p().marker));
-            }
-
             let index = span.index;
             let body_id = base_id.with(("clip", index));
             let body = ui.interact(r, body_id, Sense::click_and_drag());
@@ -474,7 +533,7 @@ impl TimelineWidget {
                 for is_left in [true, false] {
                     let hr = if is_left { Rect::from_min_max(pos2(x0, clip_top), pos2(x0 + HANDLE_W, clip_top + CLIP_H)) } else { Rect::from_min_max(pos2(x1 - HANDLE_W, clip_top), pos2(x1, clip_top + CLIP_H)) };
                     let hr = hr.intersect(rect);
-                    if hr.width() <= 0.0 {
+                    if !hr.is_positive() {
                         continue;
                     }
                     let h = ui.interact(hr, body_id.with(is_left), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);
@@ -525,8 +584,6 @@ impl TimelineWidget {
 
         // shared audio lanes: detached recorded audio, voice-overs and music clips (linked
         // recorded audio is drawn inside the video clips above)
-        let audio_top = clip_top + CLIP_H + GAP;
-        debug_assert!((audio_top - audio_top_of(rect)).abs() < 0.5);
         if show_audio_lane {
             self.audio_track_ui(ed, ui, rect, audio_top, audio_lanes, x_of, ms_of, &mut seek_to);
             self.lane_items_ui(ed, ui, rect, audio_top, audio_lanes, x_of, ms_of, &mut seek_to);
@@ -589,6 +646,7 @@ impl TimelineWidget {
         self.lane_ui(ed, ui, &painter, rect, zoom_top, Lane::Zoom, base_id, x_of, ms_of, &clip_boundaries, src_duration, &mut seek_to);
 
         // chapter flags in the marker row, over the cut badges
+        let (ui, painter, rect) = (head_ui, head_painter, head_rect);
         self.chapters_ui(ed, ui, &painter, rect, marker_top, base_id, x_of, ms_of, &mut seek_to);
 
         // scrubbing on empty space / ruler
@@ -636,6 +694,50 @@ impl TimelineWidget {
 }
 
 impl TimelineWidget {
+    /// Vertical scroll of the lanes: the bar in the gutter, a newly selected item brought into
+    /// view, and lanes moving along while an audio item is dragged to an edge. `heights` are
+    /// those of the audio, title/overlay and mask tracks.
+    fn scroll_lanes(&mut self, ed: &Editor, ui: &egui::Ui, full: Rect, lanes: Rect, max: f32, heights: [f32; 3]) {
+        let (down, pos, dt) = ui.input(|i| (i.pointer.any_down(), i.pointer.latest_pos(), i.stable_dt.min(0.1)));
+        let shown = selected_lane(ed, heights);
+        if shown != self.shown {
+            // not under a pressed pointer: the item it is on would move away
+            if let Some((_, top, bottom)) = shown.as_ref().filter(|_| !down) {
+                self.scroll_y = reveal(self.scroll_y, lanes.height(), *top, *bottom);
+            }
+            self.shown = shown;
+        }
+        if max <= 0.0 {
+            self.scroll_y = 0.0;
+            return;
+        }
+        let moving = self.audio_drag.as_ref().is_some_and(|d| d.kind == AudioDragKind::Move) || self.item_drag.as_ref().is_some_and(|d| d.kind == ItemDragKind::Move);
+        if let Some(p) = pos.filter(|_| moving && down) {
+            const EDGE: f32 = 16.0;
+            const SPEED: f32 = 240.0;
+            if p.y > lanes.bottom() - EDGE {
+                self.scroll_y += SPEED * dt;
+            } else if p.y < lanes.top() + EDGE {
+                self.scroll_y -= SPEED * dt;
+            }
+        }
+        self.scroll_y = self.scroll_y.clamp(0.0, max);
+
+        let gutter = Rect::from_min_max(pos2(lanes.right(), lanes.top()), full.max);
+        let bar_h = (lanes.height() * lanes.height() / (lanes.height() + max)).max(24.0).min(lanes.height());
+        let travel = (lanes.height() - bar_h).max(1.0);
+        let bar = ui.interact(gutter, ui.id().with("lanes-scroll"), Sense::click_and_drag());
+        if bar.dragged() {
+            self.scroll_y = (self.scroll_y + bar.drag_delta().y / travel * max).clamp(0.0, max);
+        } else if let Some(p) = bar.interact_pointer_pos().filter(|_| bar.clicked()) {
+            self.scroll_y = ((p.y - gutter.top() - bar_h / 2.0) / travel * max).clamp(0.0, max);
+        }
+        let top = gutter.top() + self.scroll_y / max * travel;
+        let handle = Rect::from_min_size(pos2(gutter.right() - SCROLL_BAR_W, top), vec2(SCROLL_BAR_W, bar_h));
+        let color = if bar.hovered() || bar.dragged() { theme::p().text_dim } else { theme::p().text_faint };
+        ui.painter().rect_filled(handle, 2.0, color);
+    }
+
     /// Chapter flags in the marker row (`top`): a click selects one and goes to it, a drag
     /// moves it, right-click removes it. On the empty row a double-click or the context menu
     /// adds one; a click or drag scrubs.
@@ -761,17 +863,17 @@ impl TimelineWidget {
             match lane {
                 Lane::Zoom => {
                     if let Some(zoom) = scene.zooms.iter().find(|o| o.id == z.id) {
-                        zoom_label(painter, inner, zoom);
+                        zoom_label(painter, inner, item_full.center().y, zoom);
                     }
                 }
                 Lane::Mask => {
                     if let Some(m) = scene.masks.iter().find(|o| o.id == z.id) {
-                        mask_label(painter, inner, m);
+                        mask_label(painter, inner, item_full.center().y, m);
                     }
                 }
             }
             let item_rect = item_full.intersect(rect);
-            if item_rect.width() <= 0.0 {
+            if !item_rect.is_positive() {
                 continue;
             }
             let select = |ed: &mut Editor| match lane {
@@ -809,7 +911,7 @@ impl TimelineWidget {
                 for is_left in [true, false] {
                     let hr = if is_left { Rect::from_min_max(item_full.left_top(), pos2(item_full.left() + HANDLE_W, item_full.bottom())) } else { Rect::from_min_max(pos2(item_full.right() - HANDLE_W, item_full.top()), item_full.right_bottom()) };
                     let hr = hr.intersect(rect);
-                    if hr.width() <= 0.0 {
+                    if !hr.is_positive() {
                         continue;
                     }
                     let h = ui.interact(hr, item_id.with(is_left), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);
@@ -894,7 +996,7 @@ impl TimelineWidget {
             let (x0, x1) = (x_of(b.start), x_of(b.end));
             let block = Rect::from_min_max(pos2(x0 + 1.5, lt + 3.0), pos2((x1 - 1.5).max(x0 + 4.0), lt + AUDIO_H - 3.0));
             let visible = block.intersect(rect);
-            if visible.width() <= 0.0 {
+            if !visible.is_positive() {
                 continue;
             }
             let (selected, base) = match b.kind {
@@ -993,7 +1095,7 @@ impl TimelineWidget {
             if block.width() > HANDLE_W * 3.0 {
                 for (kind, hr) in [(ItemDragKind::TrimStart, Rect::from_min_max(block.left_top(), pos2(block.left() + HANDLE_W, block.bottom()))), (ItemDragKind::TrimEnd, Rect::from_min_max(pos2(block.right() - HANDLE_W, block.top()), block.right_bottom()))] {
                     let hr = hr.intersect(rect);
-                    if hr.width() <= 0.0 {
+                    if !hr.is_positive() {
                         continue;
                     }
                     let h = ui.interact(hr, ui.id().with(("lane-item-trim", &b.key, kind == ItemDragKind::TrimStart)), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal).on_hover_text("Drag to trim");
@@ -1195,7 +1297,7 @@ impl TimelineWidget {
             let lt = lane_top(span.layer.min(lanes.saturating_sub(1)));
             let full = Rect::from_min_max(pos2(x0 + 1.5, lt + 3.0), pos2(x1 - 1.5, lt + AUDIO_H - 3.0));
             let r = full.intersect(rect);
-            if r.width() <= 0.0 {
+            if !r.is_positive() {
                 continue;
             }
             let selected = detached && ed.selected_audio.as_deref() == Some(span.id.as_str());
@@ -1291,7 +1393,7 @@ impl TimelineWidget {
                 for is_left in [true, false] {
                     let hr = if is_left { Rect::from_min_max(full.left_top(), pos2(full.left() + HANDLE_W, full.bottom())) } else { Rect::from_min_max(pos2(full.right() - HANDLE_W, full.top()), full.right_bottom()) };
                     let hr = hr.intersect(rect);
-                    if hr.width() <= 0.0 {
+                    if !hr.is_positive() {
                         continue;
                     }
                     let h = ui.interact(hr, base_id.with(("h", &id, is_left)), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);
@@ -1838,8 +1940,8 @@ fn zoom_index(ed: &Editor, id: &str) -> Option<usize> {
 
 /// Zoom item label: painted magnifier + "Zoom 2×" ("Manual 2×", "2× off"), dropping the word
 /// and then the icon as the block narrows, and clipped to the block so it never spills out.
-fn zoom_label(painter: &egui::Painter, inner: Rect, z: &Zoom) {
-    if inner.width() <= 0.0 {
+fn zoom_label(painter: &egui::Painter, inner: Rect, cy: f32, z: &Zoom) {
+    if !inner.is_positive() {
         return;
     }
     let level = format!("{}×", trim_float(z.zoom));
@@ -1856,11 +1958,11 @@ fn zoom_label(painter: &egui::Painter, inner: Rect, z: &Zoom) {
         }
         let mut x = inner.center().x - w / 2.0;
         if with_icon {
-            let r = Rect::from_center_size(pos2(x + icon / 2.0, inner.center().y), vec2(icon, icon));
+            let r = Rect::from_center_size(pos2(x + icon / 2.0, cy), vec2(icon, icon));
             crate::widgets::paint_icon(&painter, r, crate::widgets::Icon::Zoom, color);
             x += icon + gap;
         }
-        painter.galley(pos2(x, inner.center().y - galley.size().y / 2.0), galley, color);
+        painter.galley(pos2(x, cy - galley.size().y / 2.0), galley, color);
         return;
     }
 }
@@ -1874,14 +1976,14 @@ fn glass_block(painter: &egui::Painter, r: Rect, radius: f32, color: Color32, se
 }
 
 /// Mask item label: "Blur" or "Highlight" ("… off" when disabled), clipped to the block.
-fn mask_label(painter: &egui::Painter, inner: Rect, m: &sf_project::v4::Mask) {
-    if inner.width() <= 0.0 {
+fn mask_label(painter: &egui::Painter, inner: Rect, cy: f32, m: &sf_project::v4::Mask) {
+    if !inner.is_positive() {
         return;
     }
     let name = if m.kind == sf_project::v4::Mask::HIGHLIGHT { "Highlight" } else { "Blur" };
     let text = if m.is_disabled { format!("{name} off") } else { name.to_string() };
     let painter = painter.with_clip_rect(inner);
-    painter.text(inner.center(), egui::Align2::CENTER_CENTER, text, egui::FontId::proportional(13.0), theme::p().text);
+    painter.text(pos2(inner.center().x, cy), egui::Align2::CENTER_CENTER, text, egui::FontId::proportional(13.0), theme::p().text);
 }
 
 // ───────────── context menus ─────────────
@@ -2102,4 +2204,20 @@ fn nice_step(px_per_sec: f32) -> f64 {
         }
     }
     600.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reveal;
+
+    #[test]
+    fn reveal_scrolls_only_as_far_as_needed() {
+        // already in view
+        assert_eq!(reveal(50.0, 100.0, 60.0, 100.0), 50.0);
+        // below, above
+        assert_eq!(reveal(0.0, 100.0, 180.0, 220.0), 120.0);
+        assert_eq!(reveal(150.0, 100.0, 60.0, 100.0), 60.0);
+        // higher than the view: its top shows
+        assert_eq!(reveal(0.0, 30.0, 70.0, 118.0), 70.0);
+    }
 }

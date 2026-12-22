@@ -844,9 +844,8 @@ impl AgentPanel {
         });
     }
 
-    /// Shown while the agent cannot be reached: the edits that work without it and the keyboard
-    /// shortcuts (folded under a conversation, so its last line stays in view). Returns the edit
-    /// that was clicked.
+    /// Shown while the agent cannot be reached: the edits that work without it. Returns the
+    /// edit that was clicked.
     fn away_ui(&self, ui: &mut egui::Ui, away: &Away) -> Option<Quick> {
         let pal = theme::p();
         let mut clicked = None;
@@ -857,29 +856,7 @@ impl AgentPanel {
                 clicked = Some(q);
             }
         }
-        if self.log.is_empty() {
-            section_label(ui, "KEYBOARD SHORTCUTS");
-            Self::shortcuts_ui(ui);
-        } else {
-            egui::CollapsingHeader::new(RichText::new("Keyboard shortcuts").size(12.5).color(pal.text_dim)).id_salt("offline-shortcuts").show_unindented(ui, Self::shortcuts_ui);
-        }
         clicked
-    }
-
-    fn shortcuts_ui(ui: &mut egui::Ui) {
-        let pal = theme::p();
-        ui.spacing_mut().item_spacing.y = 5.0;
-        for (keys, what) in crate::editor::SHORTCUTS {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(*what).size(12.5).color(pal.text_dim));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(12.0); // clear of the scroll bar
-                    egui::Frame::NONE.fill(pal.card_3).corner_radius(CornerRadius::same(widgets::BUTTON_RADIUS)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
-                        ui.label(RichText::new(*keys).size(12.0).color(pal.text));
-                    });
-                });
-            });
-        }
     }
 
     fn send(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
