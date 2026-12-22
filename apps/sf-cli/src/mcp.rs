@@ -793,8 +793,8 @@ impl Server {
 /// The error says how to keep exporting.
 fn export_allowed() -> Result<bool> {
     let mut license = sf_license::saved_status();
-    if matches!(license, sf_license::Status::Expired(_)) {
-        // a monthly key that renewed since the app last ran
+    if !license.is_valid() {
+        // a monthly key that renewed since the app last ran, or a key that went missing here
         let _ = sf_license::check_in();
         license = sf_license::saved_status();
     }

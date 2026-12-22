@@ -124,10 +124,10 @@ impl ExportDialog {
         let license_key = sf_license::load_saved().unwrap_or_default();
         let license = if license_key.is_empty() { sf_license::Status::Invalid("no key".into()) } else { sf_license::verify(&license_key) };
         let email = sf_license::load_email().unwrap_or_default();
-        // a key on this computer: check in quietly (never emails a code). A renewed monthly key
-        // is saved; a license moved to another computer is removed here. Offline, nothing
-        // changes.
-        let check_in = if !license_key.is_empty() && !email.is_empty() {
+        // signed in on this computer: check in quietly (never emails a code). A renewed monthly
+        // key is saved, and one that went missing here is fetched again; a license moved to
+        // another computer is removed here. Offline, nothing changes.
+        let check_in = if !email.is_empty() {
             let (tx, rx) = channel();
             std::thread::spawn(move || {
                 let _ = tx.send(sf_license::check_in());
