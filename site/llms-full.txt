@@ -12,9 +12,9 @@ This is the full text of the main pages of screenforge.studio. The short index i
 
 Source: https://screenforge.studio/
 
-## Agentic screen recording & editingEdit your screen recordings like a pro.
+## Agentic screen recording & editingCapture and edit like a pro.
 
-A screen recorder and editor in one app. Cut the dead air, frame it, zoom in on what matters. Do it by hand, or ask the built-in AI and watch the timeline change.
+Record your screen, then cut the dead air, frame it and zoom in on what matters, all in one app. Edit by hand, or ask the built-in AI and watch the timeline change.
 
 Download for macOS Or ask AI to do it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
@@ -118,7 +118,7 @@ Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash 
 
 Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.
 
-The same edit, made by Claude Code through ScreenForge. Each change lands on the timeline, where you can undo or adjust it. Waits are cut.
+Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
 
 Record
 
