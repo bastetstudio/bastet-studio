@@ -12,20 +12,20 @@ This is the full text of the main pages of screenforge.studio. The short index i
 
 Source: https://screenforge.studio/
 
-## Agentic screen recording and editing. Ask your agent for a demo, guide, lesson or promo. It records. It edits.
+## Agentic screen recording & editingAsk for the edit. Watch it happen.
 
 - record this window while I fix the bug
 - cut the pauses, zoom on what matters
 - narrate it and add calm music
 - export it and give me the link
 
-A screen recorder and video editor in one app. Ask the built-in AI editor for the cut you want, or open the timeline and shape every layer yourself.
+A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand.
 
 Download for macOS See how to ask for it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
 Backed by
 
-Made by the AI editor in ScreenForge, from one request. RYKO is a made-up product.
+One typed request. The AI editor cuts the wait, speeds it up and adds a wallpaper and music.
 
 - Freeto record and edit, with your first 2 exports
 - 3 desktopsmacOS, Windows and Linux, one project format
@@ -60,15 +60,9 @@ Change
 
 “Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.
 
-The AI made up the specs, and says so in its answer. Swap in your own.
+RYKO is a made-up product. The AI made up the specs too, and says so in its answer. Swap in your own.
 
-02 · In the app
-
-## Ask for the edit. Watch it happen.
-
-An AI editor is built into the app, with nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One `⌘Z` undoes a whole answer.
-
-03 · The app
+02 · The app
 
 ## Record, edit, export. One native app.
 
@@ -140,7 +134,7 @@ Looks and sound
 
 Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash photo, with shadow and inset. Put a phone video in a device frame. Pick a track from the built-in music library, lo-fi to cinematic, or drop in your own.
 
-04 · From your agent
+03 · From your agent
 
 ## One description in. A finished video out.
 
@@ -174,7 +168,7 @@ Explainers, how-tos and announcements start from a template. Your agent writes t
 
 Works with Claude Code, Cursor, VS Code, Codex and any MCP client, on macOS and Linux today. Set up your agent
 
-05 · Built for
+04 · Built for
 
 ## Made for anyone with something to show.
 
@@ -198,7 +192,7 @@ Teachers and support
 
 Captions made on your computer, shortcuts shown as key caps, private details blurred, and narration added after you record. Send the link and it plays anywhere.
 
-06 · Platforms
+05 · Platforms
 
 ## One app. Every desktop.
 
@@ -230,7 +224,7 @@ Download for Linux
 
 Native app, GPU renderedRecordings never leave your computerNo analytics in the appCaptions and voices run on device
 
-07 · Pricing
+06 · Pricing
 
 ## Pricing that fits how you work.
 
@@ -263,7 +257,7 @@ Get Pro
 
 Only need export? Creator is US$49 once. See all plans
 
-08 · Questions
+07 · Questions
 
 ## Before you download.
 
