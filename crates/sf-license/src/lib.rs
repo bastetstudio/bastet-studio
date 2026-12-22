@@ -526,6 +526,18 @@ impl Status {
     pub fn is_pro(&self) -> bool {
         matches!(self, Status::Valid(p) if p.plan == "monthly")
     }
+
+    /// Why this license does not work here, as a sentence for the user (`None`: it does).
+    pub fn problem(&self) -> Option<String> {
+        match self {
+            Status::Valid(_) => None,
+            Status::Expired(p) => {
+                let ended = p.expires.map(|d| format!(" on {}", d.format("%-d %B %Y"))).unwrap_or_default();
+                Some(format!("The license for {} ended{ended}. Renew it, or sign in with another email.", p.email))
+            }
+            Status::Invalid(why) => Some(why.clone()),
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -790,6 +802,14 @@ mod tests {
         assert!(matches!(verify_with("SF1.xx.yy", &pk), Status::Invalid(_)));
         let (_, other) = keygen();
         assert!(matches!(verify_with(&key, &other), Status::Invalid(_)));
+    }
+
+    #[test]
+    fn a_license_problem_reads_as_a_sentence() {
+        let p = Payload { email: "a@b.c".into(), plan: "monthly".into(), expires: NaiveDate::from_ymd_opt(2026, 12, 19), issued: NaiveDate::from_ymd_opt(2026, 11, 14).unwrap(), device: Some("ab".into()) };
+        assert_eq!(Status::Valid(p.clone()).problem(), None);
+        assert_eq!(Status::Expired(p).problem().unwrap(), "The license for a@b.c ended on 19 December 2026. Renew it, or sign in with another email.");
+        assert_eq!(Status::Invalid("bad signature".into()).problem().unwrap(), "bad signature");
     }
 
     #[test]

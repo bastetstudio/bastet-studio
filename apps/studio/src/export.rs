@@ -213,7 +213,10 @@ impl ExportDialog {
                         self.promo.clear();
                         self.promo_open = false;
                         self.signing_in = false;
-                        self.activation_msg = Some(if status.is_valid() { (true, "Payment received. Export is unlocked on this computer.".into()) } else { (false, format!("That license is not valid here: {status:?}")) });
+                        self.activation_msg = Some(match status.problem() {
+                            None => (true, "Payment received. Export is unlocked on this computer.".into()),
+                            Some(why) => (false, why),
+                        });
                         self.license = status;
                     }
                     Ok(sf_license::Claim::Pending) => self.next_claim = Some(now + std::time::Duration::from_secs(3)),
@@ -330,7 +333,8 @@ impl ExportDialog {
                     Ok(sf_license::Activation::CodeSent) => {
                         self.code_sent_to = Some(self.email.trim().to_string());
                         self.code.clear();
-                        self.activation_msg = Some((true, format!("We emailed a 6-digit code to {}. Enter it below to activate this computer.", self.email.trim())));
+                        // the form says where the code went
+                        self.activation_msg = None;
                     }
                     Ok(sf_license::Activation::NeedsCode) => {}
                     Ok(sf_license::Activation::Credits) => {
@@ -719,50 +723,38 @@ impl ExportDialog {
                             self.signing_in = true;
                         }
                     } else {
-                        ui.label("Email used at checkout");
-                        ui.add_space(2.0);
-                        let f = widgets::text_field(ui, &mut self.email, "you@example.com");
-                        let mut enter = widgets::submitted(ui, &f);
                         // a code belongs to the address it was sent to
                         let awaiting_code = self.code_sent_to.as_deref() == Some(self.email.trim());
-                        if awaiting_code {
-                            ui.add_space(6.0);
-                            ui.label("Code from the email");
-                            ui.add_space(2.0);
-                            let f = widgets::text_field(ui, &mut self.code, "123456");
-                            enter |= widgets::submitted(ui, &f);
-                        }
-                        ui.add_space(8.0);
-                        ui.horizontal_wrapped(|ui| {
-                            let busy = self.activation.is_some();
-                            let start = |this: &mut Self, f: Box<dyn FnOnce() -> Result<sf_license::Activation, String> + Send>| {
-                                let (tx, rx) = channel();
-                                std::thread::spawn(move || {
-                                    let _ = tx.send(f());
-                                });
-                                this.activation = Some(rx);
-                                this.activation_msg = None;
-                            };
-                            if awaiting_code {
-                                if ui.add_enabled_ui(!busy, |ui| widgets::accent_button(ui, if busy { "Checking…" } else { "Confirm" })).inner.clicked() || (enter && !busy) {
-                                    let (email, code) = (self.email.clone(), self.code.clone());
-                                    start(self, Box::new(move || sf_license::confirm_code(&email, &code)));
-                                }
-                                if ui.add_enabled_ui(!busy, |ui| widgets::secondary_button(ui, "Send again")).inner.clicked() {
-                                    let email = self.email.clone();
-                                    start(self, Box::new(move || sf_license::activate(&email, true)));
-                                }
-                            } else if ui.add_enabled_ui(!busy && self.email.contains('@'), |ui| widgets::accent_button(ui, if busy { "Checking…" } else { "Email me a code" })).inner.clicked() || (enter && !busy && self.email.contains('@')) {
+                        let start = |this: &mut Self, f: Box<dyn FnOnce() -> Result<sf_license::Activation, String> + Send>| {
+                            let (tx, rx) = channel();
+                            std::thread::spawn(move || {
+                                let _ = tx.send(f());
+                            });
+                            this.activation = Some(rx);
+                            this.activation_msg = None;
+                        };
+                        match widgets::sign_in_form(ui, "Sign in", &mut self.email, &mut self.code, awaiting_code, self.activation.is_some(), None) {
+                            Some(widgets::SignInAction::SendCode) => {
                                 let email = self.email.clone();
                                 start(self, Box::new(move || sf_license::activate(&email, true)));
                             }
-                            if widgets::secondary_button(ui, "Cancel").clicked() {
+                            Some(widgets::SignInAction::Confirm) => {
+                                let (email, code) = (self.email.clone(), self.code.trim().to_string());
+                                start(self, Box::new(move || sf_license::confirm_code(&email, &code)));
+                            }
+                            Some(widgets::SignInAction::ChangeEmail) => {
+                                self.code_sent_to = None;
+                                self.code.clear();
+                                self.activation_msg = None;
+                            }
+                            Some(widgets::SignInAction::Cancel) => {
                                 self.signing_in = false;
                                 self.code_sent_to = None;
                                 self.code.clear();
                                 self.activation_msg = None;
                             }
-                        });
+                            None => {}
+                        }
                     }
                     if let Some((ok, msg)) = &self.activation_msg {
                         ui.add_space(4.0);

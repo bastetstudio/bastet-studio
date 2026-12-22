@@ -269,10 +269,83 @@ impl Widget for Toggle<'_> {
 pub const BUTTON_RADIUS: u8 = 4;
 pub const BUTTON_H: f32 = 32.0;
 
-/// Primary action: accent fill, white text.
+/// Primary action: accent fill, with the text colour that reads on it in each theme.
 pub fn accent_button(ui: &mut Ui, text: &str) -> Response {
-    let fill = if ui.is_enabled() { theme::p().accent } else { theme::p().card_3 };
-    ui.add(egui::Button::new(RichText::new(text).size(14.0).strong().color(Color32::WHITE)).fill(fill).corner_radius(CornerRadius::same(BUTTON_RADIUS)).min_size(vec2(0.0, BUTTON_H)))
+    accent_button_wide(ui, text, 0.0)
+}
+
+/// [`accent_button`] at least `width` wide.
+fn accent_button_wide(ui: &mut Ui, text: &str, width: f32) -> Response {
+    let pal = theme::p();
+    let (fill, fg) = if ui.is_enabled() { (pal.accent, pal.clip_text) } else { (pal.card_3, pal.text_dim) };
+    ui.add(egui::Button::new(RichText::new(text).size(14.0).strong().color(fg)).fill(fill).corner_radius(CornerRadius::same(BUTTON_RADIUS)).min_size(vec2(width, BUTTON_H)))
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// What was pressed in [`sign_in_form`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SignInAction {
+    /// Email a code to the address (again).
+    SendCode,
+    /// Check the code typed.
+    Confirm,
+    /// Back from the code to the address.
+    ChangeEmail,
+    Cancel,
+}
+
+/// The sign-in form of the agent panel and Export: the address, then the emailed code.
+/// `busy`: the server is being asked, so only Cancel works.
+pub fn sign_in_form(ui: &mut Ui, title: &str, email: &mut String, code: &mut String, code_sent: bool, busy: bool, error: Option<&str>) -> Option<SignInAction> {
+    let pal = theme::p();
+    let mut action = None;
+    ui.label(RichText::new(title).size(14.0).strong().color(pal.text));
+    ui.add_space(2.0);
+    let line = if code_sent { format!("Enter the 6-digit code we emailed to {}.", email.trim()) } else { "Use the email you paid with. We send it a 6-digit code.".into() };
+    ui.add(egui::Label::new(RichText::new(line).size(12.5).color(pal.text_dim)).wrap());
+    ui.add_space(8.0);
+    ui.label(RichText::new(if code_sent { "Code" } else { "Email" }).size(12.5).color(pal.text_dim));
+    ui.add_space(2.0);
+    let field = ui.add_enabled_ui(!busy, |ui| if code_sent { text_field(ui, code, "123456") } else { text_field(ui, email, "you@example.com") }).inner;
+    let ready = !busy && if code_sent { code.trim().len() == 6 } else { email.contains('@') };
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let label = match (busy, code_sent) {
+            (true, _) => "Checking…",
+            (false, false) => "Email me a code",
+            (false, true) => "Sign in",
+        };
+        // the primary button takes the row; Cancel keeps its own width at the end
+        let cancel_w = 76.0;
+        let w = (ui.available_width() - cancel_w - 8.0).max(0.0);
+        let pressed = ui.add_enabled_ui(ready, |ui| accent_button_wide(ui, label, w)).inner.clicked();
+        if pressed || (ready && submitted(ui, &field)) {
+            action = Some(if code_sent { SignInAction::Confirm } else { SignInAction::SendCode });
+        }
+        if ui.allocate_ui(vec2(cancel_w, BUTTON_H), |ui| ui.centered_and_justified(|ui| secondary_button(ui, "Cancel")).inner).inner.clicked() {
+            action = Some(SignInAction::Cancel);
+        }
+    });
+    if code_sent {
+        ui.add_space(4.0);
+        ui.add_enabled_ui(!busy, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 14.0;
+                if ui.link(RichText::new("Send again").size(12.5).color(pal.text_dim)).clicked() {
+                    action = Some(SignInAction::SendCode);
+                }
+                if ui.link(RichText::new("Use another email").size(12.5).color(pal.text_dim)).clicked() {
+                    action = Some(SignInAction::ChangeEmail);
+                }
+            });
+        });
+    }
+    if let Some(e) = error {
+        ui.add_space(6.0);
+        ui.add(egui::Label::new(RichText::new(e).size(12.5).color(pal.danger)).wrap());
+    }
+    action
 }
 
 /// Square icon button for the primary action (same height and corners as `accent_button`):

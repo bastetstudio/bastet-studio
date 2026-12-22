@@ -3,7 +3,7 @@
 // { error: "verify" } (403) instead of a key, so knowing a customer's email is not enough.
 // Builds before device activation sent { email } only; they are asked to update.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { cleanEmail, cors, db, isActivated, isDevice, json, keyFor, newestLicense } from "../_shared/activation.ts";
+import { cleanEmail, cors, db, isActivated, isDevice, json, keyFor, currentLicense } from "../_shared/activation.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -13,7 +13,7 @@ serve(async (req) => {
   if (!isDevice(body.device)) return json({ error: "Update ScreenForge to activate your license." }, 400);
   try {
     const client = db();
-    const lic = await newestLicense(client, email);
+    const lic = await currentLicense(client, email);
     if (!lic) return json({ error: "no license" }, 404);
     if (!(await isActivated(client, lic.email.toLowerCase(), body.device))) return json({ error: "verify" }, 403);
     return json(await keyFor(lic, body.device));

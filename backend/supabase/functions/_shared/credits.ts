@@ -4,7 +4,7 @@
 // per US$10. The agent is for everyone: each computer gets free trial credits, and any email
 // may buy packs (a computer spends them once it is signed in to that email).
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { newestLicense } from "./activation.ts";
+import { currentLicense } from "./activation.ts";
 import { BASE } from "./catalog.ts";
 
 /** Pro's credits per billing period. */
@@ -41,9 +41,9 @@ export function remaining(p: Payer): number {
   return (p.email ? Math.max(p.monthly, 0) + p.topup : 0) + p.trial;
 }
 
-/** `email`'s newest license is an unexpired Pro (monthly) one. */
+/** `email`'s current license is an unexpired Pro (monthly) one. */
 async function isPro(db: SupabaseClient, email: string): Promise<boolean> {
-  const lic = await newestLicense(db, email);
+  const lic = await currentLicense(db, email);
   const today = new Date().toISOString().slice(0, 10);
   return lic?.plan === "monthly" && (lic.expires_at === null || lic.expires_at >= today);
 }
