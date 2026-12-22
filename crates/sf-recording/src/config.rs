@@ -13,9 +13,9 @@ pub enum CaptureTarget {
     /// A rectangle of a display. `rect_points` is in global screen points; it is
     /// intersected with the display and made display-relative for ScreenCaptureKit.
     Area { display_id: u32, rect_points: Rect },
-    /// A single window (`CGWindowID`). Like Screen Studio's "window" mode this records
-    /// the display region under the window's bounds (so the result stays a `display`
-    /// channel with a `cropRect`), not an isolated window stream.
+    /// A single window (`CGWindowID`). This records the display region under the window's
+    /// bounds (so the result stays a `display` channel with a `cropRect`). On macOS only that
+    /// window and its menus are drawn there; elsewhere, windows on top of it are recorded too.
     Window { window_id: u32 },
     /// Linux on Wayland: a window the user picks in the system's screen-sharing dialog when
     /// recording starts (Wayland lets no application list or locate other windows). Records
@@ -43,7 +43,8 @@ pub struct RecordingConfig {
     /// `CGWindowID`s to remove from the capture (the app's own windows).
     pub exclude_window_ids: Vec<u32>,
     /// macOS: a window recorded as an [`CaptureTarget::Area`] around it; the area follows the
-    /// window when it moves (as it does for [`CaptureTarget::Window`]).
+    /// window when it moves and shows nothing but that window, whatever covers it (as it does
+    /// for [`CaptureTarget::Window`]).
     pub follow_window: Option<u32>,
     /// Record keyboard events into `keystrokes-S.json`.
     pub capture_keystrokes: bool,

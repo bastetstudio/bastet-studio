@@ -283,6 +283,37 @@ pub fn window_bounds(id: u32) -> Option<Rect> {
     unsafe { CGRectMakeWithDictionaryRepresentation(bounds.as_CFTypeRef() as CFDictionaryRef, &mut r) }.then_some(Rect { x: r.origin.x, y: r.origin.y, width: r.size.width, height: r.size.height })
 }
 
+/// The menus, popovers and tooltips the app of window `id` has open now (windows of the same
+/// process above the normal level), sorted. They are windows of their own, so a recording of
+/// one window has to add them. Cheap enough to poll while recording.
+#[cfg(target_os = "macos")]
+pub fn window_popups(id: u32) -> Vec<u32> {
+    use core_foundation::array::CFArray;
+    use core_foundation::base::{CFType, TCFType};
+    use core_foundation::dictionary::CFDictionary;
+    use core_foundation::number::CFNumber;
+    use core_foundation::string::{CFString, CFStringRef};
+    use core_graphics::window::{
+        create_description_from_array, create_window_list, kCGNullWindowID, kCGWindowLayer, kCGWindowListExcludeDesktopElements, kCGWindowListOptionOnScreenOnly, kCGWindowNumber, kCGWindowOwnerPID,
+    };
+    let number = |info: &CFDictionary<CFString, CFType>, key: CFStringRef| {
+        info.find(unsafe { CFString::wrap_under_get_rule(key) }).and_then(|v| v.downcast::<CFNumber>()).and_then(|n| n.to_i64())
+    };
+    let Some(target) = create_description_from_array(CFArray::from_copyable(&[id])) else { return Vec::new() };
+    let Some(pid) = target.get(0).and_then(|w| number(&w, unsafe { kCGWindowOwnerPID })) else { return Vec::new() };
+    let Some(list) = create_window_list(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID).and_then(create_description_from_array) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<u32> = list
+        .iter()
+        .filter(|w| number(w, unsafe { kCGWindowOwnerPID }) == Some(pid) && number(w, unsafe { kCGWindowLayer }).is_some_and(|l| l > 0))
+        .filter_map(|w| number(&w, unsafe { kCGWindowNumber }).map(|n| n as u32))
+        .filter(|n| *n != id)
+        .collect();
+    ids.sort_unstable();
+    ids
+}
+
 #[cfg(target_os = "macos")]
 pub fn microphones() -> Vec<AudioDevice> {
     screencapturekit::audio_devices::AudioInputDevice::list()
