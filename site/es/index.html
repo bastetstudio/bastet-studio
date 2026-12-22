@@ -295,7 +295,8 @@
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
   .demo img.editor { aspect-ratio: 2160 / 1350; }
-  #features .shot + .grid, #agents .shot + .grid { margin-top: 40px; }
+  #agents .shot + .grid { margin-top: 40px; }
+  #how .shot { margin-top: 32px; }
   .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
@@ -616,23 +617,17 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1><span class="eyebrow">Grabación y edición con agentes</span>Pide la edición.<br>Mira cómo ocurre.</h1>
-    <ul class="asks" aria-label="Cosas que puedes pedir a tu agente">
-      <li>graba esta ventana mientras arreglo el fallo</li>
-      <li>quita las pausas y haz zoom en lo importante</li>
-      <li>nárralo y añade música tranquila</li>
-      <li>expórtalo y dame el enlace</li>
-    </ul>
+    <h1><span class="eyebrow">Grabación y edición con agentes</span>Edita tus grabaciones<br>como un profesional.</h1>
     <p class="lede">
-      Un grabador de pantalla con un editor de IA integrado, sin nada que configurar. Di lo que quieres y mira cómo cambia
-      la línea de tiempo mientras trabaja; después afina lo que quieras a mano.
+      Un grabador de pantalla y un editor en una sola app. Corta los tiempos muertos, ponle un fondo y haz zoom en lo importante. Hazlo a mano, o pídeselo
+      a la IA integrada y mira cómo cambia la línea de tiempo.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Descargar para macOS</span>
       </a>
-      <a class="alt" href="#features">O mira cómo se hace a mano</a>
+      <a class="alt" href="#how">O pídeselo a la IA</a>
       <span class="note os-note">Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA integrado · también en <a href="download.html#windows">Windows</a> y <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Con el apoyo de
@@ -644,9 +639,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="../ask-edit-demo-v1.mp4" poster="../ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="El editor de ScreenForge con la grabación de un presupuesto doméstico: se escribe una petición en el panel Agente y la IA corta el inicio sin actividad, pone un fondo morado, hace zoom en el nuevo total y añade una portada en la línea de tiempo"></video>
+        <video src="../edit-demo-v1.mp4" poster="../edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="El editor de ScreenForge usado a mano con la grabación de un presupuesto doméstico: se corta el inicio sin actividad, se pone un fondo, se hace zoom en el nuevo total, la foto de una estatua pasa a punteado en la portada, se lleva una capa detrás y se añade un fundido"></video>
       </div>
-      <figcaption>Una sola petición escrita. El editor de IA corta el inicio sin actividad, pone un fondo, hace zoom en el total y añade una portada. Escritura acelerada, esperas cortadas.</figcaption>
+      <figcaption>La grabación de una hoja de cálculo, editada a mano en seis pasos: cortar, encuadrar, hacer zoom, dar estilo, ordenar capas y fundir. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Ver con narración (en inglés)</a></figcaption>
     </figure>
     <ul class="stats" aria-label="De un vistazo">
       <li><b>Gratis</b><span>grabar y editar, con tus 2 primeras exportaciones</span></li>
@@ -657,20 +652,37 @@ gtag('config', 'G-ZYRJDJ736V');
   </div>
 </header>
 
+<section id="how" class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-label">01 · Pídelo</div>
+      <h2>Pide la edición.<br><em>Mira cómo ocurre.</em></h2>
+      <p class="sec-sub">La misma grabación, editada por la IA integrada en la app. Di lo que quieres y después afina lo que haga falta a mano.</p>
+    </div>
+    <ul class="asks" aria-label="Cosas que puedes pedir a tu agente">
+      <li>graba esta ventana mientras arreglo el fallo</li>
+      <li>quita las pausas y haz zoom en lo importante</li>
+      <li>nárralo y añade música tranquila</li>
+      <li>expórtalo y dame el enlace</li>
+    </ul>
+
+    <figure class="shot">
+      <div class="demo">
+        <video src="../ask-edit-demo-v1.mp4" poster="../ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="El editor de ScreenForge con la grabación de un presupuesto doméstico: se escribe una petición en el panel Agente y la IA corta el inicio sin actividad, pone un fondo morado, hace zoom en el nuevo total y añade una portada en la línea de tiempo"></video>
+      </div>
+      <figcaption>Una sola petición escrita. El editor de IA corta el inicio sin actividad, pone un fondo, hace zoom en el total y añade una portada. Escritura acelerada, esperas cortadas.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="features" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · La app</div>
+      <div class="sec-label">02 · La app</div>
       <h2>Graba, edita, exporta.<br><em>Una app nativa.</em></h2>
       <p class="sec-sub">Todo lo que hace el editor de IA también lo puedes hacer a mano: grabador y editor de línea de tiempo en una sola ventana. Sin Electron ni vista web; el compositor corre en la GPU y la interfaz se dibuja de forma nativa.</p>
     </div>
 
-    <figure class="shot">
-      <div class="demo">
-        <video src="../edit-demo-v1.mp4" poster="../edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="El editor de ScreenForge usado a mano con la grabación de un presupuesto doméstico: se corta el inicio sin actividad, se pone un fondo, se hace zoom en el nuevo total, la foto de una estatua pasa a punteado en la portada, se lleva una capa detrás y se añade un fundido"></video>
-      </div>
-      <figcaption>La grabación de una hoja de cálculo, editada a mano en seis pasos: cortar, encuadrar, hacer zoom, dar estilo, ordenar capas y fundir. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Ver con narración (en inglés)</a></figcaption>
-    </figure>
     <div class="grid">
       <div class="card wide">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
@@ -749,7 +761,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">02 · Desde tu agente</div>
+      <div class="sec-label">03 · Desde tu agente</div>
       <h2>Entra una descripción.<br><em>Sale un vídeo terminado.</em></h2>
       <p class="sec-sub">¿Ya trabajas con Claude Code o Cursor? Tu propio agente tiene las mismas herramientas: puede grabar tu pantalla y editar el resultado. Todo se ejecuta en tu ordenador, y editar con tu propio agente no gasta créditos de IA de ScreenForge.</p>
     </div>
@@ -793,7 +805,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="uses" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">03 · Pensado para</div>
+      <div class="sec-label">04 · Pensado para</div>
       <h2>Para cualquiera<br><em>que tenga algo que enseñar.</em></h2>
       <p class="sec-sub">Una demo, una guía, una clase o un vídeo promocional: el mismo grabador, editor y agente, para otro trabajo.</p>
     </div>
@@ -823,7 +835,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">04 · Plataformas</div>
+      <div class="sec-label">05 · Plataformas</div>
       <h2>Una app. <em>Todos los escritorios.</em></h2>
       <p class="sec-sub">El mismo grabador y editor en las tres, con proyectos que se abren en cualquiera. Grabar y editar es gratis en todas.</p>
     </div>
@@ -857,7 +869,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">05 · Precios</div>
+        <div class="sec-label">06 · Precios</div>
         <h2>Precios que se ajustan<br><em>a tu forma de trabajar.</em></h2>
         <p class="sec-sub">Grabar y editar es gratis, y tus 2 primeras exportaciones también. Después, exportar requiere licencia: Pro añade el agente con 400 créditos al mes y exportación ilimitada; Creator es solo exportación, 49 US$ una vez. Las claves de exportación se verifican sin conexión.</p>
         <div class="free">
@@ -890,7 +902,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="questions" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">06 · Preguntas</div>
+      <div class="sec-label">07 · Preguntas</div>
       <h2>Antes de <em>descargar.</em></h2>
     </div>
   <div class="faq">

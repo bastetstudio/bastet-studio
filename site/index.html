@@ -311,7 +311,8 @@
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
   .demo img.editor { aspect-ratio: 2160 / 1350; }
-  #features .shot + .grid, #agents .shot + .grid { margin-top: 40px; }
+  #agents .shot + .grid { margin-top: 40px; }
+  #how .shot { margin-top: 32px; }
   .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
@@ -636,23 +637,17 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <header class="hero">
   <div class="wrap hero-in">
-    <h1><span class="eyebrow">Agentic screen recording &amp; editing</span>Ask for the edit.<br>Watch it happen.</h1>
-    <ul class="asks" aria-label="Things you can ask your agent">
-      <li>record this window while I fix the bug</li>
-      <li>cut the pauses, zoom on what matters</li>
-      <li>narrate it and add calm music</li>
-      <li>export it and give me the link</li>
-    </ul>
+    <h1><span class="eyebrow">Agentic screen recording &amp; editing</span>Edit your screen recordings<br>like a pro.</h1>
     <p class="lede">
-      A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change
-      as it works, then fine-tune anything by hand.
+      A screen recorder and editor in one app. Cut the dead air, frame it, zoom in on what matters. Do it by hand, or ask the
+      built-in AI and watch the timeline change.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Download for macOS</span>
       </a>
-      <a class="alt" href="#features">Or see it done by hand</a>
+      <a class="alt" href="#how">Or ask AI to do it</a>
       <span class="note os-note">Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#windows">Windows</a> and <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Backed by
@@ -664,9 +659,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="ask-edit-demo-v1.mp4" poster="ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="The ScreenForge editor with a recording of a household budget: one request is typed into the Agent panel, then the AI cuts the idle start, sets a purple wallpaper, zooms in on the new total and adds a December budget title card on the timeline"></video>
+        <video src="edit-demo-v1.mp4" poster="edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="The ScreenForge editor, used by hand on a recording of a household budget: cut the idle start, frame it on a background, zoom in on the new total, turn a statue photo into stipple on the title card, move a layer behind it and add a crossfade"></video>
       </div>
-      <figcaption>One typed request. The AI editor cuts the idle start, sets a wallpaper, zooms in on the total and adds a title card. Typing sped up, waits cut.</figcaption>
+      <figcaption>A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Watch it with narration</a></figcaption>
     </figure>
     <ul class="stats" aria-label="At a glance">
       <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
@@ -677,20 +672,37 @@ gtag('config', 'G-ZYRJDJ736V');
   </div>
 </header>
 
+<section id="how" class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-label">01 · Ask for it</div>
+      <h2>Ask for the edit.<br><em>Watch it happen.</em></h2>
+      <p class="sec-sub">The same recording, edited by the AI built into the app. Say what you want, then fine-tune anything by hand.</p>
+    </div>
+    <ul class="asks" aria-label="Things you can ask your agent">
+      <li>record this window while I fix the bug</li>
+      <li>cut the pauses, zoom on what matters</li>
+      <li>narrate it and add calm music</li>
+      <li>export it and give me the link</li>
+    </ul>
+
+    <figure class="shot">
+      <div class="demo">
+        <video src="ask-edit-demo-v1.mp4" poster="ask-edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The ScreenForge editor with a recording of a household budget: one request is typed into the Agent panel, then the AI cuts the idle start, sets a purple wallpaper, zooms in on the new total and adds a December budget title card on the timeline"></video>
+      </div>
+      <figcaption>One typed request. The AI editor cuts the idle start, sets a wallpaper, zooms in on the total and adds a title card. Typing sped up, waits cut.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="features" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · The app</div>
+      <div class="sec-label">02 · The app</div>
       <h2>Record, edit, export.<br><em>One native app.</em></h2>
       <p class="sec-sub">Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
 
-    <figure class="shot">
-      <div class="demo">
-        <video src="edit-demo-v1.mp4" poster="edit-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="The ScreenForge editor, used by hand on a recording of a household budget: cut the idle start, frame it on a background, zoom in on the new total, turn a statue photo into stipple on the title card, move a layer behind it and add a crossfade"></video>
-      </div>
-      <figcaption>A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. <a href="https://screenforge.studio/s/6I0Y8fD4JiFZ">Watch it with narration</a></figcaption>
-    </figure>
     <div class="grid">
       <div class="card wide">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
@@ -769,7 +781,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">02 · From your agent</div>
+      <div class="sec-label">03 · From your agent</div>
       <h2>One description in.<br><em>A finished video out.</em></h2>
       <p class="sec-sub">Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.</p>
     </div>
@@ -813,7 +825,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="uses" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">03 · Built for</div>
+      <div class="sec-label">04 · Built for</div>
       <h2>Made for anyone<br><em>with something to show.</em></h2>
       <p class="sec-sub">A demo, a guide, a lesson or a promo: the same recorder, editor and agent, pointed at a different job.</p>
     </div>
@@ -843,7 +855,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">04 · Platforms</div>
+      <div class="sec-label">05 · Platforms</div>
       <h2>One app. <em>Every desktop.</em></h2>
       <p class="sec-sub">The same recorder and editor on all three, with projects that open anywhere. Recording and editing are free on each.</p>
     </div>
@@ -877,7 +889,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">05 · Pricing</div>
+        <div class="sec-label">06 · Pricing</div>
         <h2>Pricing that fits<br><em>how you work.</em></h2>
         <p class="sec-sub">Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 400 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.</p>
         <div class="free">
@@ -910,7 +922,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="questions" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">06 · Questions</div>
+      <div class="sec-label">07 · Questions</div>
       <h2>Before you <em>download.</em></h2>
     </div>
   <div class="faq">
