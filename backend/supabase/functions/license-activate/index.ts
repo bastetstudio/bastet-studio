@@ -9,7 +9,7 @@
 // An email with bought credits but no license signs in the same way (code, then this computer
 // spends its credits); its answer is { plan: "credits", email } with no key.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { checkCode, cleanEmail, cors, db, isActivated, isDevice, json, keyFor, LicenseRow, moveLicenseTo, newestLicense, sendCode } from "../_shared/activation.ts";
+import { checkCode, cleanEmail, cors, db, isActivated, isDevice, json, keyFor, LicenseRow, moveLicenseTo, currentLicense, sendCode } from "../_shared/activation.ts";
 import { hasCredits } from "../_shared/credits.ts";
 
 serve(async (req) => {
@@ -21,7 +21,7 @@ serve(async (req) => {
   const device: string = body.device;
   try {
     const client = db();
-    const lic = await newestLicense(client, email);
+    const lic = await currentLicense(client, email);
     if (!lic && !(await hasCredits(client, email))) return json({ error: "no license" }, 404);
     const owner = lic ? lic.email.toLowerCase() : email;
     const done = async () => (lic ? json(await keyFor(lic as LicenseRow, device)) : json({ plan: "credits", email: owner }));

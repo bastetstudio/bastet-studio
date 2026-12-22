@@ -9,7 +9,7 @@
 //   address's credits (there is no license, so no key)
 // A claim works once, from the computer that started the checkout, within a week.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { cors, db, isDevice, json, keyFor, moveLicenseTo, newestLicense } from "../_shared/activation.ts";
+import { cors, db, isDevice, json, keyFor, moveLicenseTo, currentLicense } from "../_shared/activation.ts";
 import { hasCredits } from "../_shared/credits.ts";
 
 const CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -30,7 +30,7 @@ serve(async (req) => {
     if (!row || row.device_id !== body.device) return json({ status: "pending" });
     if (row.claimed_at || Date.now() - new Date(row.created_at).getTime() > CLAIM_TTL_MS) return json({ error: "This checkout was already used to activate ScreenForge. Sign in with your email instead." }, 410);
     if (!row.fresh) return json({ status: "verify", email: row.email });
-    const lic = await newestLicense(client, row.email);
+    const lic = await currentLicense(client, row.email);
     if (!lic && !(await hasCredits(client, row.email))) return json({ status: "pending" });
     // used up first: a second request racing this one finds it claimed
     const used = await client.from("checkout_claims").update({ claimed_at: new Date().toISOString() }).eq("claim_hash", await sha256(body.claim)).is("claimed_at", null).select("claim_hash");

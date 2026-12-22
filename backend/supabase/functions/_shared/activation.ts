@@ -5,6 +5,7 @@
 // license there.
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { signLicense } from "./license.ts";
+import { pickLicense } from "./pick_license.ts";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -29,13 +30,13 @@ export const isDevice = (v: unknown): v is string => typeof v === "string" && /^
 
 export interface LicenseRow { key: string; plan: string; expires_at: string | null; issued_at: string; email: string }
 
-/** Newest license issued to `email` (exact, case-insensitive: `%` and `_` are escaped, so
+/** The license `email` uses now, see `pickLicense` (exact, case-insensitive: `%` and `_` are escaped, so
  *  they cannot act as wildcards and match someone else's address). */
-export async function newestLicense(client: SupabaseClient, email: string): Promise<LicenseRow | null> {
+export async function currentLicense(client: SupabaseClient, email: string): Promise<LicenseRow | null> {
   const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
-  const { data, error } = await client.from("licenses").select("key, plan, expires_at, issued_at, email").ilike("email", pattern).order("created_at", { ascending: false }).limit(1);
+  const { data, error } = await client.from("licenses").select("key, plan, expires_at, issued_at, email").ilike("email", pattern).order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return data?.[0] ?? null;
+  return pickLicense<LicenseRow>(data ?? [], new Date().toISOString().slice(0, 10));
 }
 
 /** True when `device` is activated for `email` (and marks it seen). */

@@ -334,23 +334,22 @@ impl AgentPanel {
         self.sign_in = Some(SignIn { email: if previous.is_some() { String::new() } else { self.email.clone() }, previous, ..Default::default() });
     }
 
-    /// Ask for the code, or check it.
-    fn sign_in_step(&mut self) {
+    /// Ask for the code, or (`confirm`) check the one typed.
+    fn sign_in_step(&mut self, confirm: bool) {
         let Some(s) = self.sign_in.as_mut() else { return };
-        let (email, code, sent) = (s.email.trim().to_string(), s.code.clone(), s.code_sent);
+        let (email, code) = (s.email.trim().to_string(), s.code.trim().to_string());
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             // Ok(true): signed in; Ok(false): the code was emailed
-            let r = if sent {
+            let r = if confirm {
                 match sf_license::confirm_code(&email, &code) {
-                    Ok(sf_license::Activation::Done(st)) if !st.is_valid() => Err(format!("That license is not valid here: {st:?}")),
+                    Ok(sf_license::Activation::Done(st)) => st.problem().map_or(Ok(true), Err),
                     Ok(_) => Ok(true),
                     Err(e) => Err(e),
                 }
             } else {
                 match sf_license::activate(&email, true) {
-                    Ok(sf_license::Activation::Done(st)) if st.is_valid() => Ok(true),
-                    Ok(sf_license::Activation::Done(st)) => Err(format!("That license is not valid here: {st:?}")),
+                    Ok(sf_license::Activation::Done(st)) => st.problem().map_or(Ok(true), Err),
                     Ok(sf_license::Activation::Credits) => Ok(true),
                     Ok(_) => Ok(false),
                     Err(e) if e == "no license" => Err("No ScreenForge account for that email. Use the email you paid with.".into()),
@@ -497,7 +496,7 @@ impl AgentPanel {
                 }
                 Ok(sf_license::Claim::Done(st)) => {
                     self.claim_until = None;
-                    self.log.push(Entry::Error(format!("That license is not valid here: {st:?}")));
+                    self.log.push(Entry::Error(st.problem().unwrap_or_default()));
                 }
                 Ok(sf_license::Claim::Pending) => self.next_claim = Some(now + std::time::Duration::from_secs(3)),
                 Ok(sf_license::Claim::Credits) => {
@@ -510,7 +509,7 @@ impl AgentPanel {
                     self.claim_until = None;
                     self.email = email.clone();
                     self.sign_in = Some(SignIn { email, ..Default::default() });
-                    self.sign_in_step();
+                    self.sign_in_step(false);
                     self.notice = Some("Payment received. That email already has a ScreenForge account, so confirm it with the code we email you.".into());
                 }
                 Err(e) if e == "no checkout" => self.claim_until = None,
@@ -575,41 +574,18 @@ impl AgentPanel {
 
     /// Email, then the emailed code; Cancel closes it.
     fn sign_in_ui(&mut self, ui: &mut egui::Ui) {
-        let pal = theme::p();
         let Some(s) = self.sign_in.as_mut() else { return };
-        let busy = s.rx.is_some();
-        let mut step;
-        let mut cancel = false;
-        if !s.code_sent {
-            ui.label(RichText::new(if s.previous.is_some() { "Switch to the account with this email" } else { "Sign in with the email you subscribed with" }).size(12.5).color(pal.text_dim));
-            let f = widgets::text_field(ui, &mut s.email, "you@example.com");
-            step = widgets::submitted(ui, &f) && !busy && s.email.contains('@');
-        } else {
-            ui.label(RichText::new(format!("Enter the 6-digit code we emailed to {}", s.email.trim())).size(12.5).color(pal.text_dim));
-            let f = widgets::text_field(ui, &mut s.code, "123456");
-            step = widgets::submitted(ui, &f) && !busy;
-        }
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            let label = match (busy, s.code_sent) {
-                (true, _) => "Checking…",
-                (false, false) => "Email me a code",
-                (false, true) => "Sign in",
-            };
-            if ui.add_enabled_ui(!busy, |ui| widgets::accent_button(ui, label)).inner.clicked() {
-                step = true;
+        let title = if s.previous.is_some() { "Switch account" } else { "Sign in" };
+        match widgets::sign_in_form(ui, title, &mut s.email, &mut s.code, s.code_sent, s.rx.is_some(), s.error.as_deref()) {
+            Some(widgets::SignInAction::SendCode) => self.sign_in_step(false),
+            Some(widgets::SignInAction::Confirm) => self.sign_in_step(true),
+            Some(widgets::SignInAction::ChangeEmail) => {
+                s.code_sent = false;
+                s.code.clear();
+                s.error = None;
             }
-            if widgets::secondary_button(ui, "Cancel").clicked() {
-                cancel = true;
-            }
-        });
-        if let Some(e) = &s.error {
-            ui.add(egui::Label::new(RichText::new(e).size(12.5).color(pal.danger)).wrap());
-        }
-        if cancel {
-            self.sign_in = None;
-        } else if step {
-            self.sign_in_step();
+            Some(widgets::SignInAction::Cancel) => self.sign_in = None,
+            None => {}
         }
     }
 
