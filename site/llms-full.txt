@@ -21,48 +21,18 @@ Source: https://screenforge.studio/
 
 A screen recorder with an AI editor built in, nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand.
 
-Download for macOS See how to ask for it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
+Download for macOS Or see it done by hand Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
 Backed by
 
-One typed request. The AI editor cuts the wait, speeds it up and adds a wallpaper and music.
+One typed request. The AI editor cuts the idle start, sets a wallpaper, zooms in on the total and adds a title card. Typing sped up, waits cut.
 
 - Freeto record and edit, with your first 2 exports
 - 3 desktopsmacOS, Windows and Linux, one project format
 - 0 creditswhen your own agent does the editing
 - On devicecaptions and six narration voices, nothing uploaded
 
-01 · Made by asking
-
-## One photo, one request. The AI built the rest.
-
-We dropped a photo of a statue into ScreenForge and typed this into the Agent panel. The film shows the real run, with the waiting sped up.
-
-Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.
-
-pixel letters drawnstatue as a stipple print5 spec rowseach part timedone undo
-
-Start
-
-### Drop in what you have
-
-A recording, a photo, a clip. Here it was one cut-out photo on an empty card.
-
-Ask
-
-### Say what you want to see
-
-Describe the look, the words and the timing. The AI editor draws the artwork, writes the text and places it all on the timeline.
-
-Change
-
-### Ask again, or do it by hand
-
-“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.
-
-RYKO is a made-up product. The AI made up the specs too, and says so in its answer. Swap in your own.
-
-02 · The app
+01 · The app
 
 ## Record, edit, export. One native app.
 
@@ -136,7 +106,7 @@ Looks and sound
 
 Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash photo, with shadow and inset. Put a phone video in a device frame. Pick a track from the built-in music library, lo-fi to cinematic, or drop in your own.
 
-03 · From your agent
+02 · From your agent
 
 ## One description in. A finished video out.
 
@@ -170,7 +140,7 @@ Explainers, how-tos and announcements start from a template. Your agent writes t
 
 Works with Claude Code, Cursor, VS Code, Codex and any MCP client, on macOS and Linux today. Set up your agent
 
-04 · Built for
+03 · Built for
 
 ## Made for anyone with something to show.
 
@@ -194,7 +164,7 @@ Teachers and support
 
 Captions made on your computer, shortcuts shown as key caps, private details blurred, and narration added after you record. Send the link and it plays anywhere.
 
-05 · Platforms
+04 · Platforms
 
 ## One app. Every desktop.
 
@@ -226,7 +196,7 @@ Download for Linux
 
 Native app, GPU renderedRecordings never leave your computerNo analytics in the appCaptions and voices run on device
 
-06 · Pricing
+05 · Pricing
 
 ## Pricing that fits how you work.
 
@@ -259,7 +229,7 @@ Get Pro
 
 Only need export? Creator is US$49 once. See all plans
 
-07 · Questions
+06 · Questions
 
 ## Before you download.
 
