@@ -383,6 +383,7 @@
   .card code { font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
   /* the agent card shows a prompt and what came back */
   .ask-demo { margin-top: 22px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink); padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; }
+  .ask-demo.asked { max-width: 860px; margin: 32px auto 28px; background: var(--panel); }
   .ask-demo .q { display: flex; gap: 10px; color: var(--white); line-height: 1.5; }
   .ask-demo .q::before { content: '›'; color: var(--jade); font-weight: 700; }
   .ask-demo .r { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -664,7 +665,7 @@ gtag('config', 'G-ZYRJDJ736V');
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Download for macOS</span>
       </a>
-      <a class="alt" href="#how">See how it’s made</a>
+      <a class="alt" href="#how">See how to ask for it</a>
       <span class="note os-note">Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#windows">Windows</a> and <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Backed by
@@ -676,9 +677,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="title-demo-v1.mp4" poster="title-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="A title card building up: an orange record dot, a stippled classical statue in front of it, then the ScreenForge name and a spec sheet"></video>
+        <video src="ryko-card-v1.mp4" poster="ryko-card-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="A title card for RYKO, a made-up pocket recorder, building up: an orange circle, a stippled classical statue in front of it, chunky pixel letters, a tagline, five spec rows and a box of three numbers"></video>
       </div>
-      <figcaption>Eight seconds, six layers, made in ScreenForge.</figcaption>
+      <figcaption>Made by the AI editor in ScreenForge, from one request. RYKO is a made-up product.</figcaption>
     </figure>
     <ul class="stats" aria-label="At a glance">
       <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
@@ -692,33 +693,38 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="how" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · How it’s made</div>
-      <h2>That video,<br><em>opened up.</em></h2>
-      <p class="sec-sub">This is the same project in the editor. Every part is its own layer on the timeline, so you can move it, retime it or swap it.</p>
+      <div class="sec-label">01 · Made by asking</div>
+      <h2>One photo, one request.<br><em>The AI built the rest.</em></h2>
+      <p class="sec-sub">We dropped a photo of a statue into ScreenForge and typed this into the Agent panel. The film shows the real run, with the waiting sped up.</p>
+    </div>
+    <div class="ask-demo asked">
+      <div class="q">Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.</div>
+      <div class="r"><span class="ok">pixel letters drawn</span><span class="ok">statue as a stipple print</span><span class="ok">5 spec rows</span><span class="ok">each part timed</span><span>one undo</span></div>
     </div>
     <div class="demo">
-      <img class="editor" src="title-editor-v1.jpg" width="2160" height="1350" loading="lazy" alt="The ScreenForge editor with the title card open: the finished picture on top, and below it a timeline with six layers named ScreenForge, One project. Every layer yours., spec-sheet, tag, statue and record-dot, each starting a little after the last">
+      <video src="ryko-ask-v1.mp4" poster="ryko-ask-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1440" height="970" aria-label="The Agent panel in ScreenForge: the request is typed in, the plain statue photo turns into a stippled print, then the orange circle, pixel letters, tagline and spec rows appear with their layers on the timeline, and the finished card plays"></video>
     </div>
     <div class="grid">
       <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/></svg></div>
+        <div class="k">Start</div>
+        <h3>Drop in what you have</h3>
+        <p>A recording, a photo, a clip. Here it was one cut-out photo on an empty card.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9.5H11L7 19v-3.5H5z"/><path d="M8.5 10.7h7"/></svg></div>
+        <div class="k">Ask</div>
+        <h3>Say what you want to see</h3>
+        <p>Describe the look, the words and the timing. The AI editor draws the artwork, writes the text and places it all on the timeline.</p>
+      </div>
+      <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8zM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16"/></svg></div>
-        <div class="k">Layers</div>
-        <h3>Stack titles and pictures</h3>
-        <p>The dot sits at the back, the statue in front of it, the text on top. Bring any layer forward or send it back.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="17" cy="7" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="17" cy="12" r="1.6"/><circle cx="7" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></div>
-        <div class="k">Look</div>
-        <h3>Turn a photo into print</h3>
-        <p>The statue is an ordinary cut-out photo. The Look setting redraws it in two colours of fine dots.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></div>
-        <div class="k">Timing</div>
-        <h3>Let each part make an entrance</h3>
-        <p>Layers start a beat apart and zoom, rise or fade in. Drag an edge on the timeline to change when.</p>
+        <div class="k">Change</div>
+        <h3>Ask again, or do it by hand</h3>
+        <p>“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.</p>
       </div>
     </div>
+    <p class="fine">The AI made up the specs, and says so in its answer. Swap in your own.</p>
   </div>
 </section>
 

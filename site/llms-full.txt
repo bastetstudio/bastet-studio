@@ -21,40 +21,46 @@ Source: https://screenforge.studio/
 
 A screen recorder and video editor in one app. Ask the built-in AI editor for the cut you want, or open the timeline and shape every layer yourself.
 
-Download for macOS See how it’s made Free to try · Pro adds the built-in AI agent · also on Windows and Linux
+Download for macOS See how to ask for it Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
 Backed by
 
-Eight seconds, six layers, made in ScreenForge.
+Made by the AI editor in ScreenForge, from one request. RYKO is a made-up product.
 
 - Freeto record and edit, with your first 2 exports
 - 3 desktopsmacOS, Windows and Linux, one project format
 - 0 creditswhen your own agent does the editing
 - On devicecaptions and six narration voices, nothing uploaded
 
-01 · How it’s made
+01 · Made by asking
 
-## That video, opened up.
+## One photo, one request. The AI built the rest.
 
-This is the same project in the editor. Every part is its own layer on the timeline, so you can move it, retime it or swap it.
+We dropped a photo of a statue into ScreenForge and typed this into the Agent panel. The film shows the real run, with the waiting sped up.
 
-Layers
+Make this a title card for RYKO, a pocket recorder, like a printed spec sheet. Statue big on the left, running off the bottom, as a fine cream stipple print with solid dark gaps, and an orange circle behind its head, up and to the right. On the right, draw RYKO as big chunky pixel letters, block by block, with a mono tagline under it, then five spec rows with thin lines, grey labels on the left and cream values on the right, and three numbers in a ruled box at the bottom. Bring each part in a beat apart.
 
-### Stack titles and pictures
+pixel letters drawnstatue as a stipple print5 spec rowseach part timedone undo
 
-The dot sits at the back, the statue in front of it, the text on top. Bring any layer forward or send it back.
+Start
 
-Look
+### Drop in what you have
 
-### Turn a photo into print
+A recording, a photo, a clip. Here it was one cut-out photo on an empty card.
 
-The statue is an ordinary cut-out photo. The Look setting redraws it in two colours of fine dots.
+Ask
 
-Timing
+### Say what you want to see
 
-### Let each part make an entrance
+Describe the look, the words and the timing. The AI editor draws the artwork, writes the text and places it all on the timeline.
 
-Layers start a beat apart and zoom, rise or fade in. Drag an edge on the timeline to change when.
+Change
+
+### Ask again, or do it by hand
+
+“Make the circle bigger.” Or take over: every part is its own layer to move, retime or swap.
+
+The AI made up the specs, and says so in its answer. Swap in your own.
 
 02 · In the app
 
