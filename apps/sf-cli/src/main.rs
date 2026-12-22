@@ -154,7 +154,7 @@ enum Cmd {
         /// Display id (see `sf sources`); the main display by default
         #[arg(long)]
         display: Option<u32>,
-        /// Window id, or a word of its title or app name: records the area around it
+        /// Window id, or a word of its title or app name: records that window, following it when it moves
         #[arg(long)]
         window: Option<String>,
         /// Microphone id or name, or "default"

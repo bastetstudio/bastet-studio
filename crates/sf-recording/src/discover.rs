@@ -283,6 +283,13 @@ pub fn window_bounds(id: u32) -> Option<Rect> {
     unsafe { CGRectMakeWithDictionaryRepresentation(bounds.as_CFTypeRef() as CFDictionaryRef, &mut r) }.then_some(Rect { x: r.origin.x, y: r.origin.y, width: r.size.width, height: r.size.height })
 }
 
+/// Ids of every window on screen now, of any app and level. Cheap enough to ask for each frame.
+#[cfg(target_os = "macos")]
+pub fn on_screen_window_ids() -> Vec<u32> {
+    use core_graphics::window::{create_window_list, kCGNullWindowID, kCGWindowListOptionOnScreenOnly};
+    create_window_list(kCGWindowListOptionOnScreenOnly, kCGNullWindowID).map(|l| l.iter().map(|id| *id).collect()).unwrap_or_default()
+}
+
 #[cfg(target_os = "macos")]
 pub fn microphones() -> Vec<AudioDevice> {
     screencapturekit::audio_devices::AudioInputDevice::list()

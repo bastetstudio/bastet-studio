@@ -686,6 +686,16 @@ mod tests {
     }
 
     #[test]
+    fn stills_of_a_title_card_do_not_show_the_recording_under_it() {
+        let mut w = ws();
+        w.host = Some(std::sync::Arc::new(Files));
+        w.run("add_title_card", &json!({ "content": "Hello", "duration_ms": 2000 })).unwrap();
+        let o = w.run("view_frames", &json!({ "at_ms": [1000] })).unwrap();
+        assert!(o.images.is_empty() && o.result.contains("title card"), "{}", o.result);
+        assert!(!w.run("view_frames", &json!({ "at_ms": [3000] })).unwrap().result.contains("title card"));
+    }
+
+    #[test]
     fn titles_are_pinned_styled_and_listed() {
         let mut w = ws();
         let o = w.run("add_title", &json!({ "content": "The *probability* of success.", "subtitle": "simulated", "start_ms": 5000, "duration_ms": 2000, "font": "heavy", "align": "center", "position": { "x": 0.5, "y": 0.5 } })).unwrap();
