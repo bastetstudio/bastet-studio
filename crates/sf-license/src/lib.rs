@@ -53,7 +53,8 @@ pub const PURCHASE_URL: &str = "https://screenforge.studio/pricing.html";
 /// Without the anon key (see below) activation reports a clear error.
 pub const SUPABASE_URL: &str = "https://kxpppjdcqkxpybdawxum.supabase.co";
 /// The project's public anon key. It is not kept in the source: build.rs takes it from
-/// `SF_SUPABASE_ANON_KEY` (a CI secret) or `~/Library/Application Support/ScreenForge/supabase-anon-key`.
+/// `SF_SUPABASE_ANON_KEY` (a CI secret), `scripts/build-deps.sh` (the Supabase CLI) or
+/// `~/Library/Application Support/ScreenForge/supabase-anon-key`.
 /// Without it the build works offline and backend calls report that the backend is not set up.
 pub const SUPABASE_ANON_KEY: &str = env!("SF_SUPABASE_ANON_KEY");
 
