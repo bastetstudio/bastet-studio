@@ -116,19 +116,33 @@ pub fn call_backend_status_within(name: &str, body: serde_json::Value, secs: u64
     request_within(name, body, secs)
 }
 
-/// Check in with the backend for the key saved on this computer, without emailing anything:
-/// a renewed key is saved, and when the license was moved to another computer the saved key is
-/// removed (`Ok(Some(false))`). `Ok(None)`: no key or no email saved, nothing to check. A
-/// network problem is an `Err` and changes nothing, so the key keeps working offline.
+/// Check in with the backend for the license of the email saved on this computer, without
+/// emailing anything: a renewed key is saved, a key that went missing here is fetched again, and
+/// when the license was moved to another computer the saved key is removed (`Ok(Some(false))`).
+/// `Ok(None)`: no email saved, or no key and no license for this computer either. A network
+/// problem is an `Err` and changes nothing, so the key keeps working offline.
 pub fn check_in() -> Result<Option<bool>, String> {
-    let (Some(_), Some(email)) = (load_saved(), load_email()) else { return Ok(None) };
-    match activate(&email, false)? {
-        Activation::Done(status) => Ok(Some(status.is_valid())),
-        // no license any more (credits only, or moved to another computer): drop the key
-        Activation::NeedsCode | Activation::CodeSent | Activation::Credits => {
-            forget().map_err(|e| e.to_string())?;
-            Ok(Some(false))
-        }
+    let Some(email) = load_email() else { return Ok(None) };
+    let had_key = load_saved().is_some();
+    let answer = activate(&email, false)?;
+    if had_key && license_gone(&answer) {
+        forget().map_err(|e| e.to_string())?;
+    }
+    Ok(checked_in(had_key, &answer))
+}
+
+/// No license for this computer any more (credits only, or moved to another one): a saved key is
+/// dropped. An expired key is kept, its owner can still list and delete old links with it.
+fn license_gone(answer: &Activation) -> bool {
+    !matches!(answer, Activation::Done(_))
+}
+
+/// What the backend's answer means for this computer: `Some(true)` a valid key is saved now,
+/// `Some(false)` the key it had is no good any more, `None` there was no key to lose.
+fn checked_in(had_key: bool, answer: &Activation) -> Option<bool> {
+    match answer {
+        Activation::Done(status) if status.is_valid() => Some(true),
+        _ => had_key.then_some(false),
     }
 }
 
@@ -236,7 +250,7 @@ pub fn start_checkout(plan: &str, email: Option<&str>, promo: Option<&str>) -> R
     // kept on disk, so paying after a restart still activates
     if let Some(p) = claim_file() {
         let _ = std::fs::create_dir_all(p.parent().unwrap());
-        let _ = std::fs::write(p, &secret);
+        let _ = write_whole(&p, &secret);
     }
     Ok(url)
 }
@@ -477,7 +491,7 @@ fn email_file() -> Option<std::path::PathBuf> {
 pub fn save_email(email: &str) -> std::io::Result<()> {
     let p = email_file().ok_or_else(|| std::io::Error::other("no home dir"))?;
     std::fs::create_dir_all(p.parent().unwrap())?;
-    std::fs::write(p, email.trim())
+    write_whole(&p, email.trim())
 }
 
 pub fn load_email() -> Option<String> {
@@ -692,6 +706,25 @@ fn license_changed() {
     LICENSE_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Write a small file so that it always holds either the old contents or all of the new ones:
+/// the new file is finished beside it, then takes its place. Writing in place empties the file
+/// first, and a full disk then leaves it empty.
+fn write_whole(path: &std::path::Path, contents: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}.new", std::process::id()));
+    let new = path.with_file_name(name);
+    let written = std::fs::File::create(&new).and_then(|mut f| {
+        f.write_all(contents.as_bytes())?;
+        f.sync_all()
+    });
+    let done = written.and_then(|()| std::fs::rename(&new, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&new);
+    }
+    done
+}
+
 /// Remove the saved key (the license moved to another computer).
 pub fn forget() -> std::io::Result<()> {
     match key_file() {
@@ -707,7 +740,7 @@ pub fn forget() -> std::io::Result<()> {
 pub fn save(key: &str) -> std::io::Result<()> {
     let p = key_file().ok_or_else(|| std::io::Error::other("no home dir"))?;
     std::fs::create_dir_all(p.parent().unwrap())?;
-    std::fs::write(p, key.trim())?;
+    write_whole(&p, key.trim())?;
     license_changed();
     Ok(())
 }
@@ -715,6 +748,36 @@ pub fn save(key: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_save_keeps_the_old_file() {
+        let dir = std::env::temp_dir().join(format!("sf-license-write-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("license.key");
+        write_whole(&file, "old key").unwrap();
+        write_whole(&file, "new key").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new key");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing left beside it");
+        // the new file cannot be written (a folder has its name): the saved key stays
+        std::fs::create_dir(dir.join(format!("license.key.{}.new", std::process::id()))).unwrap();
+        assert!(write_whole(&file, "newer key").is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new key");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_missing_key_is_fetched_again_and_a_moved_license_dropped() {
+        let p = Payload { email: "a@b.c".into(), plan: "lifetime".into(), expires: None, issued: Utc::now().date_naive(), device: None };
+        let valid = Activation::Done(Status::Valid(p.clone()));
+        assert_eq!(checked_in(false, &valid), Some(true));
+        assert_eq!(checked_in(true, &valid), Some(true));
+        // moved to another computer, or credits only: a saved key goes; an expired one is kept
+        for (answer, gone) in [(Activation::NeedsCode, true), (Activation::Credits, true), (Activation::Done(Status::Expired(p)), false)] {
+            assert_eq!(license_gone(&answer), gone);
+            assert_eq!(checked_in(true, &answer), Some(false));
+            assert_eq!(checked_in(false, &answer), None, "with no key there is nothing to say");
+        }
+    }
 
     #[test]
     fn sign_and_verify() {
