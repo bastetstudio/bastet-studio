@@ -323,6 +323,9 @@
   .demo img { width: 100%; aspect-ratio: 1200 / 794; }
   /* the hero screencast with its one-line credit */
   .shot { margin: 0; }
+  .demo img.editor { aspect-ratio: 2160 / 1350; }
+  #agents .shot + .grid { margin-top: 40px; }
+  .fine a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .shot figcaption { margin: 14px auto 0; max-width: 62ch; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--dim); }
   .shot figcaption a { color: var(--jade); text-decoration: underline; text-underline-offset: 3px; }
   .cta .alt { padding: 15px 22px; }
@@ -625,8 +628,8 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap nav-in">
     <a class="brand" href="#"><img src="icon.png?v=9" alt="" width="24" height="24">ScreenForge</a>
     <div class="nav-links">
-      <a href="#agents">Agents</a>
       <a href="#features">Features</a>
+      <a href="#agents">Agents</a>
       <a href="#platforms">Platforms</a>
       <a href="pricing.html">Pricing</a>
       <a class="nav-cta" href="download.html">Download</a>
@@ -653,15 +656,15 @@ gtag('config', 'G-ZYRJDJ736V');
       <li>export it and give me the link</li>
     </ul>
     <p class="lede">
-      A screen recorder and video editor your AI agent can run. Connect Claude Code, Cursor, Codex or any MCP client,
-      or use the agent built into the app, and get a finished video from one description.
+      A screen recorder and video editor in one app. Ask the built-in AI editor for the cut you want,
+      or open the timeline and shape every layer yourself.
     </p>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.3l2.7-2.7 1 1L8 11.8 4.3 8.1l1-1L8 9.8V1.5zM2.5 12h11v1.5h-11z"/></svg>
         <span class="os-label">Download for macOS</span>
       </a>
-      <a class="alt" href="agents.html">Connect your agent</a>
+      <a class="alt" href="#how">See how it’s made</a>
       <span class="note os-note">Free to try · <a href="pricing.html">Pro</a> adds the built-in AI agent · also on <a href="download.html#windows">Windows</a> and <a href="download.html#linux">Linux</a></span>
       <div class="proof">
         <span class="gr">Backed by
@@ -673,9 +676,9 @@ gtag('config', 'G-ZYRJDJ736V');
 
     <figure class="shot">
       <div class="demo">
-        <video src="agent-demo-v2.mp4" poster="agent-demo-poster-v2.jpg" autoplay muted loop playsinline preload="metadata" width="1440" height="900" aria-label="A Claude Code session in a terminal: asked for a screencast, the agent records its own window with ScreenForge while it rebuilds this page, then edits and exports the recording"></video>
+        <video src="title-demo-v1.mp4" poster="title-demo-poster-v1.jpg" autoplay muted loop playsinline preload="metadata" width="1600" height="900" aria-label="A title card building up: an orange record dot, a stippled classical statue in front of it, then the ScreenForge name and a spec sheet"></video>
       </div>
-      <figcaption>Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. <a href="https://screenforge.studio/s/UZ5mpOOpsrb5">Watch the full 47-second version</a></figcaption>
+      <figcaption>Eight seconds, six layers, made in ScreenForge.</figcaption>
     </figure>
     <ul class="stats" aria-label="At a glance">
       <li><b>Free</b><span>to record and edit, with your first 2 exports</span></li>
@@ -686,52 +689,36 @@ gtag('config', 'G-ZYRJDJ736V');
   </div>
 </header>
 
-<section id="agents" class="band">
+<section id="how" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">01 · From your agent</div>
-      <h2>One description in.<br><em>A finished video out.</em></h2>
-      <p class="sec-sub">ScreenForge comes with an MCP server, so the agent you already work with can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.</p>
+      <div class="sec-label">01 · How it’s made</div>
+      <h2>That video,<br><em>opened up.</em></h2>
+      <p class="sec-sub">This is the same project in the editor. Every part is its own layer on the timeline, so you can move it, retime it or swap it.</p>
     </div>
-
+    <div class="demo">
+      <img class="editor" src="title-editor-v1.jpg" width="2160" height="1350" loading="lazy" alt="The ScreenForge editor with the title card open: the finished picture on top, and below it a timeline with six layers named ScreenForge, One project. Every layer yours., spec-sheet, tag, statue and record-dot, each starting a little after the last">
+    </div>
     <div class="grid">
-      <div class="card wide">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg></div>
-        <div class="k">Claude Code · Cursor · VS Code · Codex</div>
-        <h3>Connect in one step</h3>
-        <p>In Claude Code, add the marketplace and install the plugin. It connects the server and teaches Claude how to record, edit, check its work and export. Other clients take one line of config, or a click in the app’s gear menu.</p>
-        <div class="ask-demo cmds">
-          <div class="q">/plugin marketplace add screenforgestudio/screenforge-plugins</div>
-          <div class="q">/plugin install screenforge@screenforge</div>
-        </div>
-        <p class="more"><a href="agents.html">Setup for every client</a></p>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.5 8 12 12.5 20.5 8zM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16"/></svg></div>
+        <div class="k">Layers</div>
+        <h3>Stack titles and pictures</h3>
+        <p>The dot sits at the back, the statue in front of it, the text on top. Bring any layer forward or send it back.</p>
       </div>
       <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/></svg></div>
-        <div class="k">Record</div>
-        <h3>“Record this window”</h3>
-        <p>A whole display, or one window followed as it moves, with your microphone and system audio if you want them. Your agent can pause, resume and drop markers while you work.</p>
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="17" cy="7" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="17" cy="12" r="1.6"/><circle cx="7" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg></div>
+        <div class="k">Look</div>
+        <h3>Turn a photo into print</h3>
+        <p>The statue is an ordinary cut-out photo. The Look setting redraws it in two colours of fine dots.</p>
       </div>
       <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 20 16.5M8.6 15.6 20 7.5"/></svg></div>
-        <div class="k">Edit</div>
-        <h3>Every tool the editor has</h3>
-        <p>Cuts, speed, zooms, masks, titles, chapters, music, captions, narration and every look setting. It renders frames to check its own work, then exports with a title, description and share link.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
-        <div class="k">One call</div>
-        <h3>Hand over the whole job</h3>
-        <p>“A 30-second vertical cut with narration and music.” With Pro, ScreenForge’s own editor does the looking and the cutting and reports back, so your agent spends few tokens.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></div>
-        <div class="k">Templates</div>
-        <h3>Nothing to record? Still a video</h3>
-        <p>Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; ScreenForge lays them out, narrates and captions them.</p>
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></div>
+        <div class="k">Timing</div>
+        <h3>Let each part make an entrance</h3>
+        <p>Layers start a beat apart and zoom, rise or fade in. Drag an edge on the timeline to change when.</p>
       </div>
     </div>
-    <p class="fine">The MCP server is in the macOS and Linux apps today. The agent built into the app works on Windows too.</p>
   </div>
 </section>
 
@@ -739,8 +726,8 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="sec-head">
       <div class="sec-label">02 · In the app</div>
-      <h2>Or ask <em>inside the app.</em></h2>
-      <p class="sec-sub">The same kind of agent is built into the editor. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One <code>⌘Z</code> undoes a whole answer.</p>
+      <h2>Ask for the edit.<br><em>Watch it happen.</em></h2>
+      <p class="sec-sub">An AI editor is built into the app, with nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One <code>⌘Z</code> undoes a whole answer.</p>
     </div>
     <div class="demo">
       <video src="app-demo-v1.mp4" poster="app-demo-poster-v1.jpg" autoplay muted loop playsinline preload="none" width="1296" height="900" aria-label="The Agent panel in the ScreenForge app: one typed prompt, then the agent cuts the wait at the start, speeds the recording up to under 30 seconds, sets a mountain wallpaper and adds background music, each edit appearing on the timeline"></video>
@@ -753,7 +740,7 @@ gtag('config', 'G-ZYRJDJ736V');
     <div class="sec-head">
       <div class="sec-label">03 · The app</div>
       <h2>Record, edit, export.<br><em>One native app.</em></h2>
-      <p class="sec-sub">Everything your agent drives is yours to use by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
+      <p class="sec-sub">Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.</p>
     </div>
 
     <div class="grid">
@@ -831,10 +818,54 @@ gtag('config', 'G-ZYRJDJ736V');
   </div>
 </section>
 
-<section id="uses">
+<section id="agents">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">04 · Built for</div>
+      <div class="sec-label">04 · From your agent</div>
+      <h2>One description in.<br><em>A finished video out.</em></h2>
+      <p class="sec-sub">Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.</p>
+    </div>
+
+    <figure class="shot">
+      <div class="demo">
+        <video src="agent-demo-v2.mp4" poster="agent-demo-poster-v2.jpg" autoplay muted loop playsinline preload="none" width="1440" height="900" aria-label="A Claude Code session in a terminal: asked for a screencast, the agent records its own window with ScreenForge while it rebuilds this page, then edits and exports the recording"></video>
+      </div>
+      <figcaption>Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. <a href="https://screenforge.studio/s/UZ5mpOOpsrb5">Watch the full 47-second version</a></figcaption>
+    </figure>
+    <div class="grid">
+      <div class="card wide">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+        <div class="k">Record</div>
+        <h3>“Record this window”</h3>
+        <p>A whole display, or one window followed as it moves, with your microphone and system audio if you want them. Your agent can pause, resume and drop markers while you work.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 20 16.5M8.6 15.6 20 7.5"/></svg></div>
+        <div class="k">Edit</div>
+        <h3>Every tool the editor has</h3>
+        <p>Cuts, speed, zooms, masks, titles, chapters, music, captions, narration and every look setting. It renders frames to check its own work, then exports with a title, description and share link.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.2 2.4 6 6.6 6.6C14.4 10.2 12.6 12 12 16.2 11.4 12 9.6 10.2 5.4 9.6 9.6 9 11.4 7.2 12 3z"/><path d="M18.5 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/></svg></div>
+        <div class="k">One call</div>
+        <h3>Hand over the whole job</h3>
+        <p>“A 30-second vertical cut with narration and music.” With Pro, ScreenForge’s own editor does the looking and the cutting and reports back, so your agent spends few tokens.</p>
+      </div>
+      <div class="card wide">
+        <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></div>
+        <div class="k">Templates</div>
+        <h3>Nothing to record? Still a video</h3>
+        <p>Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; ScreenForge lays them out, narrates and captions them.</p>
+      </div>
+    </div>
+    <p class="fine">Works with Claude Code, Cursor, VS Code, Codex and any MCP client, on macOS and Linux today. <a href="agents.html">Set up your agent</a></p>
+  </div>
+</section>
+
+<section id="uses" class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-label">05 · Built for</div>
       <h2>Made for anyone<br><em>with something to show.</em></h2>
       <p class="sec-sub">A demo, a guide, a lesson or a promo: the same recorder, editor and agent, pointed at a different job.</p>
     </div>
@@ -864,7 +895,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section class="section" id="platforms">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">05 · Platforms</div>
+      <div class="sec-label">06 · Platforms</div>
       <h2>One app. <em>Every desktop.</em></h2>
       <p class="sec-sub">The same recorder and editor on all three, with projects that open anywhere. Recording and editing are free on each.</p>
     </div>
@@ -898,7 +929,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="plans">
       <div class="plans-copy">
-        <div class="sec-label">06 · Pricing</div>
+        <div class="sec-label">07 · Pricing</div>
         <h2>Pricing that fits<br><em>how you work.</em></h2>
         <p class="sec-sub">Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 400 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.</p>
         <div class="free">
@@ -931,7 +962,7 @@ gtag('config', 'G-ZYRJDJ736V');
 <section id="questions" class="band">
   <div class="wrap">
     <div class="sec-head">
-      <div class="sec-label">07 · Questions</div>
+      <div class="sec-label">08 · Questions</div>
       <h2>Before you <em>download.</em></h2>
     </div>
   <div class="faq">
@@ -969,7 +1000,7 @@ gtag('config', 'G-ZYRJDJ736V');
     <h2>Ask for your first video <em>today.</em></h2>
     <div class="cta">
       <a class="go os-dl" href="download.html#mac"><span class="os-label">Download for macOS</span></a>
-      <a class="alt" href="agents.html">Connect your agent</a>
+      <a class="alt" href="pricing.html">See pricing</a>
     </div>
   </div>
 </div>

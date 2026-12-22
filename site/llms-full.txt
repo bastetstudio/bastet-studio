@@ -19,74 +19,54 @@ Source: https://screenforge.studio/
 - narrate it and add calm music
 - export it and give me the link
 
-A screen recorder and video editor your AI agent can run. Connect Claude Code, Cursor, Codex or any MCP client, or use the agent built into the app, and get a finished video from one description.
+A screen recorder and video editor in one app. Ask the built-in AI editor for the cut you want, or open the timeline and shape every layer yourself.
 
-Download for macOS Connect your agent Free to try · Pro adds the built-in AI agent · also on Windows and Linux
+Download for macOS See how it’s made Free to try · Pro adds the built-in AI agent · also on Windows and Linux
 
 Backed by
 
-Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
+Eight seconds, six layers, made in ScreenForge.
 
 - Freeto record and edit, with your first 2 exports
 - 3 desktopsmacOS, Windows and Linux, one project format
 - 0 creditswhen your own agent does the editing
 - On devicecaptions and six narration voices, nothing uploaded
 
-01 · From your agent
+01 · How it’s made
 
-## One description in. A finished video out.
+## That video, opened up.
 
-ScreenForge comes with an MCP server, so the agent you already work with can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.
+This is the same project in the editor. Every part is its own layer on the timeline, so you can move it, retime it or swap it.
 
-Claude Code · Cursor · VS Code · Codex
+Layers
 
-### Connect in one step
+### Stack titles and pictures
 
-In Claude Code, add the marketplace and install the plugin. It connects the server and teaches Claude how to record, edit, check its work and export. Other clients take one line of config, or a click in the app’s gear menu.
+The dot sits at the back, the statue in front of it, the text on top. Bring any layer forward or send it back.
 
-/plugin marketplace add screenforgestudio/screenforge-plugins
+Look
 
-/plugin install screenforge@screenforge
+### Turn a photo into print
 
-Setup for every client
+The statue is an ordinary cut-out photo. The Look setting redraws it in two colours of fine dots.
 
-Record
+Timing
 
-### “Record this window”
+### Let each part make an entrance
 
-A whole display, or one window followed as it moves, with your microphone and system audio if you want them. Your agent can pause, resume and drop markers while you work.
-
-Edit
-
-### Every tool the editor has
-
-Cuts, speed, zooms, masks, titles, chapters, music, captions, narration and every look setting. It renders frames to check its own work, then exports with a title, description and share link.
-
-One call
-
-### Hand over the whole job
-
-“A 30-second vertical cut with narration and music.” With Pro, ScreenForge’s own editor does the looking and the cutting and reports back, so your agent spends few tokens.
-
-Templates
-
-### Nothing to record? Still a video
-
-Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; ScreenForge lays them out, narrates and captions them.
-
-The MCP server is in the macOS and Linux apps today. The agent built into the app works on Windows too.
+Layers start a beat apart and zoom, rise or fade in. Drag an edge on the timeline to change when.
 
 02 · In the app
 
-## Or ask inside the app.
+## Ask for the edit. Watch it happen.
 
-The same kind of agent is built into the editor. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One `⌘Z` undoes a whole answer.
+An AI editor is built into the app, with nothing to set up. Say what you want and watch the timeline change as it works, then fine-tune anything by hand. One `⌘Z` undoes a whole answer.
 
 03 · The app
 
 ## Record, edit, export. One native app.
 
-Everything your agent drives is yours to use by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.
+Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.
 
 AI editing agent new
 
@@ -154,7 +134,41 @@ Looks and sound
 
 Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash photo, with shadow and inset. Put a phone video in a device frame. Pick a track from the built-in music library, lo-fi to cinematic, or drop in your own.
 
-04 · Built for
+04 · From your agent
+
+## One description in. A finished video out.
+
+Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.
+
+Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
+
+Record
+
+### “Record this window”
+
+A whole display, or one window followed as it moves, with your microphone and system audio if you want them. Your agent can pause, resume and drop markers while you work.
+
+Edit
+
+### Every tool the editor has
+
+Cuts, speed, zooms, masks, titles, chapters, music, captions, narration and every look setting. It renders frames to check its own work, then exports with a title, description and share link.
+
+One call
+
+### Hand over the whole job
+
+“A 30-second vertical cut with narration and music.” With Pro, ScreenForge’s own editor does the looking and the cutting and reports back, so your agent spends few tokens.
+
+Templates
+
+### Nothing to record? Still a video
+
+Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; ScreenForge lays them out, narrates and captions them.
+
+Works with Claude Code, Cursor, VS Code, Codex and any MCP client, on macOS and Linux today. Set up your agent
+
+05 · Built for
 
 ## Made for anyone with something to show.
 
@@ -178,7 +192,7 @@ Teachers and support
 
 Captions made on your computer, shortcuts shown as key caps, private details blurred, and narration added after you record. Send the link and it plays anywhere.
 
-05 · Platforms
+06 · Platforms
 
 ## One app. Every desktop.
 
@@ -210,7 +224,7 @@ Download for Linux
 
 Native app, GPU renderedRecordings never leave your computerNo analytics in the appCaptions and voices run on device
 
-06 · Pricing
+07 · Pricing
 
 ## Pricing that fits how you work.
 
@@ -243,7 +257,7 @@ Get Pro
 
 Only need export? Creator is US$49 once. See all plans
 
-07 · Questions
+08 · Questions
 
 ## Before you download.
 
@@ -275,7 +289,7 @@ Get started
 
 ## Ask for your first video today.
 
-Download for macOS Connect your agent
+Download for macOS See pricing
 
 ---
 
