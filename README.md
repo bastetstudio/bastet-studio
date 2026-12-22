@@ -147,6 +147,7 @@ are issued.
 | `crates/sf-agent`    | editing agent: Claude tool loop (timeline, cuts, speed, zooms, settings, activity, motion, frames) over a copy of the project |
 | `crates/sf-tts`      | AI narration: on-device Kokoro-82M via ONNX Runtime, misaki pronunciation, word timings for captions; the ElevenLabs voices and their timing |
 | `crates/sf-transcribe` | on-device captions: whisper.cpp with per-word timestamps |
+| `crates/sf-catalog`  | local SQLite database: AI models and prices synced from the backend, free exports |
 | `crates/sf-license`  | offline Ed25519 license keys that gate export |
 | `crates/sf-vision`   | on-device face detection for the camera feed (SeetaFace cascade, model compiled in) |
 | `crates/sf-export`   | headless export loop |
@@ -220,3 +221,7 @@ The app bundles statically linked `ffmpeg` and `ffprobe` binaries from
 [ffmpeg.martin-riedl.de](https://ffmpeg.martin-riedl.de) (GPL builds of FFmpeg, run as separate
 processes). FFmpeg is licensed under the GPL/LGPL; its source is available from ffmpeg.org.
 `scripts/fetch-ffmpeg.sh` downloads them at bundle time.
+
+It also carries the Kokoro-82M voice model and misaki's pronunciation dictionaries (Apache-2.0,
+unmodified). `cargo run -p sf-tts --bin fetch-kokoro` downloads and checks them at bundle time,
+from the addresses in `.cargo/config.toml`.

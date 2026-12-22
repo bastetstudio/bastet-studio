@@ -4,10 +4,10 @@
 //! Text is read sentence by sentence: each sentence is turned into phonemes with misaki's
 //! dictionaries (see [`g2p`]), synthesised at 24 kHz with a voice's style vector, and its
 //! words are spread over the speech by how long each one's phonemes are, for captions. The
-//! model, the dictionaries and each voice are downloaded on first use into
-//! `<models dir>/kokoro-v1.0` (see `sf_transcribe::models_dir`), from our `models-v1` release
-//! first and where they are published if that fails, and kept only if their
-//! SHA-256 matches.
+//! model, the dictionaries and the voices ship inside the app ([`bundled_dir`]): the bundle
+//! scripts fetch them ([`fetch_verified`], from the places in `.cargo/config.toml`). A build
+//! run without them downloads them on first use into `<models dir>/kokoro-v1.0` (see
+//! `sf_transcribe::models_dir`). Either way a file is kept only if its SHA-256 matches.
 //!
 //! ElevenLabs voices ([`cloud`]) are offered beside Kokoro's: read online, free for everyone. The
 //! user's own voice ([`clone`]) is read on this computer by Chatterbox Turbo.
@@ -37,11 +37,17 @@ const MAX_PHONEMES: usize = 400;
 /// Peak level of a finished take.
 pub(crate) const PEAK: f32 = 0.89;
 
+/// Where a build finds the fetched files (set in `.cargo/config.toml`; not set for an
+/// installed app).
+pub const KOKORO_DIR_ENV: &str = "SF_KOKORO_DIR";
+/// The folder's name inside the app.
+const BUNDLED_NAME: &str = "kokoro-v1.0";
+
 /// Our mirror (`models-v1` on dl.screenforge.studio, next to the Whisper models), tried first; each file
-/// is there as `kokoro-<file>` with `/` as `-`.
-const MIRROR: &str = "https://dl.screenforge.studio/models-v1";
-const MODEL_REPO: &str = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231";
-const DICT_REPO: &str = "https://raw.githubusercontent.com/hexgrad/misaki/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data";
+/// is there as `kokoro-<file>` with `/` as `-`. Set, like the others, in `.cargo/config.toml`.
+const MIRROR: &str = env!("SF_KOKORO_MIRROR", "set in .cargo/config.toml: build from inside the repo");
+const MODEL_REPO: &str = env!("SF_KOKORO_MODEL_REPO");
+const DICT_REPO: &str = env!("SF_KOKORO_DICT_REPO");
 
 /// A downloadable file: where it goes under the Kokoro folder, where it comes from (besides
 /// the mirror), its hash and size.
@@ -130,9 +136,30 @@ pub fn clone_name() -> &'static str {
     "My voice"
 }
 
-/// Where the model, dictionaries and voices are kept.
-pub fn kokoro_dir() -> Option<PathBuf> {
+/// Where the model, dictionaries and voices are downloaded to when the app does not carry them.
+fn download_dir() -> Option<PathBuf> {
     sf_transcribe::models_dir().map(|d| d.join("kokoro-v1.0"))
+}
+
+/// Every file is there with its size (they were verified when fetched).
+fn is_complete(dir: &Path) -> bool {
+    all_assets().iter().all(|a| std::fs::metadata(dir.join(&a.file)).is_ok_and(|m| m.is_file() && m.len() == a.size))
+}
+
+/// The Kokoro that came with the app: in the Mac app's Resources, next to the executable on
+/// Linux and Windows, or the folder the build fetched it to (`cargo run`).
+pub fn bundled_dir() -> Option<PathBuf> {
+    static DIR: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let mut dirs: Vec<PathBuf> = std::env::var_os(KOKORO_DIR_ENV).map(PathBuf::from).into_iter().collect();
+        // through a symlink (Homebrew's screenforge-cli), look next to the real file
+        if let Some(dir) = std::env::current_exe().map(|e| std::fs::canonicalize(&e).unwrap_or(e)).ok().as_deref().and_then(Path::parent) {
+            dirs.push(dir.join("../Resources").join(BUNDLED_NAME));
+            dirs.push(dir.join(BUNDLED_NAME));
+        }
+        dirs.into_iter().find(|d| is_complete(d))
+    })
+    .clone()
 }
 
 fn voice_path(dir: &Path, voice: &Voice) -> PathBuf {
@@ -141,16 +168,29 @@ fn voice_path(dir: &Path, voice: &Voice) -> PathBuf {
 
 /// The model, the dictionaries and every voice are on disk (nothing to download).
 pub fn is_downloaded() -> bool {
-    kokoro_dir().is_some_and(|d| all_assets().iter().all(|a| d.join(&a.file).is_file()))
+    bundled_dir().is_some() || has_download()
 }
 
-/// Download whatever of the model, the dictionaries and the voices is missing, reporting
-/// progress over the whole download. Returns the Kokoro folder.
-pub fn ensure(cancel: &AtomicBool, mut progress: impl FnMut(Progress)) -> Result<PathBuf> {
+/// A copy downloaded by an older version, or by a build that does not carry Kokoro.
+pub fn has_download() -> bool {
+    download_dir().is_some_and(|d| is_complete(&d))
+}
+
+/// The folder with the model, the dictionaries and the voices: the app's own, or else the
+/// downloaded one, downloading what is missing with progress over the whole download.
+pub fn ensure(cancel: &AtomicBool, progress: impl FnMut(Progress)) -> Result<PathBuf> {
+    if let Some(dir) = bundled_dir() {
+        return Ok(dir);
+    }
+    let dir = download_dir().context("no folder for speech models")?;
+    download_missing(&dir, cancel, progress)?;
+    Ok(dir)
+}
+
+fn download_missing(dir: &Path, cancel: &AtomicBool, mut progress: impl FnMut(Progress)) -> Result<()> {
     // the panel and the agent can both ask: one downloads, the other then finds the files
     static DOWNLOADING: Mutex<()> = Mutex::new(());
     let _one = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
-    let dir = kokoro_dir().context("no folder for speech models")?;
     std::fs::create_dir_all(dir.join("voices")).with_context(|| format!("creating {}", dir.display()))?;
     let assets = all_assets();
     let total: u64 = assets.iter().map(|a| a.size).sum();
@@ -167,12 +207,30 @@ pub fn ensure(cancel: &AtomicBool, mut progress: impl FnMut(Progress)) -> Result
         })?;
         before += asset.size;
     }
-    Ok(dir)
+    Ok(())
 }
 
-/// Delete the downloaded model and voices (they are downloaded again when next needed).
+/// Fill `dir` for packaging: files already there are kept only if their SHA-256 matches (a CI
+/// cache may hold anything), the rest is downloaded. `on_download` is told each file fetched.
+pub fn fetch_verified(dir: &Path, mut on_download: impl FnMut(&str)) -> Result<()> {
+    std::fs::create_dir_all(dir.join("voices")).with_context(|| format!("creating {}", dir.display()))?;
+    for a in all_assets() {
+        let path = dir.join(&a.file);
+        if path.is_file() && sf_transcribe::file_sha256(&path)?.eq_ignore_ascii_case(a.sha256) {
+            continue;
+        }
+        on_download(&a.file);
+        sf_transcribe::download_verified(&a.urls(), a.sha256, &path, &AtomicBool::new(false), |_| {})?;
+    }
+    std::fs::write(dir.join("LICENSE.txt"), LICENSE).with_context(|| format!("writing the licence into {}", dir.display()))
+}
+
+/// Kokoro-82M and misaki's dictionaries are Apache-2.0, which asks for a copy of the licence.
+const LICENSE: &str = include_str!("../KOKORO-LICENSE.txt");
+
+/// Delete the downloaded model and voices (never the app's own).
 pub fn remove_download() -> Result<()> {
-    let Some(dir) = kokoro_dir().filter(|d| d.exists()) else { return Ok(()) };
+    let Some(dir) = download_dir().filter(|d| d.exists()) else { return Ok(()) };
     std::fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))
 }
 
@@ -429,6 +487,19 @@ mod tests {
         assert_eq!(unique.len(), names.len());
         let urls = model_assets()[0].urls();
         assert!(urls[0].starts_with(MIRROR) && urls[1].contains("huggingface.co"), "{urls:?}");
+    }
+
+    #[test]
+    fn a_folder_with_a_cut_off_file_is_not_complete() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("voices")).unwrap();
+        for a in all_assets() {
+            // sparse: the right size without the bytes
+            std::fs::File::create(dir.path().join(&a.file)).unwrap().set_len(a.size).unwrap();
+        }
+        assert!(is_complete(dir.path()));
+        std::fs::File::create(dir.path().join("us_gold.json")).unwrap().set_len(10).unwrap();
+        assert!(!is_complete(dir.path()));
     }
 
     #[test]

@@ -27,6 +27,7 @@ mod recorder;
 mod shaped;
 mod share;
 mod sidebar;
+mod splash;
 mod theme;
 mod timeline;
 mod tray;
@@ -54,6 +55,8 @@ fn main() -> eframe::Result {
     }
     sf_recording::clock::init();
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).init();
+    // models and prices as of the last sync, until the splash brings newer ones
+    sf_catalog::init();
     open_docs::install();
     // macOS: an empty icon keeps the bundle's icon.icns in the Dock; setting one would swap it for a
     // single 256 px raster. Windows uses the shadowless tile that icon.ico is built from.
@@ -68,7 +71,7 @@ fn main() -> eframe::Result {
             // Linux desktops match the window to screenforge.desktop by this id
             .with_app_id("screenforge")
             .with_icon(icon)
-            .with_inner_size(app::PICKER_SIZE)
+            .with_inner_size(splash::SIZE)
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top()

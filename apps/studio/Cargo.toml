@@ -20,6 +20,7 @@ sf-render.workspace = true
 sf-session.workspace = true
 sf-export.workspace = true
 sf-license.workspace = true
+sf-catalog.workspace = true
 sf-agent.workspace = true
 sf-recording.workspace = true
 sf-transcribe.workspace = true

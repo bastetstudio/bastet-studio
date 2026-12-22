@@ -12,6 +12,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
+import { Catalog, loadCatalog } from "../_shared/catalog.ts";
 import { MONTHLY_CREDITS, Payer, payerFor, remaining, summary, TRIAL_CREDITS } from "../_shared/credits.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -19,35 +20,25 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const fail = (message: string, status: number) => json({ error: { message } }, status);
 
 /** Why a request was refused for lack of credits, in the app's words. */
-const outOfCredits = (p: Payer) =>
+const outOfCredits = (p: Payer, pro: string) =>
   !p.email
-    ? `Your free credits are used up. Top up from the credits button, or get Pro: ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month and export for US$7.99.`
+    ? `Your free credits are used up. Top up from the credits button, or get Pro: ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month and export for ${pro}.`
     : p.pro
     ? "This month's credits are used up. Top up to keep going, or wait for your next billing date."
     : `You're out of agent credits. Top up, or upgrade to Pro for ${MONTHLY_CREDITS.toLocaleString("en-US")} credits a month.`;
 
-// The models the app offers, with US$ per million tokens [input, output, cache read]; keep in
-// step with MODELS in crates/sf-agent/src/client.rs. Models that accept server-side fallbacks
-// are marked.
+// The models the app offers and their prices come from the catalog (_shared/catalog.ts).
 // Credits are charged at each model's price, so Opus uses them twice as fast as Sonnet.
-const MODELS: Record<string, { price: [number, number, number]; fallbacks: boolean }> = {
-  "claude-sonnet-5-5": { price: [2, 10, 0.2], fallbacks: true },
-  "claude-haiku-5-5": { price: [0.1, 0.5, 0.01], fallbacks: false },
-  "claude-opus-5-5": { price: [4, 20, 0.2], fallbacks: true },
-};
-// Never asked for, but a declined request can be answered by it through the fallback.
-const FALLBACK_PRICES: Record<string, [number, number, number]> = {
-  "claude-fable-5-1": [10, 50, 0.25],
-};
 const MAX_TOKENS = 16000;
 const DEVICE_DAILY_USD = Number(Deno.env.get("AGENT_DEVICE_DAILY_USD") ?? "0");
 const TOTAL_DAILY_USD = Number(Deno.env.get("AGENT_TOTAL_DAILY_USD") ?? "20");
 
 // deno-lint-ignore no-explicit-any
-const cost = (model: string, usage: any): number => {
-  const price = MODELS[model]?.price ?? FALLBACK_PRICES[model];
+const cost = (catalog: Catalog, model: string, usage: any): number => {
+  // models that are not offered count too: one may answer a declined request as the fallback
+  const price = catalog.models.find((m) => m.id === model);
   if (!price || !usage) return 0;
-  const [input, output, cacheRead] = price;
+  const { input, output, cacheRead } = price;
   const n = (k: string) => Number(usage[k] ?? 0);
   // cache writes (5 minute) cost 1.25× the input price
   return (n("input_tokens") * input + n("output_tokens") * output + n("cache_read_input_tokens") * cacheRead + n("cache_creation_input_tokens") * input * 1.25) / 1_000_000;
@@ -61,9 +52,10 @@ serve(async (req) => {
   if (typeof device !== "string" || !/^[0-9a-f]{64}$/.test(device)) return fail("device required", 400);
   if (!request || typeof request !== "object" || !Array.isArray(request.messages)) return fail("request required", 400);
   const model = String(request.model ?? "");
-  if (!MODELS[model]) return fail(`The agent does not offer ${model || "that model"}.`, 400);
-
   const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
+  const catalog = await loadCatalog(db);
+  const offered = catalog.models.find((m) => m.offered && m.id === model);
+  if (!offered) return fail(`The agent does not offer ${model || "that model"}.`, 400);
   const { data: today, error: usageError } = await db.rpc("agent_usage_today", { p_device: device }).maybeSingle();
   if (usageError) return fail(usageError.message, 500);
   // deno-lint-ignore no-explicit-any
@@ -71,7 +63,7 @@ serve(async (req) => {
   if (DEVICE_DAILY_USD > 0 && Number(spent?.device_usd ?? 0) >= DEVICE_DAILY_USD) return fail("Today's agent allowance on this computer is used up. It starts again tomorrow.", 402);
   if (TOTAL_DAILY_USD > 0 && Number(spent?.total_usd ?? 0) >= TOTAL_DAILY_USD) return fail("The agent is very busy today. Please try again tomorrow.", 503);
   const payer = await payerFor(db, device);
-  if (remaining(payer) <= 0 && !payer.staff) return json({ error: { message: outOfCredits(payer), code: "no_credits" }, sf_credits: summary(payer) }, 402);
+  if (remaining(payer) <= 0 && !payer.staff) return json({ error: { message: outOfCredits(payer, catalog.pricing.pro), code: "no_credits" }, sf_credits: summary(payer) }, 402);
 
   // the agent's own tools only: server tools (web search, code execution) bill extra
   // deno-lint-ignore no-explicit-any
@@ -84,7 +76,7 @@ serve(async (req) => {
     messages: request.messages,
     output_config: request.output_config,
     cache_control: request.cache_control,
-    ...(MODELS[model].fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
+    ...(offered.fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
   };
 
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 140_000 });
@@ -94,7 +86,7 @@ serve(async (req) => {
     const message = await client.beta.messages.create(body as any);
     // deno-lint-ignore no-explicit-any
     const m = message as any;
-    const usd = cost(m.model ?? model, m.usage);
+    const usd = cost(catalog, m.model ?? model, m.usage);
     const { error } = await db.rpc("agent_usage_add", { p_device: device, p_cost: usd });
     if (error) console.error("agent_usage_add", error.message);
     const credits = usd * 100;

@@ -89,7 +89,7 @@ pub enum Event {
 /// when `cancel` is set.
 pub fn run_turn(route: &Route, settings: &Settings, conversation: Conversation, workspace: &mut Workspace, text: &str, context: &str, cancel: &AtomicBool, emit: impl FnMut(Event)) -> Conversation {
     let model = settings.pick();
-    run_turn_with(|body| client::send(route, model, body), conversation, workspace, text, context, cancel, emit)
+    run_turn_with(|body| client::send(route, &model, body), conversation, workspace, text, context, cancel, emit)
 }
 
 /// [`run_turn`] with the request function passed in (tests answer without the network).

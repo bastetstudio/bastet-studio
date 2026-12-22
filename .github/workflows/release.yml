@@ -66,6 +66,12 @@ jobs:
           fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Kokoro voice model (bundled; fetched and checksummed by the bundle script)
+        uses: actions/cache@v4
+        with:
+          path: target/kokoro-v1.0
+          key: kokoro-${{ hashFiles('.cargo/config.toml', 'crates/sf-tts/src/lib.rs') }}
+          enableCrossOsArchive: true
       # ffmpeg/ffprobe: static builds are downloaded by scripts/fetch-ffmpeg.sh inside bundle.sh
       - name: Import Apple code signing certificate
         if: ${{ env.APPLE_CERTIFICATE_BASE64 != '' }}
@@ -152,6 +158,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Kokoro voice model (bundled; fetched and checksummed by the bundle script)
+        uses: actions/cache@v4
+        with:
+          path: target/kokoro-v1.0
+          key: kokoro-${{ hashFiles('.cargo/config.toml', 'crates/sf-tts/src/lib.rs') }}
+          enableCrossOsArchive: true
       - name: System libraries
         run: |
           sudo apt-get update
@@ -188,6 +200,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Kokoro voice model (bundled; fetched and checksummed by the bundle script)
+        uses: actions/cache@v4
+        with:
+          path: target/kokoro-v1.0
+          key: kokoro-${{ hashFiles('.cargo/config.toml', 'crates/sf-tts/src/lib.rs') }}
+          enableCrossOsArchive: true
       - name: Require signing secrets for published releases
         if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish }}
         env:

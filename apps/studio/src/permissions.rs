@@ -36,11 +36,8 @@ impl PermissionsSetup {
         !p::screen_recording().is_granted() || !p::input_monitoring().is_granted()
     }
 
-    /// Create the window and fire the system prompts that can be shown without user action.
+    /// The window, shown (with the system prompt) from the first `show`: not over the splash.
     pub fn start() -> Self {
-        if !p::screen_recording().is_granted() {
-            let _ = p::request_screen_recording();
-        }
         PermissionsSetup { last_poll: 0.0, pos: None, height: INITIAL_HEIGHT, status: Self::poll(), ax_prompted: false, logo: None }
     }
 
@@ -58,6 +55,10 @@ impl PermissionsSetup {
         if now - self.last_poll > 0.7 {
             self.last_poll = now;
             self.status = Self::poll();
+        }
+        // the system prompt that can be shown without user action
+        if self.pos.is_none() && !p::screen_recording().is_granted() {
+            let _ = p::request_screen_recording();
         }
         let pos = *self.pos.get_or_insert_with(|| {
             let mon = ctx.input(|i| i.viewport().monitor_size).unwrap_or(vec2(1920.0, 1080.0));

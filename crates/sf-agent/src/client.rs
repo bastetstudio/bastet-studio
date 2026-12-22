@@ -1,58 +1,54 @@
-//! Claude Messages API over HTTP (there is no Rust SDK): how requests reach Claude, the model
-//! list with prices, and one request with retries.
+//! Claude Messages API over HTTP (there is no Rust SDK): how requests reach Claude, the models
+//! (from the synced catalog, `sf_catalog`), and one request with retries.
 //!
 //! Every build goes through ScreenForge's `agent` function on Supabase, which holds the
 //! Anthropic key as a secret ([`Route`]); the app never sees the key.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sf_catalog::current;
+pub use sf_catalog::Model;
 
 /// Room for a long answer plus several tool calls in one reply (non-streaming stays well
 /// under the HTTP timeout at this size).
 pub const MAX_TOKENS: u32 = 16_000;
 
-/// A model the agent offers, with list prices in US$ per million tokens.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Model {
-    pub id: &'static str,
-    pub label: &'static str,
-    pub input: f64,
-    pub output: f64,
-    pub cache_read: f64,
-    /// Accepts `fallbacks: "default"` (a declined request is retried on another model).
-    pub fallbacks: bool,
-}
-
-const SONNET: Model = Model { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", input: 2.0, output: 10.0, cache_read: 0.20, fallbacks: true };
-const HAIKU: Model = Model { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", input: 0.10, output: 0.50, cache_read: 0.01, fallbacks: false };
-/// The most capable; credits go twice as fast as with Sonnet.
-const OPUS: Model = Model { id: "claude-opus-5-5", label: "Claude Opus 5.5", input: 4.0, output: 20.0, cache_read: 0.20, fallbacks: true };
-/// Never asked for, but a declined request can be answered by it through the server-side
-/// fallback: priced so its usage is not counted as free.
-const FABLE: Model = Model { id: "claude-fable-5-1", label: "Claude Fable 5.1", input: 10.0, output: 50.0, cache_read: 0.25, fallbacks: true };
-
-/// The models the panel lists after Auto (keep in step with `MODELS` in
-/// backend/supabase/functions/agent/index.ts).
-pub const MODELS: &[Model] = &[SONNET, OPUS, HAIKU];
-const PRICED: &[Model] = &[SONNET, HAIKU, OPUS, FABLE];
-
-/// The panel's first choice: always Sonnet, the best value for editing.
+/// The panel's first choice: the catalog's default model, the best value for editing.
 pub const AUTO: &str = "auto";
 pub const DEFAULT_MODEL: &str = AUTO;
 
+/// What [`send`] answers when the server cannot be reached.
+pub const OFFLINE: &str = "You're offline, so the AI agent could not answer.";
+
+/// The models the panel lists after Auto.
+pub fn models() -> Vec<Model> {
+    current().offered().cloned().collect()
+}
+
 /// A model the agent may call.
-pub fn model(id: &str) -> Option<&'static Model> {
-    PRICED.iter().filter(|m| m.id != FABLE.id).find(|m| m.id == id)
+pub fn model(id: &str) -> Option<Model> {
+    current().offered().find(|m| m.id == id).cloned()
 }
 
 /// Label for a model id ("Claude Opus 5.5"), or the id itself.
-pub fn label(id: &str) -> &str {
-    PRICED.iter().find(|m| m.id == id).map_or(id, |m| m.label)
+pub fn label(id: &str) -> String {
+    current().model(id).map_or_else(|| id.to_string(), |m| m.label.clone())
 }
 
-/// How fast `id` uses credits next to Sonnet, by output price: Opus 2.0, Haiku 0.05.
+/// The label without "Claude ", for the model menu.
+pub fn short_label(id: &str) -> String {
+    label(id).trim_start_matches("Claude ").to_string()
+}
+
+/// The model Auto uses.
+pub fn auto_model() -> Model {
+    current().default_model().clone()
+}
+
+/// How fast `id` uses credits next to Auto's model, by output price: Opus 2.0, Haiku 0.05.
 pub fn credit_rate(id: &str) -> f64 {
-    model(id).map_or(1.0, |m| m.output / SONNET.output)
+    let c = current();
+    c.model(id).map_or(1.0, |m| m.output / c.default_model().output)
 }
 
 /// How requests reach Claude: the ScreenForge backend's `agent` function (`url`), which adds
@@ -89,20 +85,23 @@ impl Settings {
         std::fs::write(path, serde_json::to_string_pretty(self)?)
     }
 
-    /// The chosen model: Auto, or one from [`MODELS`] (anything else, such as a model no
+    /// The chosen model: Auto, or one from [`models`] (anything else, such as a model no
     /// longer offered, is Auto).
     pub fn choice(&self) -> &str {
         let m = self.model.trim();
-        if MODELS.iter().any(|x| x.id == m) {
+        if model(m).is_some() {
             m
         } else {
             AUTO
         }
     }
 
-    /// The model to call: the chosen one, or Sonnet for Auto.
-    pub fn pick(&self) -> &'static str {
-        MODELS.iter().find(|x| x.id == self.choice()).map_or(SONNET.id, |m| m.id)
+    /// The model to call: the chosen one, or the catalog's default for Auto.
+    pub fn pick(&self) -> String {
+        match self.choice() {
+            AUTO => auto_model().id,
+            id => id.to_string(),
+        }
     }
 }
 
@@ -123,7 +122,7 @@ impl Usage {
         let n = |k: &str| u[k].as_u64().unwrap_or(0);
         let mut usage = Usage { input_tokens: n("input_tokens"), output_tokens: n("output_tokens"), cache_read_tokens: n("cache_read_input_tokens"), cache_write_tokens: n("cache_creation_input_tokens"), cost_usd: 0.0 };
         let id = resp["model"].as_str().unwrap_or("");
-        if let Some(m) = PRICED.iter().find(|m| m.id == id) {
+        if let Some(m) = current().model(id) {
             let per = |tokens: u64, price: f64| tokens as f64 * price / 1_000_000.0;
             // cache writes (5 minute) cost 1.25× the input price
             usage.cost_usd = per(usage.input_tokens, m.input) + per(usage.output_tokens, m.output) + per(usage.cache_read_tokens, m.cache_read) + per(usage.cache_write_tokens, m.input * 1.25);
@@ -179,7 +178,12 @@ pub fn send(route: &Route, model_id: &str, mut body: Value) -> Result<Value, Str
                     std::thread::sleep(std::time::Duration::from_secs(2 * attempt as u64));
                     continue;
                 }
-                return Err(format!("Could not reach the ScreenForge server ({}). Check your connection.", t.kind()));
+                tracing::info!("agent request: {t}");
+                return Err(match t.kind() {
+                    ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed => OFFLINE.into(),
+                    // it may have reached Claude: not to be sent again without asking
+                    _ => "The connection was lost before the agent answered. Send your request again to carry on.".into(),
+                });
             }
         }
     }
@@ -198,7 +202,7 @@ mod tests {
         let fallback = Usage::from_response(&json!({ "model": "claude-opus-5-5", "usage": { "output_tokens": 1_000_000 } }));
         assert!((fallback.cost_usd - 20.0).abs() < 1e-9);
         assert!(model("claude-fable-5-1").is_none(), "Fable is never asked for");
-        assert!(MODELS.iter().all(|m| m.id != "claude-fable-5-1"));
+        assert!(models().iter().all(|m| m.id != "claude-fable-5-1"));
         let unknown = Usage::from_response(&json!({ "model": "x", "usage": { "input_tokens": 5 } }));
         assert_eq!((unknown.input_tokens, unknown.cost_usd), (5, 0.0));
     }

@@ -9,6 +9,8 @@ use crate::picker::{Picker, PickerAction};
 use crate::recorder::{RecordingOutcome, RecordingScreen};
 
 pub enum Screen {
+    /// Starting up: syncing with the backend (floating window, centred).
+    Splash(crate::splash::Splash),
     /// Floating recording toolbar (frameless window).
     Picker(Picker),
     /// Countdown / recording HUD in the floating window.
@@ -151,10 +153,9 @@ impl App {
             prefs.save();
         }
         crate::theme::apply(&cc.egui_ctx);
-        let mut picker = Picker::default();
-        picker.load_inputs();
+        let splash = crate::splash::Splash::start(&cc.egui_ctx);
         let perm_setup = (crate::permissions::PermissionsSetup::needed() || std::env::var_os("SF_SHOW_PERMISSIONS").is_some()).then(crate::permissions::PermissionsSetup::start);
-        let app = App { gpu, screen: Screen::Picker(picker), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, confirm_close: None, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
+        let app = App { gpu, screen: Screen::Splash(splash), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, confirm_close: None, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
         crate::open_docs::set_context(&cc.egui_ctx);
         // a project on the command line opens on the first frame (`pending_open`)
         app
@@ -1177,7 +1178,10 @@ impl eframe::App for App {
         self.poll_dialog(&mut open_request);
         self.poll_shares(ctx);
         crate::theme::sync(ctx);
-        if let Some(setup) = self.perm_setup.as_mut() {
+        // one thing at a time at launch: the splash, then Welcome (when permissions are missing),
+        // then the toolbar and the menu bar icon
+        let splashing = matches!(&self.screen, Screen::Splash(s) if !s.over);
+        if let Some(setup) = self.perm_setup.as_mut().filter(|_| !splashing) {
             if setup.show(ctx) {
                 self.perm_setup = None;
                 if let Screen::Picker(p) = &mut self.screen {
@@ -1192,7 +1196,9 @@ impl eframe::App for App {
             }
             ctx.request_repaint();
         }
-        self.tray_tick(ctx, &mut open_request);
+        if !splashing {
+            self.tray_tick(ctx, &mut open_request);
+        }
         let editing = matches!(self.screen, Screen::Editor(_));
         let mut append_request: Option<PathBuf> = None;
         let voice_form = matches!(&self.screen, Screen::Editor(ed) if ed.my_voice.open);
@@ -1233,7 +1239,24 @@ impl eframe::App for App {
         let mut action: Option<PickerAction> = None;
         let mut outcome: Option<RecordingOutcome> = None;
         let mut loaded: Option<(PathBuf, anyhow::Result<sf_session::Session>)> = None;
+        let mut started = false;
+        let welcoming = self.perm_setup.is_some();
         match &mut self.screen {
+            // over: nothing is drawn any more, so the window can change into the toolbar unseen
+            Screen::Splash(s) if s.over => {
+                started = !welcoming;
+                if welcoming && !s.parked {
+                    // out of the way (it stays on top) until Welcome is closed
+                    s.parked = true;
+                    Self::place_picker(ctx, 1.0, 1.0);
+                }
+            }
+            Screen::Splash(s) => {
+                if s.ui(ui) {
+                    s.over = true;
+                    ctx.request_repaint();
+                }
+            }
             Screen::Picker(p) => {
                 // allow dragging the frameless window by its background
                 let resp = ui.interact(ui.max_rect(), ui.id().with("drag"), egui::Sense::drag());
@@ -1284,6 +1307,9 @@ impl eframe::App for App {
                     Err(std::sync::mpsc::TryRecvError::Disconnected) => loaded = Some((path.clone(), Err(anyhow::anyhow!("the project loader stopped unexpectedly")))),
                 }
             }
+        }
+        if started {
+            self.show_picker(ctx);
         }
         // "Restart to update": the update helper waits for this process to exit
         if crate::update::take_quit() {

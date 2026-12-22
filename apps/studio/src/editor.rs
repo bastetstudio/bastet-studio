@@ -77,6 +77,34 @@ impl RailTool {
     }
 }
 
+/// The editor's keyboard shortcuts (handled in `Editor::shortcuts`), for the command icon's
+/// tooltip and the agent panel while it is offline.
+pub const SHORTCUTS: &[(&str, &str)] = &[
+    ("Space", "Play or pause"),
+    ("S", "Split at the playhead"),
+    ("⌫", "Delete the selection"),
+    ("[ ]", "Jump between cuts"),
+    ("← →", "Step one frame"),
+    ("⇧← ⇧→", "Step one second"),
+    ("T", "Add a title"),
+    ("I", "Add an image or video"),
+    ("M", "Add a mask"),
+    ("R", "Record a voice-over"),
+    ("⌥↑ ⌥↓", "Move to another audio layer"),
+    ("⌘Z", "Undo"),
+    ("⌘⇧Z", "Redo"),
+    ("⌘S", "Save"),
+    ("⌘E", "Export"),
+    ("⌘= ⌘-", "Zoom the timeline"),
+    ("⌘1 … ⌘0", "Open a sidebar page"),
+    ("⌘L", "Open the agent"),
+    ("⌘\\", "Show or hide the sidebar"),
+];
+
+fn shortcuts_tip() -> String {
+    SHORTCUTS.iter().map(|(keys, what)| format!("{keys}  {what}")).collect::<Vec<_>>().join("\n")
+}
+
 pub struct Editor {
     /// Opened straight after recording: closing asks whether to keep it.
     pub fresh_recording: bool,
@@ -1409,7 +1437,7 @@ impl Editor {
                         _ => {}
                     }
                     ui.add_space(6.0);
-                    widgets::icon_button(ui, widgets::Icon::Command, 16.0, "Shortcuts: Space play · S split · R record voice-over · T title · I image or video · M mask · ⌥↑↓ audio layer · ⌫ delete · ⌘Z undo · ⌘S save · ⌘⇧E export · [ ] jump cuts · ⌘1…⌘0 sidebar · ⌘L agent · ⌘\\ toggle sidebar");
+                    widgets::icon_button(ui, widgets::Icon::Command, 16.0, &shortcuts_tip());
                     if let Some((s, t)) = &self.status {
                         if t.elapsed().as_secs() < 4 {
                             ui.label(RichText::new(s).color(theme::p().text_dim));

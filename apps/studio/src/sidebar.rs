@@ -1923,6 +1923,12 @@ fn narration_ui(ed: &mut Editor, ui: &mut egui::Ui) {
         let size_mb = sf_tts::download_size() as f64 / 1e6;
         if downloading {
             narration_status(ed, ui);
+        } else if sf_tts::bundled_dir().is_some() {
+            widgets::hint(ui, "Kokoro comes with ScreenForge: nothing to download, and it works offline.");
+            // left by a version that downloaded it
+            if sf_tts::has_download() && ui.add_enabled_ui(work.is_none(), |ui| widgets::secondary_button(ui, "Remove the old download")).inner.on_hover_text(format!("An earlier version downloaded Kokoro ({size_mb:.0} MB). It is not needed any more.")).clicked() {
+                ed.narration.remove();
+            }
         } else if ed.narration.is_downloaded() {
             widgets::hint(ui, &format!("Kokoro is downloaded ({size_mb:.0} MB) and works offline."));
             if ui.add_enabled_ui(work.is_none(), |ui| widgets::secondary_button(ui, "Remove download")).inner.on_hover_text("Free the space; it is downloaded again when you next narrate").clicked() {

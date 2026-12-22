@@ -475,7 +475,7 @@ impl Workspace {
             "update_zoom" => self.update_zoom(input),
             "add_auto_zooms" => {
                 if self.auto_zooms.is_empty() {
-                    return Err("the recording has no clicks to zoom to".into());
+                    return Err("The recording has no clicks to zoom to.".into());
                 }
                 let keep = input.get("keep_existing").and_then(Value::as_bool).unwrap_or(false);
                 let lane = if keep { self.zoom_lane() } else { vec![] };
