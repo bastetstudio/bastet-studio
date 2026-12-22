@@ -854,7 +854,8 @@ impl Workspace {
             if ["/id", "/version", "/createdAt"].contains(&path) {
                 return Err(format!("{path} cannot be changed"));
             }
-            apply_op(&mut doc, kind, path, op.get("value").cloned())?;
+            let value = op.get("value").cloned().map(|v| complete_setting(&doc, path, v));
+            apply_op(&mut doc, kind, path, value)?;
             paths.push(path.to_string());
         }
         let project: Project = serde_json::from_value(doc).map_err(|e| format!("the patched project is not valid: {e}"))?;
@@ -872,6 +873,32 @@ impl Workspace {
 
 fn unescape(token: &str) -> String {
     token.replace("~1", "/").replace("~0", "~")
+}
+
+/// A group of settings is often written with only the fields that change
+/// (`/config/styles/background` = `{type, systemName}`). The project needs every field, so those
+/// left out keep their current value. Only objects under `/config` that exist already; lists and
+/// single values are replaced as they are.
+fn complete_setting(doc: &Value, path: &str, value: Value) -> Value {
+    if !path.starts_with("/config/") {
+        return value;
+    }
+    fn fill(current: &Value, mut value: Value) -> Value {
+        if let (Value::Object(cur), Value::Object(new)) = (current, &mut value) {
+            for (k, c) in cur {
+                let v = match new.remove(k) {
+                    Some(v) => fill(c, v),
+                    None => c.clone(),
+                };
+                new.insert(k.clone(), v);
+            }
+        }
+        value
+    }
+    match doc.pointer(path) {
+        Some(current) => fill(current, value),
+        None => value,
+    }
 }
 
 /// One JSON Patch (RFC 6902) `add` / `replace` / `remove` on `doc`.
@@ -932,6 +959,28 @@ mod tests {
 
     fn duration(w: &Workspace) -> f64 {
         w.timeline().duration_ms()
+    }
+
+    #[test]
+    fn a_settings_group_keeps_the_fields_left_out() {
+        let mut w = ws();
+        w.project.config.styles.background.blur = 12.0;
+        let color = w.project.config.styles.background.color.clone();
+        w.run("patch_project", &json!({ "ops": [{ "op": "replace", "path": "/config/styles/background", "value": { "type": "system", "systemName": "Aurora/nebula.jpg" } }] })).unwrap();
+        let b = &w.project.config.styles.background;
+        assert_eq!((b.kind.as_str(), b.system_name.as_deref(), b.blur), ("system", Some("Aurora/nebula.jpg"), 12.0));
+        assert_eq!(b.color, color);
+
+        // nested groups too: new stops keep the gradient's direction, and the list is replaced whole
+        let (start, stops) = (b.gradient.start, json!([{ "color": "#0f172a", "at": 0 }, { "color": "#1e1b4b", "at": 0.5 }, { "color": "#000000", "at": 1 }]));
+        w.run("patch_project", &json!({ "ops": [{ "op": "add", "path": "/config/styles/background", "value": { "type": "gradient", "gradient": { "stops": stops } } }] })).unwrap();
+        let b = &w.project.config.styles.background;
+        assert_eq!((b.kind.as_str(), b.gradient.start, b.gradient.stops.len()), ("gradient", start, 3));
+
+        // a wrong type is still an error, and leaves the project alone
+        let before = w.project.clone();
+        assert!(w.run("patch_project", &json!({ "ops": [{ "op": "replace", "path": "/config/styles/background", "value": { "blur": "a lot" } }] })).is_err());
+        assert_eq!(w.project, before);
     }
 
     #[test]
