@@ -974,7 +974,8 @@ impl AgentPanel {
                         ed.transcribe.start(ed.path.clone());
                     }
                 }
-                Ok(Msg::Event(Event::Text(t))) => self.log.push(Entry::Assistant(t)),
+                // the panel shows plain text: Markdown's bold marks would show as they are
+                Ok(Msg::Event(Event::Text(t))) => self.log.push(Entry::Assistant(t.replace("**", ""))),
                 Ok(Msg::Event(Event::Step { summary, failed })) => self.log.push(Entry::Step { text: summary, failed }),
                 Ok(Msg::Event(Event::Usage(u))) => self.usage.add(u),
                 Ok(Msg::Event(Event::Credits(c))) => self.credits = Some(c),

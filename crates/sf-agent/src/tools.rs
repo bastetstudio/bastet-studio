@@ -514,6 +514,13 @@ impl Workspace {
                 }
                 let tl = self.timeline();
                 let dur = tl.duration_ms();
+                // a title card has no recording under it: the frame would be of something else
+                if let Some(t) = times.iter().find(|t| tl.span_at_output(t.clamp(0.0, (dur - 1.0).max(0.0))).is_some_and(|s| s.card)).copied() {
+                    return Ok(Outcome::read(
+                        json!({ "note": format!("{} is on a title card. These stills show the raw recording, and a card has none; its titles and overlays are listed by get_project.", clock(t)) }),
+                        "Checked the title card",
+                    ));
+                }
                 let source: Vec<f64> = times.iter().map(|t| tl.output_to_source(t.clamp(0.0, (dur - 1.0).max(0.0))).ok_or_else(|| format!("{} is outside the video", clock(*t)))).collect::<Result<_, _>>()?;
                 let images = self.host()?.screen_frames(&source)?;
                 let labels: Vec<Value> = times.iter().map(|t| json!(clock(*t))).collect();

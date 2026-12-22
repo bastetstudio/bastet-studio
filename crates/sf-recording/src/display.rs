@@ -118,6 +118,15 @@ pub fn follow_crop(window: Rect, size: (f64, f64), display: Rect) -> Rect {
     Rect { x, y, width: w, height: h }
 }
 
+/// Is a window of the recorded window's app part of it: a menu, popover or tooltip (above the
+/// normal `layer`), or a sheet (over the recorded window at `target`)? None of these has a
+/// title; the app's other windows, floating ones too, do.
+#[cfg(any(target_os = "macos", test))]
+fn belongs_to_window(layer: i32, titled: bool, frame: Rect, target: Rect) -> bool {
+    let inside = frame.x >= target.x && frame.y >= target.y && frame.x + frame.width <= target.x + target.width && frame.y + frame.height <= target.y + target.height;
+    !titled && (layer > 0 || (layer == 0 && inside))
+}
+
 /// How far in from a window's corner its rounding is looked for, in pixels.
 #[cfg(any(target_os = "macos", test))]
 const CORNER_PX: usize = 80;
@@ -625,15 +634,17 @@ mod windows_impl {
 
 #[cfg(target_os = "macos")]
 mod imp {
+    use std::collections::HashSet;
     use std::path::Path;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
     use std::thread::JoinHandle;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use crossbeam_channel::{bounded, unbounded, Sender};
     use parking_lot::Mutex;
     use screencapturekit::cg::CGRect;
+    use sf_project::schema::common::Rect;
     use screencapturekit::cm::{CMSampleBuffer, CMSampleBufferExt, CMSampleBufferSCExt, SCFrameStatus};
     use screencapturekit::cv::CVPixelBufferLockFlags;
     use screencapturekit::shareable_content::SCShareableContent;
@@ -657,8 +668,8 @@ mod imp {
 
     struct FrameHandler {
         store: Arc<FrameStore>,
-        /// One window is recorded, on nothing: its rounded corners are see-through.
-        window_only: bool,
+        /// Set when one window is recorded: keeps out frames that may show another one.
+        guard: Option<Arc<WindowGuard>>,
     }
 
     impl SCStreamOutputTrait for FrameHandler {
@@ -685,10 +696,14 @@ mod imp {
                 }
                 buf.extend_from_slice(&src[start..start + row]);
             }
-            if self.window_only {
-                super::fill_corners(&mut buf, w, h);
+            match &self.guard {
+                Some(guard) => {
+                    // a window on its own: nothing is drawn outside its rounded corners
+                    super::fill_corners(&mut buf, w, h);
+                    guard.put(buf, &self.store);
+                }
+                None => self.store.put(buf),
             }
-            self.store.put(buf);
         }
     }
 
@@ -738,10 +753,73 @@ mod imp {
             .map_err(|e| Error::Capture(format!("content filter: {e}")))
     }
 
-    /// The capture of one window: the display with nothing on it but that window (its sheets
-    /// come with it) and `popups`, the app's open menus. Whatever covers the window on screen,
-    /// and the desktop behind it, stays out of the recording.
-    fn window_filter(display_id: u32, window_id: u32, popups: &[u32]) -> Result<SCContentFilter> {
+    /// Keeps other windows out of a window recording. They are left out of the capture one by
+    /// one (asking ScreenCaptureKit for the one window instead makes macOS draw a sharing badge
+    /// over its close, minimise and zoom buttons), so a window that opens while recording shows
+    /// until the capture is updated: frames that arrive meanwhile are held back.
+    struct WindowGuard {
+        /// Windows the capture in use was built with, shown or left out.
+        known: Mutex<HashSet<u32>>,
+        /// When the capture was last updated.
+        updated: Mutex<Option<Instant>>,
+        /// The newest frame held back. ScreenCaptureKit sends a frame only when the picture
+        /// changes, so this may be the last one for a while.
+        held: Mutex<Option<Vec<u8>>>,
+    }
+
+    /// ScreenCaptureKit reports an update as done a few frames before the picture follows.
+    const SETTLE: Duration = Duration::from_millis(120);
+
+    impl WindowGuard {
+        fn new(known: HashSet<u32>) -> Arc<Self> {
+            Arc::new(WindowGuard { known: Mutex::new(known), updated: Mutex::new(None), held: Mutex::new(None) })
+        }
+
+        /// Is a window on screen that the capture does not know?
+        fn stale(&self) -> bool {
+            let known = self.known.lock();
+            crate::discover::on_screen_window_ids().iter().any(|id| !known.contains(id))
+        }
+
+        fn clean(&self) -> bool {
+            self.updated.lock().is_none_or(|t| t.elapsed() >= SETTLE) && !self.stale()
+        }
+
+        /// Take a new frame: into `store`, or held back while another window may be on it.
+        fn put(&self, frame: Vec<u8>, store: &FrameStore) {
+            let mut held = self.held.lock();
+            if self.clean() {
+                *held = None;
+                store.put(frame);
+            } else {
+                *held = Some(frame);
+            }
+        }
+
+        /// Let the held frame go once the capture has settled. No newer one came, so it shows
+        /// what the capture shows now.
+        fn release(&self, store: &FrameStore) {
+            let mut held = self.held.lock();
+            if held.is_some() && self.clean() {
+                if let Some(frame) = held.take() {
+                    store.put(frame);
+                }
+            }
+        }
+
+        /// The stream now captures with a filter that knows these windows.
+        fn set_known(&self, known: HashSet<u32>) {
+            *self.updated.lock() = Some(Instant::now());
+            *self.known.lock() = known;
+        }
+    }
+
+    /// The capture of one window: the display without every other window, the desktop behind
+    /// included. The window's own menus and sheets stay. Also gives the windows it was built with.
+    fn window_filter(display_id: u32, window_id: u32, excluded: &[u32]) -> Result<(SCContentFilter, HashSet<u32>)> {
+        // first the ids on screen: a window ScreenCaptureKit does not list cannot be left out,
+        // and must not hold the recording up for good
+        let mut known: HashSet<u32> = crate::discover::on_screen_window_ids().into_iter().collect();
         let content = SCShareableContent::get().map_err(|e| Error::Capture(format!("shareable content: {e}")))?;
         let display = content
             .displays()
@@ -749,26 +827,36 @@ mod imp {
             .find(|d| d.display_id() == display_id)
             .ok_or_else(|| Error::InvalidConfig(format!("display {display_id} not capturable")))?;
         let windows = content.windows();
-        if !windows.iter().any(|w| w.window_id() == window_id) {
-            return Err(Error::InvalidConfig("the window to record is no longer open".into()));
-        }
-        let included: Vec<_> = windows.iter().filter(|w| w.window_id() == window_id || popups.contains(&w.window_id())).collect();
-        SCContentFilter::create()
+        let target = windows
+            .iter()
+            .find(|w| w.window_id() == window_id)
+            .ok_or_else(|| Error::InvalidConfig("the window to record is no longer open".into()))?;
+        let pid = target.owning_application().map(|a| a.process_id());
+        let area = rect(target.frame());
+        let others: Vec<_> = windows
+            .iter()
+            .filter(|w| {
+                let same_app = pid.is_some() && w.owning_application().map(|a| a.process_id()) == pid;
+                let titled = w.title().is_some_and(|t| !t.is_empty());
+                let part = same_app && !excluded.contains(&w.window_id()) && super::belongs_to_window(w.window_layer(), titled, rect(w.frame()), area);
+                w.window_id() != window_id && !part
+            })
+            .collect();
+        known.extend(windows.iter().map(|w| w.window_id()));
+        let filter = SCContentFilter::create()
             .with_display(&display)
-            .with_including_windows(&included)
+            .with_excluding_windows(&others)
             .build()
-            .map_err(|e| Error::Capture(format!("content filter: {e}")))
+            .map_err(|e| Error::Capture(format!("content filter: {e}")))?;
+        Ok((filter, known))
     }
 
-    /// The open menus of the recorded window's app, without the windows kept out of the capture.
-    fn popups(window_id: u32, excluded: &[u32]) -> Vec<u32> {
-        let mut ids = crate::discover::window_popups(window_id);
-        ids.retain(|id| !excluded.contains(id));
-        ids
+    fn rect(r: CGRect) -> Rect {
+        Rect { x: r.origin.x, y: r.origin.y, width: r.size.width, height: r.size.height }
     }
 
     /// A window recording's capture following the window: a thread that moves the stream's
-    /// source rect to the window and notes each move, and lets the app's menus in as they open.
+    /// source rect to the window and notes each move, and leaves out the windows that open meanwhile.
     struct Follow {
         stop: Arc<AtomicBool>,
         thread: Option<JoinHandle<()>>,
@@ -776,7 +864,7 @@ mod imp {
     }
 
     impl Follow {
-        fn start(stream: SCStream, config: SCStreamConfiguration, window_id: u32, excluded: Vec<u32>, mut shown: Vec<u32>, plan: &DisplayPlan, log: RecLog) -> Option<Self> {
+        fn start(stream: SCStream, config: SCStreamConfiguration, window_id: u32, excluded: Vec<u32>, guard: Arc<WindowGuard>, store: Arc<FrameStore>, plan: &DisplayPlan, log: RecLog) -> Option<Self> {
             let mut crop = plan.crop?;
             let display_id = plan.display_id;
             let display = crate::discover::displays().into_iter().find(|d| d.id == display_id)?.bounds_points;
@@ -788,17 +876,17 @@ mod imp {
                     let mut config = config;
                     while !stop_t.load(Ordering::Relaxed) {
                         std::thread::sleep(FOLLOW_INTERVAL);
-                        let open = popups(window_id, &excluded);
-                        if open != shown {
-                            // a closed menu can stay in the filter: it draws nothing
-                            if open.iter().any(|id| !shown.contains(id)) {
-                                let updated = window_filter(display_id, window_id, &open).and_then(|f| stream.update_content_filter(&f).map_err(|e| Error::Capture(e.to_string())));
-                                if let Err(e) = updated {
-                                    log.warning(COMPONENT, format!("Could not add a menu to the capture: {e}"));
-                                }
+                        if guard.stale() {
+                            match window_filter(display_id, window_id, &excluded) {
+                                Ok((filter, known)) => match stream.update_content_filter(&filter) {
+                                    Ok(()) => guard.set_known(known),
+                                    Err(e) => log.warning(COMPONENT, format!("Could not leave a new window out: {e}")),
+                                },
+                                // the window was closed: the last frame stays
+                                Err(e) => log.debug(COMPONENT, format!("Could not look at the open windows: {e}")),
                             }
-                            shown = open;
                         }
+                        guard.release(&store);
                         // gone (closed, or on another Space): keep the last place
                         let Some(window) = crate::discover::window_bounds(window_id) else { continue };
                         let next = super::follow_crop(window, (crop.width, crop.height), display);
@@ -839,10 +927,12 @@ mod imp {
                 CaptureTarget::Area { .. } => cfg.follow_window,
                 _ => None,
             };
-            let menus = window.map(|id| popups(id, &cfg.exclude_window_ids)).unwrap_or_default();
-            let filter = match window {
-                Some(id) => window_filter(plan.display_id, id, &menus)?,
-                None => display_filter(cfg, plan.display_id)?,
+            let (filter, guard) = match window {
+                Some(id) => {
+                    let (filter, known) = window_filter(plan.display_id, id, &cfg.exclude_window_ids)?;
+                    (filter, Some(WindowGuard::new(known)))
+                }
+                None => (display_filter(cfg, plan.display_id)?, None),
             };
 
             let mut config = SCStreamConfiguration::new()
@@ -874,7 +964,7 @@ mod imp {
             let mut stream = SCStream::new_with_delegate(&filter, &config, callbacks).map_err(|e| Error::Capture(format!("SCStream: {e}")))?;
             let store = Arc::new(FrameStore::new(plan.width_px as usize, plan.height_px as usize));
             stream
-                .add_output_handler(FrameHandler { store: store.clone(), window_only: window.is_some() }, SCStreamOutputType::Screen)
+                .add_output_handler(FrameHandler { store: store.clone(), guard: guard.clone() }, SCStreamOutputType::Screen)
                 .map_err(|e| Error::Capture(format!("output handler: {e}")))?;
             if let Some(h) = system_audio {
                 stream.add_output_handler(h, SCStreamOutputType::Audio).map_err(|e| Error::Capture(format!("audio handler: {e}")))?;
@@ -888,8 +978,19 @@ mod imp {
             );
             stream.start_capture().map_err(|e| Error::Capture(format!("start capture: {e}")))?;
 
+            let mut follow = match (window, guard) {
+                (Some(id), Some(guard)) => Follow::start(stream.clone(), follow_config, id, cfg.exclude_window_ids.clone(), guard, store.clone(), &plan, log.clone()),
+                _ => None,
+            };
+            if let Some(id) = window {
+                log.notice(COMPONENT, format!("Following window {id}: {}", if follow.is_some() { "on" } else { "could not start" }));
+            }
+
             // Wait for the first frame so a session never starts without content.
             if !store.wait_first(Duration::from_secs(3)) {
+                if let Some(f) = &mut follow {
+                    f.stop();
+                }
                 let _ = stream.stop_capture();
                 return Err(Error::Capture("no frames received from ScreenCaptureKit".into()));
             }
@@ -914,10 +1015,6 @@ mod imp {
                 .name("sf-frame-repeater".into())
                 .spawn(move || rep.run())
                 .map_err(|source| Error::Io { path: "thread".into(), source })?;
-            let follow = window.and_then(|id| Follow::start(stream.clone(), follow_config, id, cfg.exclude_window_ids.clone(), menus, &plan, log.clone()));
-            if let Some(id) = window {
-                log.notice(COMPONENT, format!("Following window {id}: {}", if follow.is_some() { "on" } else { "could not start" }));
-            }
             Ok(DisplayRecorder { source: Source::Screen(stream), store, tx, repeater: Some(repeater), error, follow, plan, encoder })
         }
 
@@ -1063,6 +1160,18 @@ mod tests {
         assert_eq!((p.width_px, p.height_px), (4096, 2304));
         assert!((p.recording_scale - 0.625).abs() < 1e-9);
         assert!(p.crop.is_none());
+    }
+
+    #[test]
+    fn menus_and_sheets_belong_to_the_recorded_window() {
+        let target = Rect { x: 100.0, y: 100.0, width: 600.0, height: 400.0 };
+        let sheet = Rect { x: 200.0, y: 130.0, width: 300.0, height: 150.0 };
+        assert!(belongs_to_window(101, false, Rect { x: 650.0, ..sheet }, target), "a menu may reach outside the window");
+        assert!(belongs_to_window(0, false, sheet, target), "a sheet");
+        assert!(!belongs_to_window(0, true, sheet, target), "another window of the app on top");
+        assert!(!belongs_to_window(3, true, sheet, target), "a floating window of the app");
+        assert!(!belongs_to_window(0, false, Rect { x: 500.0, ..sheet }, target), "an untitled window beside it");
+        assert!(!belongs_to_window(-1, false, sheet, target), "the desktop");
     }
 
     #[test]
