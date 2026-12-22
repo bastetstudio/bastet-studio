@@ -68,6 +68,8 @@ RYKO is a made-up product. The AI made up the specs too, and says so in its answ
 
 Everything the AI editor does is yours to do by hand: a recorder and a timeline editor in one window. No Electron, no web view; the compositor runs on the GPU and the UI is drawn natively.
 
+A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. Watch it with narration
+
 AI editing agent new
 
 ### Edit by asking
@@ -140,7 +142,7 @@ Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash 
 
 Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of ScreenForge’s AI credits.
 
-Recorded, edited and exported by Claude Code through ScreenForge, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
+The same edit, made by Claude Code through ScreenForge. Each change lands on the timeline, where you can undo or adjust it. Waits are cut.
 
 Record
 
