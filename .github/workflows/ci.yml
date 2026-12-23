@@ -6,6 +6,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# a new push to a PR cancels its older run, which would hold a scarce macOS runner;
+# runs on main are each their own group and always finish
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   test:
     name: Build & test (macOS)
