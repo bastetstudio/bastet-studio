@@ -171,14 +171,16 @@ impl Format {
         let (l, t, r, b) = self.safe01();
         let (l, r) = (l + Self::PAD, r - Self::PAD);
         let w = width01.min(r - l);
+        // text that fills the room leaves both limits at the same place, and rounding can put
+        // them the wrong way round, which `clamp` panics on: the middle is right then
+        let within = |v: f64, lo: f64, hi: f64| if lo <= hi { v.clamp(lo, hi) } else { (lo + hi) / 2.0 };
         let x = match align {
-            "left" => x.clamp(l, r - w),
-            "right" => x.clamp(l + w, r),
+            "left" => within(x, l, r - w),
+            "right" => within(x, l + w, r),
             // centred text keeps its centre when the line fits there, else moves in just enough
-            _ => x.clamp(l + w / 2.0, r - w / 2.0),
+            _ => within(x, l + w / 2.0, r - w / 2.0),
         };
-        let (lo, hi) = (t + height01 / 2.0, b - height01 / 2.0);
-        (x, if lo <= hi { y.clamp(lo, hi) } else { (t + b) / 2.0 })
+        (x, within(y, t + height01 / 2.0, b - height01 / 2.0))
     }
 
     pub fn json(&self) -> Value {

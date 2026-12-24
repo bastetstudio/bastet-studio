@@ -870,6 +870,23 @@ mod tests {
     }
 
     #[test]
+    fn a_line_as_wide_as_the_safe_area_fits_every_format() {
+        use crate::host::FORMATS;
+        for f in &FORMATS {
+            let (l, t, r, b) = f.safe01();
+            for align in ["left", "center", "right"] {
+                // exactly the room there is, and more than there is; asked for at both edges
+                for width in [f.text_width01(), 2.0] {
+                    for (x, y) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
+                        let (px, py) = f.place(align, x, y, width, 0.1);
+                        assert!(px >= l && px <= r && py >= t && py <= b, "{} {align} {width}: {px}, {py}", f.key);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_platform_format_keeps_text_in_its_safe_area() {
         use crate::host::Format;
         let mut p = Project::new("T");
