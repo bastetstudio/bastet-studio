@@ -194,7 +194,7 @@ impl Server {
                 let name = params["name"].as_str().unwrap_or_default().to_string();
                 let args = params.get("arguments").cloned().filter(Value::is_object).unwrap_or_else(|| json!({}));
                 let progress = params["_meta"]["progressToken"].clone();
-                Ok(match self.call(&name, args, &progress) {
+                Ok(match self.call_guarded(&name, args, &progress) {
                     Ok(content) => json!({ "content": content, "isError": false }),
                     Err(e) => json!({ "content": [text(format!("{e:#}"))], "isError": true }),
                 })
@@ -239,6 +239,23 @@ impl Server {
             self.open.insert(path.to_path_buf(), Open { session, host, stamp: now, earlier, chat });
         }
         Ok(self.open.get_mut(path).expect("open"))
+    }
+
+    /// [`Server::call`], with a panic in the tool turned into that call's error: a bug in one
+    /// tool must not end the server, and with it a running recording and the other projects.
+    fn call_guarded(&mut self, name: &str, args: Value, progress: &Value) -> Result<Vec<Value>> {
+        let panic = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.call(name, args, progress))) {
+            Ok(result) => return result,
+            Err(panic) => panic,
+        };
+        // what the tool was changing may be half done: read the projects from the disk again
+        // (their undo history stays), on a new graphics device
+        self.gpu = None;
+        for open in self.open.values_mut() {
+            open.stamp = None;
+        }
+        let why = panic.downcast_ref::<String>().map(String::as_str).or_else(|| panic.downcast_ref::<&str>().copied()).unwrap_or("no message");
+        Err(anyhow!("{name} stopped on a bug in ScreenForge (panic: {why}). The server is still running. Look at the project with get_project before going on: the tool may have saved a part of its work. The same call will likely fail again."))
     }
 
     fn call(&mut self, name: &str, mut args: Value, progress: &Value) -> Result<Vec<Value>> {
@@ -293,6 +310,9 @@ impl Server {
             }
             "list_templates" => Ok(vec![text(json!({ "yours": templates::user_folder().map(|f| templates::user_templates(&f)).unwrap_or_default().iter().map(|t| json!({ "template": t.name, "about": "A template the user saved from a project: new_from_template with this name copies it as a new project (hook, beats and end are not taken: change its titles afterwards with get_project and update_clip)." })).collect::<Vec<_>>(), "templates": templates::TEMPLATES.iter().map(templates::Template::json).collect::<Vec<_>>(), "cardCanvas": { "width": templates::CARD_W, "height": templates::CARD_H }, "cards": templates::card_guide() }).to_string())]),
             "new_from_template" => self.new_from_template(&args, &|_, _| {}),
+            // a tool with a bug in it, for the tests
+            #[cfg(test)]
+            "panic" => panic!("min > max: {}", args["why"]),
             "import_video" => {
                 let src = args["source"].as_str().ok_or_else(|| anyhow!("`source` is required"))?;
                 let src = if sf_recording::loom::is_link(src) { src.to_string() } else { expand(src).to_string_lossy().into_owned() };
@@ -1220,6 +1240,40 @@ mod tests {
                 assert_eq!(areas.last(), Some(&panel), "{platform} {card}: the panel is not at the back: {areas:?}");
             }
         }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A bug in one tool is that call's error: the server answers, and goes on with the project
+    /// as it was last saved, undo history included.
+    #[test]
+    fn a_panicking_tool_does_not_end_the_server() {
+        use sf_project::tracks::SceneTracksExt as _;
+        let mut s = Server { gpu: None, open: HashMap::new(), recording: None };
+        let call = |s: &mut Server, tool: &str, args: Value| {
+            let r = s.handle(&json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": tool, "arguments": args } })).unwrap();
+            assert_eq!(r["id"], 7);
+            (r["result"]["isError"].as_bool().unwrap(), r["result"]["content"][0]["text"].as_str().unwrap().to_string())
+        };
+        let (failed, said) = call(&mut s, "panic", json!({ "why": "rounding" }));
+        assert!(failed && said.contains("panic") && said.contains("min > max") && said.contains("rounding"), "{said}");
+        assert_eq!(s.handle(&json!({ "jsonrpc": "2.0", "id": 8, "method": "ping" })).unwrap()["result"], json!({}));
+
+        if sf_media::ffmpeg::ffmpeg_cmd().is_err() || s.gpu().is_err() {
+            eprintln!("skipped the rest: no ffmpeg or no graphics device on this computer");
+            return;
+        }
+        let folder = std::env::temp_dir().join(format!("sf-panic-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = from_template("quick-tip", Some("panic"), Some(&folder), Some(json!({ "beats": [{ "line1": "One" }] })), &|_, _| {}).unwrap();
+        let titles = |s: &Server| s.open[&path].session.pkg.project.scenes[0].tracks().iter().flat_map(|t| t.clips.clone()).filter_map(|c| c.text).map(|t| t.content).collect::<Vec<_>>();
+        assert!(!call(&mut s, "add_title", json!({ "project": path, "content": "Kept", "start_ms": 0 })).0);
+        // half an edit that was never saved
+        s.open.get_mut(&path).unwrap().session.pkg.project.scenes[0].set_tracks(vec![]);
+        assert!(call(&mut s, "panic", json!({})).0);
+        assert!(!call(&mut s, "get_project", json!({ "project": path })).0);
+        assert!(titles(&s).iter().any(|t| t == "Kept"), "the project is read from the disk again");
+        assert!(!call(&mut s, "undo_answers", json!({ "project": path })).0);
+        assert!(!titles(&s).iter().any(|t| t == "Kept"), "the edit before the panic can still be undone");
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }
