@@ -460,10 +460,10 @@ impl Server {
             // each shape an overlay of its own, each piece of text a title
             let place = |run: &mut dyn FnMut(&str, Value) -> Result<Value>, els: &[Element], area: [f64; 4], canvas_h: f64, at: f64, len: f64, anim: &str, group: &str| -> Result<()> {
                 let [ax, ay, aw, ah] = area;
-                // the first track is drawn on top: words go in first, then the shapes from the
-                // front one to the panel at the back, so each lands under the ones before it
+                // a new overlay goes over the ones it overlaps: the shapes go in as they are
+                // listed, from the panel at the back to the front one
                 let mut order: Vec<usize> = (0..els.len()).filter(|i| matches!(els[*i], Element::Text { .. })).collect();
-                order.extend((0..els.len()).rev().filter(|i| matches!(els[*i], Element::Shape { .. })));
+                order.extend((0..els.len()).filter(|i| matches!(els[*i], Element::Shape { .. })));
                 for i in order {
                     let e = &els[i];
                     // a little later each, so the card builds up
@@ -1185,5 +1185,41 @@ mod tests {
         }
         let r = s.handle(&json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "cut", "arguments": { "project": "/nonexistent.screenforge", "ranges": [] } } })).unwrap();
         assert_eq!(r["result"]["isError"], true);
+    }
+
+    /// A template video for every platform: long lines do not stop it, and each card's panel is
+    /// behind its rows (it once covered their ticks and highlights).
+    #[test]
+    fn templates_are_made_for_every_platform_with_panels_behind_their_rows() {
+        use sf_project::tracks::SceneTracksExt as _;
+        if sf_media::ffmpeg::ffmpeg_cmd().is_err() {
+            eprintln!("skipped: no ffmpeg on this computer");
+            return;
+        }
+        let folder = std::env::temp_dir().join(format!("sf-template-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for platform in ["tiktok", "reels", "shorts"] {
+            let spec = json!({
+                "platform": platform,
+                "hook": { "line1": "Is this long line worth it", "line2": "in every format?" },
+                "beats": [
+                    { "line1": "A checklist", "card": { "type": "checklist", "label": "ROWS", "rows": ["One", "Two", "Three"] } },
+                    { "line1": "A comparison", "card": { "type": "compare", "label": "TEST", "left": { "label": "Before", "value": "5 s" }, "right": { "label": "After", "value": "1 s" } } },
+                    { "line1": "A list", "card": { "type": "list", "label": "ROWS", "rows": ["One", "Two", "Three", "Four"] } },
+                ],
+                "end": { "title": "ScreenForge", "cta": "Try it" },
+            });
+            let path = from_template("feature-short", Some(platform), Some(&folder), Some(spec), &|_, _| {}).unwrap();
+            let project = sf_project::ProjectPackage::open(&path).unwrap().project;
+            let tracks = project.scenes[0].tracks();
+            for (card, rows) in [("card 1", 3), ("card 2", 2), ("card 3", 4)] {
+                // the card's artwork from front to back (the first track is drawn on top)
+                let areas: Vec<f64> = tracks.iter().flat_map(|t| &t.clips).filter(|c| c.text.is_none() && c.group() == Some(card)).map(|c| c.rect01.map(|r| r.width * r.height).unwrap()).collect();
+                assert_eq!(areas.len(), rows + 1, "{platform} {card}");
+                let panel = areas.iter().copied().fold(0.0, f64::max);
+                assert_eq!(areas.last(), Some(&panel), "{platform} {card}: the panel is not at the back: {areas:?}");
+            }
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }
