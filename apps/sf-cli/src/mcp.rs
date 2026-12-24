@@ -98,7 +98,16 @@ fn expand(path: &str) -> PathBuf {
         Ok(rest) => std::env::var_os("HOME").map(|h| PathBuf::from(h).join(rest)).unwrap_or(p.clone()),
         Err(_) => p,
     };
-    std::fs::canonicalize(&p).unwrap_or(p)
+    std::fs::canonicalize(&p).map(plain_path).unwrap_or(p)
+}
+
+/// Windows gives a canonical path as `\\?\C:\…`, and ffmpeg finds none of a recording's segments
+/// through one: the ordinary `C:\…`. Network paths and every other path stay as they are.
+fn plain_path(p: PathBuf) -> PathBuf {
+    match p.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => p,
+    }
 }
 
 fn text(s: impl Into<String>) -> Value {
@@ -1165,6 +1174,15 @@ mod tests {
     }
 
     #[test]
+    fn windows_paths_are_ones_ffmpeg_can_open() {
+        let plain = |p: &str| plain_path(PathBuf::from(p)).to_string_lossy().into_owned();
+        assert_eq!(plain(r"\\?\C:\Users\me\a.screenforge"), r"C:\Users\me\a.screenforge");
+        for same in [r"\\?\UNC\server\share\a.screenforge", r"C:\Users\me\a.screenforge", "/home/me/a.screenforge"] {
+            assert_eq!(plain(same), same);
+        }
+    }
+
+    #[test]
     fn tools_are_valid_and_unique() {
         let tools = tool_list();
         let mut names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
@@ -1212,8 +1230,8 @@ mod tests {
     #[test]
     fn templates_are_made_for_every_platform_with_panels_behind_their_rows() {
         use sf_project::tracks::SceneTracksExt as _;
-        if sf_media::ffmpeg::ffmpeg_cmd().is_err() {
-            eprintln!("skipped: no ffmpeg on this computer");
+        if sf_media::ffmpeg::ffmpeg_cmd().is_err() || Gpu::headless().is_err() {
+            eprintln!("skipped: no ffmpeg or no graphics device on this computer");
             return;
         }
         let folder = std::env::temp_dir().join(format!("sf-template-test-{}", std::process::id()));
