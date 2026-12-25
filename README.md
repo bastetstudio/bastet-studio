@@ -98,7 +98,7 @@ Windows 10 version 2004 or later; ffmpeg is included. Recording uses the Desktop
 cursor, clicks, keystrokes and system audio (WASAPI loopback) like the macOS build. The
 download is signed by Smartloop Inc. via Azure Trusted Signing; if SmartScreen still asks, choose "More info" → "Run anyway".
 
-**Homebrew (macOS and Linux):** `brew install bastetstudio/tap/screenforge` installs the same builds
+**Homebrew (macOS and Linux):** `brew install bastetstudio/tap/bastet-studio` installs the same builds
 (the app into /Applications on a Mac, a `screenforge` command on Linux), and `brew upgrade`
 picks up new releases a few hours after they are published. The tap moved from `zot24/tap` to
 [bastetstudio/homebrew-tap](https://github.com/bastetstudio/homebrew-tap); Homebrew moves

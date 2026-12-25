@@ -7,7 +7,7 @@ agent how to record and edit. Everything runs on your computer, and Bastet Studi
 tokens of its own.
 
 You need Bastet Studio 0.1.66 or later, installed on macOS from
-[bastet.studio](https://bastet.studio) or with `brew install bastetstudio/tap/screenforge`
+[bastet.studio](https://bastet.studio) or with `brew install bastetstudio/tap/bastet-studio`
 (macOS and Linux).
 
 ## Claude Code

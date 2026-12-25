@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Point bastetstudio/homebrew-tap's ScreenForge cask at the build just published to
+# Point bastetstudio/homebrew-tap's bastet-studio cask at the build just published to
 # https://dl.screenforge.studio. Called from .github/workflows/release.yml after
 # scripts/publish-dl.sh.
 #
@@ -36,7 +36,7 @@ export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
 export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
 
 git clone --depth 1 https://github.com/bastetstudio/homebrew-tap.git "$WORKDIR"
-CASK="$WORKDIR/Casks/screenforge.rb"
+CASK="$WORKDIR/Casks/bastet-studio.rb"
 CUR=$(sed -nE 's/^  version "(.*)"/\1/p' "$CASK")
 if [ "$VER" = "$CUR" ]; then
   echo "homebrew cask already at $VER"
@@ -60,6 +60,6 @@ grep -q "$LINUX" "$CASK"
 git -C "$WORKDIR" diff
 git -C "$WORKDIR" config user.name "github-actions[bot]"
 git -C "$WORKDIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git -C "$WORKDIR" commit -am "screenforge $VER"
+git -C "$WORKDIR" commit -am "bastet-studio $VER"
 git -C "$WORKDIR" push origin HEAD:main
-echo "homebrew-tap updated to screenforge $VER"
+echo "homebrew-tap updated to bastet-studio $VER"
