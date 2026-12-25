@@ -356,13 +356,14 @@ impl Compositor {
                     draws.push((p, self.white.clone(), None));
                 }
                 Layer::Overlay(o) => {
+                    let pivot = [(o.dst.x + o.dst.width / 2.0) as f32, (o.dst.y + o.dst.height / 2.0) as f32];
                     if let Some(mut sh) = o.shadow {
                         sh.opacity *= o.opacity;
-                        draws.push((shadow_params(out_size, &o.dst, o.corner_radius, sh), self.white.clone(), None));
+                        draws.push((Params { pivot, rotation: o.rotation_rad, ..shadow_params(out_size, &o.dst, o.corner_radius, sh) }, self.white.clone(), None));
                     }
                     let (tw, th) = (o.dst.width.max(1.0) as f32, o.dst.height.max(1.0) as f32);
                     let blur = if o.blur_px > 0.25 { [o.blur_px / tw, o.blur_px / th] } else { [0.0, 0.0] };
-                    draws.push((Params { out_size, mode: MODE_OVERLAY, dst: rect4(&o.dst), uv: uv4(&o.src01), radius: o.corner_radius, alpha: o.opacity, extra: [blur[0], blur[1], 0.0, 0.0], ..Default::default() }, o.texture.clone(), None));
+                    draws.push((Params { out_size, mode: MODE_OVERLAY, dst: rect4(&o.dst), uv: uv4(&o.src01), radius: o.corner_radius, alpha: o.opacity, pivot, rotation: o.rotation_rad, extra: [blur[0], blur[1], 0.0, 0.0], ..Default::default() }, o.texture.clone(), None));
                 }
             }
         }
@@ -518,7 +519,7 @@ fn shadow_params(out_size: [f32; 2], dst: &Rect, radius: f32, sh: ShadowLayer) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CameraLayer, RingLayer, ScreenLayer, SolidLayer};
+    use crate::{CameraLayer, OverlayLayer, RingLayer, ScreenLayer, SolidLayer};
 
     #[test]
     fn renders_and_reads_back() {
@@ -557,6 +558,27 @@ mod tests {
         // screen centre-left quadrant is red
         let i = ((10 * 64 + 16) * 4) as usize;
         assert!(px[i] > 200 && px[i + 1] < 60, "got {:?}", &px[i..i + 4]);
+    }
+
+    #[test]
+    fn an_overlay_turns_around_its_middle() {
+        let Ok(gpu) = Gpu::headless() else {
+            eprintln!("no GPU adapter; skipping");
+            return;
+        };
+        let mut c = Compositor::new(gpu.clone());
+        let white = Texture::from_rgba(&gpu.device, &gpu.queue, 1, 1, &[255; 4], "t");
+        // a flat bar across the middle, then the same bar turned upright
+        let mut lit = |rotation_rad: f32| {
+            let bar = OverlayLayer { texture: white.clone(), src01: Rect::UNIT, dst: Rect { x: 12.0, y: 28.0, width: 40.0, height: 8.0 }, corner_radius: 0.0, opacity: 1.0, blur_px: 0.0, rotation_rad, shadow: None };
+            c.render(&FrameDesc { width: 64, height: 64, background: BackgroundLayer::Color(Color::BLACK), layers: vec![Layer::Overlay(bar)], hold: None, transition: None });
+            let px = c.read_pixels().unwrap();
+            move |x: usize, y: usize| px[(y * 64 + x) * 4] > 200
+        };
+        let flat = lit(0.0);
+        assert!(flat(16, 32) && !flat(32, 16));
+        let upright = lit(std::f32::consts::FRAC_PI_2);
+        assert!(upright(32, 16) && !upright(16, 32) && upright(32, 32));
     }
 
     #[test]

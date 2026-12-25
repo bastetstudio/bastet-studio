@@ -194,7 +194,8 @@ impl VisualTracks {
             Align::Right => ax - tw + pad,
         };
         let dst = place(Rect { x, y: ay - th / 2.0, width: tw, height: th }, anim, wf, hf);
-        Some(Layer::Overlay(OverlayLayer { texture: tex, src01: Rect::UNIT, dst, corner_radius: 0.0, opacity: anim.opacity, blur_px: (anim.blur01 as f64 * MAX_BLUR01 * hf) as f32, shadow: None }))
+        let (dst, src01) = uncovered(dst, Rect::UNIT, anim)?;
+        Some(Layer::Overlay(OverlayLayer { texture: tex, src01, dst, corner_radius: 0.0, opacity: anim.opacity, blur_px: (anim.blur01 as f64 * MAX_BLUR01 * hf) as f32, rotation_rad: anim.rotation, shadow: None }))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -273,7 +274,8 @@ impl VisualTracks {
         let full = placement == "full" || a.clip.look.is_some();
         let corner = if full { 0.0 } else { (a.clip.corner_ratio.clamp(0.0, 0.5) * dst.width.min(dst.height)) as f32 };
         let shadow = (!full && a.clip.shadow > 0.0).then(|| ShadowLayer { color: Color::BLACK, offset: [0.0, (hf * 0.012) as f32], blur: (hf * 0.035) as f32, opacity: a.clip.shadow.clamp(0.0, 1.0) as f32, falloff: 0.0 });
-        Some(Layer::Overlay(OverlayLayer { texture: tex, src01, dst, corner_radius: corner, opacity: a.anim.opacity, blur_px: (a.anim.blur01 as f64 * MAX_BLUR01 * hf) as f32, shadow }))
+        let (dst, src01) = uncovered(dst, src01, &a.anim)?;
+        Some(Layer::Overlay(OverlayLayer { texture: tex, src01, dst, corner_radius: corner, opacity: a.anim.opacity, blur_px: (a.anim.blur01 as f64 * MAX_BLUR01 * hf) as f32, rotation_rad: a.anim.rotation, shadow }))
     }
 
     /// Blur radius (texture px) for the recording behind clips with `backdrop_blur` `k`.
@@ -313,9 +315,29 @@ fn place(r: Rect, a: &AnimState, w: f64, h: f64) -> Rect {
     Rect { x: cx - r.width * s / 2.0, y: cy - r.height * s / 2.0, width: r.width * s, height: r.height * s }
 }
 
+/// The part of a layer a wipe shows: `dst` and `src01` cut to it, or `None` when nothing shows yet.
+fn uncovered(dst: Rect, src01: Rect, a: &AnimState) -> Option<(Rect, Rect)> {
+    let (from, to) = (a.visible01.0 as f64, a.visible01.1 as f64);
+    if (from, to) == (0.0, 1.0) {
+        return Some((dst, src01));
+    }
+    let cut = |r: Rect| Rect { x: r.x + r.width * from, width: r.width * (to - from), ..r };
+    (to - from > 1e-3).then(|| (cut(dst), cut(src01)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wipe_cuts_the_layer_and_its_picture_alike() {
+        let dst = Rect { x: 100.0, y: 10.0, width: 200.0, height: 50.0 };
+        let (d, s) = uncovered(dst, Rect::UNIT, &AnimState { visible01: (0.0, 0.25), ..AnimState::SETTLED }).unwrap();
+        assert_eq!((d.x, d.width, s.x, s.width), (100.0, 50.0, 0.0, 0.25));
+        let (d, s) = uncovered(dst, Rect::UNIT, &AnimState { visible01: (0.75, 1.0), ..AnimState::SETTLED }).unwrap();
+        assert_eq!((d.x, d.width, s.x, s.width), (250.0, 50.0, 0.75, 0.25));
+        assert!(uncovered(dst, Rect::UNIT, &AnimState { visible01: (0.0, 0.0), ..AnimState::SETTLED }).is_none());
+    }
 
     #[test]
     fn stars_mark_accent_words_across_lines() {

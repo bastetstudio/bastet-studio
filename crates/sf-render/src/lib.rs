@@ -269,6 +269,8 @@ pub struct OverlayLayer {
     pub opacity: f32,
     /// Blur radius in output pixels (0 = sharp).
     pub blur_px: f32,
+    /// Turned clockwise around the middle of `dst`, with its shadow.
+    pub rotation_rad: f32,
     pub shadow: Option<ShadowLayer>,
 }
 
