@@ -40,7 +40,7 @@ jobs:
           git add Cargo.toml Cargo.lock
           # no commit when the version was already set (re-releasing the same number)
           git diff --cached --quiet || git commit -m "Release ${{ inputs.version }}"
-          git tag -a "v${{ inputs.version }}" -m "ScreenForge ${{ inputs.version }}"
+          git tag -a "v${{ inputs.version }}" -m "Bastet Studio ${{ inputs.version }}"
           git push origin HEAD:main "v${{ inputs.version }}"
       - name: Start the release build
         # tags pushed with GITHUB_TOKEN do not trigger other workflows, so start it explicitly
