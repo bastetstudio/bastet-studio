@@ -1,4 +1,4 @@
-//! ScreenForge extension: chapters, for the chapter list of a YouTube description.
+//! Bastet Studio extension: chapters, for the chapter list of a YouTube description.
 //!
 //! `sfChapters` in the scene's unknown-field map (Screen Studio ignores it, and would drop it
 //! on its own save) lists where each chapter starts. A chapter is pinned to a moment of the

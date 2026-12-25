@@ -1,4 +1,4 @@
-//! Recording without the app's window: `sf record` and the MCP recording tools. Records a
+//! Recording without the app's window: `bs record` and the MCP recording tools. Records a
 //! display or the area around a window, as the app's toolbar does, and makes a project of it.
 
 use std::path::{Path, PathBuf};
@@ -81,7 +81,7 @@ impl Active {
                     .filter(|x| x.is_on_screen)
                     .find(|x| x.id.to_string() == w)
                     .or_else(|| d.windows.iter().filter(|x| x.is_on_screen && !x.title.is_empty()).find(|x| x.title.to_lowercase().contains(&needle) || x.app_name.to_lowercase().contains(&needle)))
-                    .ok_or_else(|| anyhow!("no window matches {w:?}; list them with `sf sources`"))?;
+                    .ok_or_else(|| anyhow!("no window matches {w:?}; list them with `bs sources`"))?;
                 let b = win.bounds;
                 let (cx, cy) = (b.x + b.width / 2.0, b.y + b.height / 2.0);
                 let disp = d.displays.iter().find(|x| { let r = x.bounds_points; cx >= r.x && cx < r.x + r.width && cy >= r.y && cy < r.y + r.height }).unwrap_or(display);

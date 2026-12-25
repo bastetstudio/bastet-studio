@@ -13,7 +13,7 @@ mod mcp;
 mod record;
 
 #[derive(Parser)]
-#[command(name = "sf", version, about = "ScreenForge – open source screen recorder and editor")]
+#[command(name = "bs", version, about = "Bastet Studio – open source screen recorder and editor")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -145,13 +145,13 @@ enum Cmd {
     /// Apply a preset to a project (keeps the crop) and save it
     PresetApply { project: PathBuf, preset: PathBuf },
     /// Run an MCP server on stdin/stdout so an agent (Claude Code, Codex …) can record and
-    /// edit projects: `claude mcp add screenforge -- sf mcp`
+    /// edit projects: `claude mcp add screenforge -- bs mcp`
     Mcp,
     /// List the displays, windows and microphones that can be recorded, and the permissions
     Sources,
     /// Record the screen into a new project (press Enter to stop, or pass --seconds)
     Record {
-        /// Display id (see `sf sources`); the main display by default
+        /// Display id (see `bs sources`); the main display by default
         #[arg(long)]
         display: Option<u32>,
         /// Window id, or a word of its title or app name: records that window, following it when it moves
@@ -336,7 +336,7 @@ fn main() -> Result<()> {
             let gpu = Gpu::headless()?;
             let session = Session::open(&path, gpu)?;
             if session.captions.is_empty() {
-                anyhow::bail!("no transcript; run `sf transcribe` first");
+                anyhow::bail!("no transcript; run `bs transcribe` first");
             }
             let vtt = out.extension().is_some_and(|e| e.eq_ignore_ascii_case("vtt"));
             std::fs::write(&out, if vtt { session.captions_vtt() } else { session.captions_srt() })?;

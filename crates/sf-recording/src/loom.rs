@@ -183,7 +183,7 @@ pub fn parse_info(v: &Value) -> Info {
 }
 
 fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(15)).timeout_read(Duration::from_secs(60)).user_agent("ScreenForge").build()
+    ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(15)).timeout_read(Duration::from_secs(60)).user_agent("Bastet Studio").build()
 }
 
 /// A random id in UUID form for Loom's anonymous viewer field.
@@ -293,7 +293,7 @@ pub fn download(link: &str, dir: &Path, progress: impl Fn(f64), cancel: &AtomicB
     let done = match &src {
         Source::File(url) => fetch_file(url, &part, &progress, cancel),
         Source::Hls(url) => fetch_hls(url, &part, &progress, cancel),
-        Source::Dash(_) => Err(Error::Capture("Loom offers this video only in a format ScreenForge cannot download. Download it from Loom and drop the file here instead.".into())),
+        Source::Dash(_) => Err(Error::Capture("Loom offers this video only in a format Bastet Studio cannot download. Download it from Loom and drop the file here instead.".into())),
     };
     if let Err(e) = done {
         let _ = std::fs::remove_file(&part);

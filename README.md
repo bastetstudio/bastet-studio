@@ -1,25 +1,25 @@
-# ScreenForge
+# Bastet Studio
 
 [![Rust](https://img.shields.io/badge/Rust-100%25-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/github/v/tag/screenforgestudio/screenforge?sort=semver&label=Version&color=bd93f9)](https://github.com/screenforgestudio/screenforge/releases/latest)
+[![Version](https://img.shields.io/github/v/tag/bastetstudio/bastet-studio?sort=semver&label=Version&color=bd93f9)](https://github.com/bastetstudio/bastet-studio/releases/latest)
 [![Download for macOS](https://img.shields.io/badge/Download-macOS%20.dmg-bd93f9?logo=apple&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge.dmg)
-[![CI](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/screenforgestudio/screenforge/releases/latest)
-[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/screenforgestudio/screenforge/releases/latest)
+[![CI](https://github.com/bastetstudio/bastet-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/bastetstudio/bastet-studio/actions/workflows/ci.yml)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/bastetstudio/bastet-studio/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/bastetstudio/bastet-studio/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-10%2B%20x86__64-0078d4?logo=windows&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge-windows-x86_64-setup.exe)
 [![Status](https://img.shields.io/badge/Status-beta-ffe16b)](docs/STATUS.md)
 
 **Your AI screen editor. Just ask. It edits.**
 
-ScreenForge is an AI video editor and screen recorder for macOS, Windows and Linux,
+Bastet Studio is an AI video editor and screen recorder for macOS, Windows and Linux,
 written in Rust. Record your screen, your camera or an iPhone, or drop in any MP4, MOV or M4V,
 then tell the agent what you want: "cut the ums and the long pauses", "zoom on my clicks",
 "get this under a minute", "add calm music and a mountain photo behind it". It edits the
 project on the timeline while you watch, and everything it does can be changed or undone by
 hand. Projects are saved as `.screenforge` packages.
 
-![The ScreenForge agent editing a recording from one prompt: cuts, speed, music, an Unsplash wallpaper and narration](docs/demo-agent-editing.gif)
+![The Bastet Studio agent editing a recording from one prompt: cuts, speed, music, an Unsplash wallpaper and narration](docs/demo-agent-editing.gif)
 
 ## AI features
 
@@ -45,12 +45,12 @@ hand. Projects are saved as `.screenforge` packages.
   SRT and WebVTT export.
 - **Camera smarts**: on-device face tracking keeps you centred; DaVinci Resolve style colour
   grading and `.cube` LUTs.
-- **Use your own agent (MCP)**: `sf mcp` lets Claude Code, Codex, Cursor or any MCP client
+- **Use your own agent (MCP)**: `bs mcp` lets Claude Code, Codex, Cursor or any MCP client
   record the screen and edit projects with the same tools as the built-in agent, and see the
-  result with `render_frame`. ScreenForge spends no tokens of its own. An open editor picks up
+  result with `render_frame`. Bastet Studio spends no tokens of its own. An open editor picks up
   the edits live. Set up from the toolbar's settings menu (AI agents → Add to Claude Code,
   Cursor or VS Code), the Claude Code plugin (`/plugin marketplace add
-  screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- screenforge-cli mcp`
+  bastetstudio/bastet-plugins`), or `claude mcp add screenforge -- bs mcp`
   after a Homebrew install; see [docs/AGENTS.md](docs/AGENTS.md).
 - **Details for publishing**: every export writes a title, a description (ending with the
   chapters) and tags beside the video (`Demo.details.txt`) and shows them to copy. With the agent
@@ -59,24 +59,24 @@ hand. Projects are saved as `.screenforge` packages.
 
 ## Async video and Loom
 
-- **Share links** (free, no sign-in) make ScreenForge an async video tool: Export uploads the video and lists
+- **Share links** (free, no sign-in) make Bastet Studio an async video tool: Export uploads the video and lists
   the page link, the MP4, Markdown with the poster (GitHub, Notion) and an HTML embed, each with
   a copy button. Exporting again keeps the same link.
 - **Import from Loom**: paste a `loom.com/share/…` link in the New project window (or run
-  `sf import <link>`). The video is downloaded and becomes a project named after its Loom title.
+  `bs import <link>`). The video is downloaded and becomes a project named after its Loom title.
   Public videos only ("anyone with the link"), and not ones whose owner turned downloads off.
   Loom's camera bubble is part of its picture, so it comes in with the screen.
 
 Captions, on-device narration and face tracking run locally; the agent runs on Claude and the
-ElevenLabs voices on ElevenLabs, both through the ScreenForge backend (see `site/privacy.html` for what is sent).
+ElevenLabs voices on ElevenLabs, both through the Bastet Studio backend (see `site/privacy.html` for what is sent).
 
 ## Download
 
-**[Download ScreenForge for macOS](https://dl.screenforge.studio/latest/ScreenForge.dmg)**
-(Apple silicon, macOS 14 or later; signed and notarized). Open the DMG, drag ScreenForge to
+**[Download Bastet Studio for macOS](https://dl.screenforge.studio/latest/ScreenForge.dmg)**
+(Apple silicon, macOS 14 or later; signed and notarized). Open the DMG, drag Bastet Studio to
 Applications, and grant Screen Recording and Input Monitoring on first launch. What changed in each
-version is in the [changelog](https://screenforge.studio/changelog/); the website is
-[screenforge.studio](https://screenforge.studio).
+version is in the [changelog](https://bastet.studio/changelog/); the website is
+[bastet.studio](https://bastet.studio).
 
 **Linux (x86_64):** [.deb](https://dl.screenforge.studio/latest/screenforge_amd64.deb)
 (`sudo apt install ./screenforge_amd64.deb`) or a portable
@@ -84,7 +84,7 @@ version is in the [changelog](https://screenforge.studio/changelog/); the websit
 ffmpeg is included. Editing and exporting work everywhere; system audio and typing-caret zooms
 are macOS-only.
 
-ScreenForge needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and the
+Bastet Studio needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and the
 desktop's GTK 3, ALSA, PipeWire and X11 libraries. On Debian or Ubuntu:
 
 ```sh
@@ -98,16 +98,16 @@ Windows 10 version 2004 or later; ffmpeg is included. Recording uses the Desktop
 cursor, clicks, keystrokes and system audio (WASAPI loopback) like the macOS build. The
 download is signed by Smartloop Inc. via Azure Trusted Signing; if SmartScreen still asks, choose "More info" → "Run anyway".
 
-**Homebrew (macOS and Linux):** `brew install screenforgestudio/tap/screenforge` installs the same builds
+**Homebrew (macOS and Linux):** `brew install bastetstudio/tap/screenforge` installs the same builds
 (the app into /Applications on a Mac, a `screenforge` command on Linux), and `brew upgrade`
 picks up new releases a few hours after they are published. The tap moved from `zot24/tap` to
-[screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap); Homebrew moves
+[bastetstudio/homebrew-tap](https://github.com/bastetstudio/homebrew-tap); Homebrew moves
 existing installs over on its own, or run `brew uninstall --cask screenforge` and install again
 with the command above.
 
 Recording works on **X11 and Wayland** sessions. On Wayland (GNOME, KDE Plasma and other
 desktops with an xdg-desktop-portal backend) the first recording asks you to pick a screen in
-the system's "Share your screen" dialog; ScreenForge remembers the choice and only asks again
+the system's "Share your screen" dialog; Bastet Studio remembers the choice and only asks again
 when you record on a different monitor. To record a window, pick it in the same dialog's
 Window tab (Wayland does not let apps list other windows). The app's own windows run on
 XWayland. On Wayland the cursor is recorded as part of the video and clicks and keystrokes
@@ -153,7 +153,7 @@ are issued.
 | `crates/sf-export`   | headless export loop |
 | `crates/sf-recording`| recorder (ScreenCaptureKit, webcam, iPhone/iPad, input events, cursor capture) writing the polyrecorder layout; video import |
 | `apps/studio`        | egui desktop app (launcher, editor, agent panel, narration, export) |
-| `apps/sf-cli`        | `sf record | sources | inspect | frame | export | transcribe | mcp …`; `sf mcp` is the MCP server for your own agent |
+| `apps/sf-cli`        | `bs record | sources | inspect | frame | export | transcribe | mcp …`; `bs mcp` is the MCP server for your own agent |
 
 ## Requirements
 
@@ -192,7 +192,7 @@ Editor shortcuts: Space play/pause · ←/→ frame · ⇧←/→ second · S sp
 
 ## License
 
-ScreenForge is open source under the [Apache License 2.0](LICENSE) (`Apache-2.0`), © Smartloop Inc.
+Bastet Studio is open source under the [Apache License 2.0](LICENSE) (`Apache-2.0`), © Smartloop Inc.
 Third-party components keep their own licenses (see "Third-party software in the app bundle" below).
 
 Releases 0.1.65 to 0.1.75 were published under other terms: see the `LICENSE` file in each tag.
@@ -207,7 +207,7 @@ staples, makes the DMG and creates the GitHub Release, all from this Mac. No App
 involved (Developer ID distribution). `scripts/setup-release.sh --ci` additionally exports the
 certificate and sets the secrets for `.github/workflows/release.yml`, if releases should run on
 Actions instead. After publishing a build, the workflow pushes the new version and checksums to
-the cask in [screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap)
+the cask in [bastetstudio/homebrew-tap](https://github.com/bastetstudio/homebrew-tap)
 (`scripts/bump-homebrew-tap.sh`), which needs the `HOMEBREW_TAP_TOKEN` secret: a fine-grained
 personal access token limited to that repo with Contents read and write (the org does not allow
 deploy keys). The tap also runs `brew bump` daily as a fallback.

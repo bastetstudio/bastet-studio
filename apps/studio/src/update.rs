@@ -20,7 +20,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 const LATEST_URL: &str = "https://dl.screenforge.studio/latest.json";
-pub const RELEASES_URL: &str = "https://screenforge.studio/download.html";
+pub const RELEASES_URL: &str = "https://bastet.studio/download.html";
 /// Automatic checks run at most this often.
 pub const CHECK_EVERY_SECS: u64 = 24 * 60 * 60;
 const USER_AGENT: &str = concat!("ScreenForge/", env!("CARGO_PKG_VERSION"));
@@ -57,7 +57,7 @@ struct Asset {
     size: u64,
 }
 
-/// How this copy of ScreenForge was installed, which decides the file to fetch and how to put
+/// How this copy of Bastet Studio was installed, which decides the file to fetch and how to put
 /// it in place.
 // each platform builds only its own variants
 #[allow(dead_code)]
@@ -533,7 +533,8 @@ mod network {
         for name in ["ScreenForge-macOS.zip", "ScreenForge-linux-x86_64.tar.gz", "screenforge_amd64.deb", "ScreenForge-windows-x86_64-setup.exe"] {
             let r = super::fetch_latest(Some(name)).unwrap();
             assert!(super::parse(&r.tag).is_some(), "{}", r.tag);
-            assert!(r.page.starts_with("https://screenforge.studio/"), "{}", r.page);
+            // releases up to 0.1.75 were published with the old address
+            assert!(["https://bastet.studio/", "https://screenforge.studio/"].iter().any(|s| r.page.starts_with(s)), "{}", r.page);
             assert!(r.asset.is_some(), "{name} missing or without a digest");
         }
     }

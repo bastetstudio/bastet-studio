@@ -1,7 +1,7 @@
 //! Projects opened from Finder (double-click, Open With, dropped on the Dock icon).
 //!
 //! macOS delivers these as an `odoc` Apple Event, not as command-line arguments. Without a
-//! handler AppKit falls back to `NSDocumentController` and shows "ScreenForge cannot open files
+//! handler AppKit falls back to `NSDocumentController` and shows "Bastet Studio cannot open files
 //! in the … format", so we take the event over and queue the paths for the app to open.
 
 use std::path::PathBuf;

@@ -1,4 +1,4 @@
-; Inno Setup script for the ScreenForge Windows installer (run by scripts/bundle-windows.sh).
+; Inno Setup script for the Bastet Studio Windows installer (run by scripts/bundle-windows.sh).
 ; Per-user install (no admin prompt), Start menu entry, uninstaller, .screenforge association.
 ; Defines passed on the command line: AppVersion, SourceDir (the portable folder), OutDir.
 
@@ -14,15 +14,15 @@
 
 [Setup]
 AppId={{7E0C1D6A-5C1B-4F0E-9C5B-2D4A8F1E6B03}
-AppName=ScreenForge
+AppName=Bastet Studio
 AppVersion={#AppVersion}
-AppVerName=ScreenForge {#AppVersion}
+AppVerName=Bastet Studio {#AppVersion}
 AppPublisher=Smartloop Inc.
-AppPublisherURL=https://screenforge.studio
-AppSupportURL=https://screenforge.studio
-AppUpdatesURL=https://screenforge.studio/changelog/
+AppPublisherURL=https://bastet.studio
+AppSupportURL=https://bastet.studio
+AppUpdatesURL=https://bastet.studio/changelog/
 DefaultDirName={localappdata}\Programs\ScreenForge
-DefaultGroupName=ScreenForge
+DefaultGroupName=Bastet Studio
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -56,17 +56,22 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; shortcuts made by versions from before the rename to Bastet Studio
+[InstallDelete]
+Type: files; Name: "{autodesktop}\ScreenForge.lnk"
+Type: filesandordirs; Name: "{userprograms}\ScreenForge"
+
 [Icons]
-Name: "{group}\ScreenForge"; Filename: "{app}\screenforge.exe"
-Name: "{group}\Uninstall ScreenForge"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\ScreenForge"; Filename: "{app}\screenforge.exe"; Tasks: desktopicon
+Name: "{group}\Bastet Studio"; Filename: "{app}\screenforge.exe"
+Name: "{group}\Uninstall Bastet Studio"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Bastet Studio"; Filename: "{app}\screenforge.exe"; Tasks: desktopicon
 
 [Registry]
 ; .screenforge projects are folders, so the association only covers Explorer's "Open with"
 Root: HKCU; Subkey: "Software\Classes\.screenforge"; ValueType: string; ValueName: ""; ValueData: "ScreenForge.Project"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\ScreenForge.Project"; ValueType: string; ValueName: ""; ValueData: "ScreenForge Project"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ScreenForge.Project"; ValueType: string; ValueName: ""; ValueData: "Bastet Studio Project"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\ScreenForge.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\screenforge.exe,0"
 Root: HKCU; Subkey: "Software\Classes\ScreenForge.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\screenforge.exe"" ""%1"""
 
 [Run]
-Filename: "{app}\screenforge.exe"; Description: "{cm:LaunchProgram,ScreenForge}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\screenforge.exe"; Description: "{cm:LaunchProgram,Bastet Studio}"; Flags: nowait postinstall skipifsilent

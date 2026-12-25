@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod about;
 mod agent_panel;
 mod agents;
 mod app;
@@ -48,6 +50,7 @@ fn wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
 }
 
 fn main() -> eframe::Result {
+    agents::run_command();
     // The toolbar and HUD place themselves at absolute screen positions, which Wayland does not
     // allow; run the windows on XWayland. Recording still goes through the screen-cast portal.
     #[cfg(target_os = "linux")]
@@ -77,13 +80,13 @@ fn main() -> eframe::Result {
             .with_transparent(true)
             .with_always_on_top()
             .with_resizable(false)
-            .with_title("ScreenForge"),
+            .with_title("Bastet Studio"),
         renderer: eframe::Renderer::Wgpu,
         wgpu_options: wgpu_options(),
         persist_window: false,
         ..Default::default()
     };
-    eframe::run_native("ScreenForge", options, Box::new(|cc| {
+    eframe::run_native("Bastet Studio", options, Box::new(|cc| {
         let app = app::App::new(cc);
         Ok(Box::new(app))
     }))

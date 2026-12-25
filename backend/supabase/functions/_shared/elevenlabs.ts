@@ -178,7 +178,7 @@ export async function elevenLabsFailed(r: Response | null, what: string): Promis
   // ElevenLabs flagged the voice (a clone it wants verified): only made-again recordings help
   if (r && /voice_access_denied/.test(reason)) return fail("ElevenLabs has blocked this voice: it flagged the clone for verification. Make your voice again under Narration → My voice with other recordings of only you speaking, or pick another voice.", 403, { code: "voice_blocked" });
   if (r && /voice_not_found/.test(reason)) return fail("ElevenLabs no longer has this voice. Make your voice again under Narration → My voice.", 404, { code: "no_clone" });
-  if (r && /quota_exceeded|insufficient|payment|subscription/i.test(reason)) return fail(`ElevenLabs could not ${what}: ScreenForge's voice service is out of capacity. Please try again later. (${reason})`, 503);
+  if (r && /quota_exceeded|insufficient|payment|subscription/i.test(reason)) return fail(`ElevenLabs could not ${what}: Bastet Studio's voice service is out of capacity. Please try again later. (${reason})`, 503);
   const code = r ? ` (ElevenLabs ${r.status}${reason ? `: ${reason}` : ""})` : " (ElevenLabs did not answer)";
   return fail(`ElevenLabs could not ${what} right now. Try again in a moment.${code}`, 502);
 }

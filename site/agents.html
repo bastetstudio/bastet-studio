@@ -3,32 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Use ScreenForge from Claude Code, Cursor and other AI agents (MCP)</title>
-<meta name="description" content="Connect Claude Code, Cursor, VS Code or any MCP client to ScreenForge and have your own agent record your screen and edit the recording: cuts, zooms, captions, narration and export.">
-<link rel="canonical" href="https://screenforge.studio/agents">
-<link rel="alternate" hreflang="en" href="https://screenforge.studio/agents">
-<link rel="alternate" hreflang="es" href="https://screenforge.studio/es/agents">
-<link rel="alternate" hreflang="x-default" href="https://screenforge.studio/agents">
+<title>Use Bastet Studio from Claude Code, Cursor and other AI agents (MCP)</title>
+<meta name="description" content="Connect Claude Code, Cursor, VS Code or any MCP client to Bastet Studio and have your own agent record your screen and edit the recording: cuts, zooms, captions, narration and export.">
+<link rel="canonical" href="https://bastet.studio/agents">
+<link rel="alternate" hreflang="en" href="https://bastet.studio/agents">
+<link rel="alternate" hreflang="es" href="https://bastet.studio/es/agents">
+<link rel="alternate" hreflang="x-default" href="https://bastet.studio/agents">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://screenforge.studio/agents">
+<meta property="og:url" content="https://bastet.studio/agents">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="es_ES">
-<meta property="og:title" content="Use ScreenForge from Claude Code, Cursor and other AI agents (MCP)">
-<meta property="og:description" content="Connect Claude Code, Cursor, VS Code or any MCP client to ScreenForge and have your own agent record your screen and edit the recording: cuts, zooms, captions, narration and export.">
-<meta property="og:image" content="https://screenforge.studio/og.png?v=7">
+<meta property="og:title" content="Use Bastet Studio from Claude Code, Cursor and other AI agents (MCP)">
+<meta property="og:description" content="Connect Claude Code, Cursor, VS Code or any MCP client to Bastet Studio and have your own agent record your screen and edit the recording: cuts, zooms, captions, narration and export.">
+<meta property="og:image" content="https://bastet.studio/og.png?v=9">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ScreenForge app icon and logo">
+<meta property="og:image:alt" content="Bastet Studio app icon and logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ScreenForgeHQ">
-<meta name="twitter:image" content="https://screenforge.studio/og.png?v=7">
-<meta name="twitter:image:alt" content="ScreenForge app icon and logo">
-<link rel="icon" href="favicon.ico?v=10" sizes="any">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=10">
-<link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png?v=10">
-<link rel="shortcut icon" href="favicon-512.png?v=10">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=10">
+<meta name="twitter:image" content="https://bastet.studio/og.png?v=9">
+<meta name="twitter:image:alt" content="Bastet Studio app icon and logo">
+<link rel="icon" href="favicon.ico?v=11" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=11">
+<link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png?v=11">
+<link rel="shortcut icon" href="favicon-512.png?v=11">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -97,6 +97,9 @@
     display: inline-flex; align-items: center; gap: 9px;
   }
   .brand img { width: 24px; height: 24px; }
+  .wordmark { display: inline-flex; }
+  .wordmark svg { display: block; height: .78em; width: auto; }
+  .wm-a { stroke: var(--jade); }
   .nav-links {
     display: flex; align-items: center; gap: 18px; margin-left: auto;
     font-family: var(--mono); font-size: 11.5px;
@@ -495,7 +498,7 @@ gtag('config', 'G-ZYRJDJ736V');
 
 <nav>
   <div class="wrap nav-in">
-    <a class="brand" href="index.html"><img src="icon.png?v=9" alt="" width="24" height="24">ScreenForge</a>
+    <a class="brand" href="index.html"><img src="icon.png?v=10" alt="" width="24" height="24"><span class="wordmark"><svg viewBox="0 0 1022 100" role="img" aria-label="Bastet Studio"><g fill="none" stroke-width="16" stroke-miterlimit="6"><g class="wm-a"><path d="M8 48H42A20 20 0 0 0 42 8H8V92H44A22 22 0 0 0 44 48"/><path transform="translate(80 0)" d="M4 100L40 8L76 100"/><path transform="translate(170 0)" d="M62 20C56 11 47 8 36 8C20 8 10 16 10 28C10 42 22 46 36 50C52 54 63 59 63 72C63 85 52 92 36 92C23 92 13 88 7 78"/><path transform="translate(254 0)" d="M0 8H68M34 8V100"/><path transform="translate(338 0)" d="M4 8H60M4 50H60M4 92H60"/><path transform="translate(416 0)" d="M0 8H68M34 8V100"/></g><g stroke="currentColor"><path transform="translate(534 0)" d="M62 20C56 11 47 8 36 8C20 8 10 16 10 28C10 42 22 46 36 50C52 54 63 59 63 72C63 85 52 92 36 92C23 92 13 88 7 78"/><path transform="translate(618 0)" d="M0 8H68M34 8V100"/><path transform="translate(702 0)" d="M8 0V62C8 82 19 92 36 92S64 82 64 62V0"/><path transform="translate(790 0)" d="M8 8H34A42 42 0 0 1 34 92H8Z"/><path transform="translate(886 0)" d="M8 0V100"/><path transform="translate(918 0)" d="M50 8A42 42 0 1 1 49.9 8Z"/></g></g></svg></span></a>
     <div class="nav-links">
       <a href="index.html#features">Features</a>
       <a href="index.html#platforms">Platforms</a>
@@ -517,42 +520,42 @@ gtag('config', 'G-ZYRJDJ736V');
 <main class="doc">
   <div class="eyebrow">AI agents</div>
   <h1>Record and edit from <em>your own agent.</em></h1>
-  <p class="stamp">MCP server · included with ScreenForge 0.1.66 or later · macOS and Linux</p>
+  <p class="stamp">MCP server · included with Bastet Studio 0.1.66 or later · macOS and Linux</p>
 
   <div class="tldr">
     <div class="k">In short</div>
-    <p>ScreenForge comes with an <a href="https://modelcontextprotocol.io" rel="noopener">MCP</a> server. Connect Claude Code, Cursor, VS Code, Codex or any other MCP client, then ask it to record your screen and turn the recording into a finished video: cuts, speed, zooms, backgrounds, captions, narration and export.</p>
-    <p>Everything runs on your computer. Your agent does the thinking, so ScreenForge uses none of its AI credits for this.</p>
+    <p>Bastet Studio comes with an <a href="https://modelcontextprotocol.io" rel="noopener">MCP</a> server. Connect Claude Code, Cursor, VS Code, Codex or any other MCP client, then ask it to record your screen and turn the recording into a finished video: cuts, speed, zooms, backgrounds, captions, narration and export.</p>
+    <p>Everything runs on your computer. Your agent does the thinking, so Bastet Studio uses none of its AI credits for this.</p>
   </div>
 
   <ol class="steps">
-    <li><b>Step 1</b><strong>Install ScreenForge</strong>Get it from the <a href="download.html">download page</a>, or install it with Homebrew (<a href="#brew">below</a>). The MCP server comes with the app.</li>
+    <li><b>Step 1</b><strong>Install Bastet Studio</strong>Get it from the <a href="download.html">download page</a>, or install it with Homebrew (<a href="#brew">below</a>). The MCP server comes with the app.</li>
     <li><b>Step 2</b><strong>Connect your agent</strong>Install the Claude Code plugin, click a button below, or let the app do it: open the gear menu, then <i class="hl">AI agents</i>.</li>
     <li><b>Step 3</b><strong>Ask for a video</strong>For example: “Record my screen while I demo the signup flow.” When you’re done: “Cut the pauses, zoom on my clicks, add captions and export it.”</li>
   </ol>
 
   <h2><span class="n">01</span>Claude Code</h2>
   <p>The plugin connects the server and adds a skill that teaches Claude how to record, edit, check its work and export. Run these inside Claude Code, one at a time. First add the marketplace:</p>
-<pre><code>/plugin marketplace add screenforgestudio/screenforge-plugins</code></pre>
+<pre><code>/plugin marketplace add bastetstudio/bastet-plugins</code></pre>
   <p>Then install the plugin:</p>
 <pre><code>/plugin install screenforge@screenforge</code></pre>
   <p id="brew">With Homebrew (macOS and Linux), the tool is on your PATH as <code>screenforge-cli</code>:</p>
-<pre><code><span class="p">$ </span>brew install screenforgestudio/tap/screenforge</code></pre>
+<pre><code><span class="p">$ </span>brew install bastetstudio/tap/screenforge</code></pre>
   <p>To add only the server, without the skill, run this in a terminal. On macOS, with the app in Applications:</p>
 <pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mcp</code></pre>
   <p>With Homebrew or Linux .deb:</p>
 <pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- screenforge-cli mcp</code></pre>
-  <p>The plugin’s source is on <a href="https://github.com/screenforgestudio/screenforge-plugins" rel="noopener">GitHub</a>.</p>
+  <p>The plugin’s source is on <a href="https://github.com/bastetstudio/bastet-plugins" rel="noopener">GitHub</a>.</p>
 
   <h2><span class="n">02</span>Cursor and VS Code</h2>
-  <p>These buttons open the editor’s install prompt for a Mac with ScreenForge in Applications. On Linux, or with the app somewhere else, use the gear menu’s <i class="hl">AI agents</i> section, which fills in the right path.</p>
+  <p>These buttons open the editor’s install prompt for a Mac with Bastet Studio in Applications. On Linux, or with the app somewhere else, use the gear menu’s <i class="hl">AI agents</i> section, which fills in the right path.</p>
   <div class="cta">
     <a class="go" href="cursor://anysphere.cursor-deeplink/mcp/install?name=screenforge&amp;config=eyJjb21tYW5kIjoiL0FwcGxpY2F0aW9ucy9TY3JlZW5Gb3JnZS5hcHAvQ29udGVudHMvTWFjT1Mvc2YiLCJhcmdzIjpbIm1jcCJdfQ%3D%3D">Add to Cursor</a>
     <a class="alt" href="vscode:mcp/install?%7B%22name%22%3A%22screenforge%22%2C%22command%22%3A%22%2FApplications%2FScreenForge.app%2FContents%2FMacOS%2Fsf%22%2C%22args%22%3A%5B%22mcp%22%5D%7D">Add to VS Code</a>
   </div>
 
   <h2><span class="n">03</span>Any other MCP client</h2>
-  <p>Add ScreenForge as a local stdio server. On macOS:</p>
+  <p>Add Bastet Studio as a local stdio server. On macOS:</p>
 <pre><code>{
   "mcpServers": {
     "screenforge": {
@@ -566,11 +569,11 @@ gtag('config', 'G-ZYRJDJ736V');
   <h2><span class="n">04</span>What your agent can do</h2>
   <ul>
     <li><b>Record</b> a display, or the area around one window that follows it as it moves, with the microphone and system audio if you want them. It can pause, resume and add markers.</li>
-    <li><b>Import</b> an MP4 or MOV, a Screen Studio project or a public Loom link, or open one of your ScreenForge projects.</li>
+    <li><b>Import</b> an MP4 or MOV, a Screen Studio project or a public Loom link, or open one of your Bastet Studio projects.</li>
     <li><b>Edit</b> with the same tools as the editor built into the app: cuts, speed, zooms, masks, camera layouts, titles, transitions, chapters, music and every look setting. It can transcribe with Whisper and narrate with on-device voices.</li>
     <li><b>Check and export</b>: it renders a frame to look at its work before calling it done, then exports MP4, HEVC, ProRes, GIF or WebM, with a title, description and tags.</li>
   </ul>
-  <p>Keep the project open in ScreenForge and you’ll see each edit appear as your agent makes it. <code>⌘Z</code> undoes it.</p>
+  <p>Keep the project open in Bastet Studio and you’ll see each edit appear as your agent makes it. <code>⌘Z</code> undoes it.</p>
 
   <h2><span class="n">05</span>Permissions on macOS</h2>
   <p>Recording needs <i class="hl">Screen Recording</i> permission. Click zooms and keystroke labels also need <i class="hl">Input Monitoring</i>. macOS gives these to the app that runs your agent, such as your terminal for Claude Code or Cursor for Cursor. Grant them in System Settings → Privacy &amp; Security, then restart that app.</p>
@@ -583,7 +586,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-id">
-        <a class="foot-brand" href="index.html"><img src="icon.png?v=9" alt="" width="22" height="22">ScreenForge</a>
+        <a class="foot-brand" href="index.html"><img src="icon.png?v=10" alt="" width="22" height="22"><span class="wordmark"><svg viewBox="0 0 1022 100" role="img" aria-label="Bastet Studio"><g fill="none" stroke-width="16" stroke-miterlimit="6"><g class="wm-a"><path d="M8 48H42A20 20 0 0 0 42 8H8V92H44A22 22 0 0 0 44 48"/><path transform="translate(80 0)" d="M4 100L40 8L76 100"/><path transform="translate(170 0)" d="M62 20C56 11 47 8 36 8C20 8 10 16 10 28C10 42 22 46 36 50C52 54 63 59 63 72C63 85 52 92 36 92C23 92 13 88 7 78"/><path transform="translate(254 0)" d="M0 8H68M34 8V100"/><path transform="translate(338 0)" d="M4 8H60M4 50H60M4 92H60"/><path transform="translate(416 0)" d="M0 8H68M34 8V100"/></g><g stroke="currentColor"><path transform="translate(534 0)" d="M62 20C56 11 47 8 36 8C20 8 10 16 10 28C10 42 22 46 36 50C52 54 63 59 63 72C63 85 52 92 36 92C23 92 13 88 7 78"/><path transform="translate(618 0)" d="M0 8H68M34 8V100"/><path transform="translate(702 0)" d="M8 0V62C8 82 19 92 36 92S64 82 64 62V0"/><path transform="translate(790 0)" d="M8 8H34A42 42 0 0 1 34 92H8Z"/><path transform="translate(886 0)" d="M8 0V100"/><path transform="translate(918 0)" d="M50 8A42 42 0 1 1 49.9 8Z"/></g></g></svg></span></a>
         <p>AI screen recorder and video editor.</p>
         <div class="grant">Backed by
           <a class="on-dark" href="https://elevenlabs.io/startup-grants" rel="noopener"><img src="https://eleven-public-cdn.elevenlabs.io/payloadcms/cy7rxce8uki-IIElevenLabsGrants%201.webp" alt="ElevenLabs Grants" width="110" loading="lazy"></a>

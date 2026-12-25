@@ -1,7 +1,7 @@
 //! AI voice narration for the Narration panel: downloading the voice model, previewing a voice,
 //! and reading takes, run off the UI thread and polled by the panel. Reading a voice (Kokoro on
 //! this computer, ElevenLabs through the backend, the user's own voice) is in
-//! [`sf_services::narration`], shared with the agent and `sf mcp`.
+//! [`sf_services::narration`], shared with the agent and `bs mcp`.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

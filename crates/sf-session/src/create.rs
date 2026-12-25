@@ -32,7 +32,7 @@ pub fn default_projects_folder() -> PathBuf {
 }
 
 /// The `.screenforge` package to open for `path`. A `.screenstudio` package is imported first:
-/// one in our projects folder was written by an older ScreenForge and is renamed in place; any
+/// one in our projects folder was written by an older Bastet Studio and is renamed in place; any
 /// other (Screen Studio's own) is copied into the projects folder, leaving the original untouched;
 /// `progress` follows that copy.
 pub fn package_to_open(path: &Path, progress: &package::ImportProgress) -> Result<PathBuf> {

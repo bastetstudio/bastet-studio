@@ -59,16 +59,16 @@ export async function emailLicense(email: string, plan: string) {
   if (!api) { console.warn("RESEND_API_KEY not set; purchase email not sent", email); return; }
   const pro = plan === "monthly";
   const steps = pro
-    ? `1. In ScreenForge, open the AI agent panel.\n2. Enter this address (${email}) under "Email used at checkout" and press Activate.\n3. Type the 6-digit code we email you.\n\nYour 400 agent credits for this month then show in the agent panel, and export is unlocked too. Pro renews every month until you cancel; Manage subscription in the agent panel cancels it or changes the card.`
-    : `1. In ScreenForge, open any project and press Export.\n2. Enter this address (${email}) and press Activate.\n3. Type the 6-digit code we email you.\n\nExport is then unlocked for good: the license never expires, and every update is included.`;
+    ? `1. In Bastet Studio, open the AI agent panel.\n2. Enter this address (${email}) under "Email used at checkout" and press Activate.\n3. Type the 6-digit code we email you.\n\nYour 400 agent credits for this month then show in the agent panel, and export is unlocked too. Pro renews every month until you cancel; Manage subscription in the agent panel cancels it or changes the card.`
+    : `1. In Bastet Studio, open any project and press Export.\n2. Enter this address (${email}) and press Activate.\n3. Type the 6-digit code we email you.\n\nExport is then unlocked for good: the license never expires, and every update is included.`;
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "ScreenForge <licenses@screenforge.dev>",
+      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "Bastet Studio <license@screenforge.studio>",
       to: [email],
-      subject: pro ? "Your ScreenForge AI editor is ready" : "Unlimited export is yours",
-      text: `Thanks for ${pro ? "subscribing to ScreenForge Pro" : "buying ScreenForge"}!\n\nThere is no key to copy: ScreenForge unlocks with this email address.\n\n${steps}\n\nIt works on one computer at a time; activating another computer with this email moves it there.\n\nAnything wrong? Write to license@screenforge.studio and a person answers, usually the same day.\n`,
+      subject: pro ? "Your Bastet Studio AI editor is ready" : "Unlimited export is yours",
+      text: `Thanks for ${pro ? "subscribing to Bastet Studio Pro" : "buying Bastet Studio"}!\n\nThere is no key to copy: Bastet Studio unlocks with this email address.\n\n${steps}\n\nIt works on one computer at a time; activating another computer with this email moves it there.\n\nAnything wrong? Write to support@bastet.studio and a person answers, usually the same day.\n`,
     }),
   });
 }

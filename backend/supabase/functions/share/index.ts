@@ -1,5 +1,5 @@
 // Cloud share links, free for every computer (no license or sign-in needed): the app uploads a video to R2 and gets a link to the page
-// at screenforge.studio/s/<id> (Cloudflare Pages Function in functions/s/[id].js) that plays it.
+// at bastet.studio/s/<id> (Cloudflare Pages Function in functions/s/[id].js) that plays it.
 //
 // A link belongs to the export's computer. The owner's actions carry { device, key? }: with the
 // license key this computer holds, signed for it (see `verifyKey`) and still the license's
@@ -20,7 +20,7 @@
 //   { action: "get", id }                    → public: what the share page shows (404: none)
 //   { action: "view", id }                   → public: counts a view
 //   { action: "sitemap_count" }              → public: { total, size }: ready links, and links per
-//       sitemap page, for the sitemap index at screenforge.studio/share-sitemap.xml
+//       sitemap page, for the sitemap index at bastet.studio/share-sitemap.xml
 //   { action: "sitemap", page? }             → public: { links: [...] } one page (from 1) of ready
 //       links, oldest first so a page keeps its links as new ones are added
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -29,7 +29,7 @@ import { cors, db, isActivated, isDevice, json } from "../_shared/activation.ts"
 import { verifyKey } from "../_shared/license.ts";
 import { configured, deleteObject, MEDIA_URL, objectSize, posterKey, presignPut, videoKey } from "../_shared/r2.ts";
 
-const PAGE_URL = (Deno.env.get("SHARE_PAGE_URL") ?? "https://screenforge.studio/s/").replace(/\/?$/, "/");
+const PAGE_URL = (Deno.env.get("SHARE_PAGE_URL") ?? "https://bastet.studio/s/").replace(/\/?$/, "/");
 /** Largest video one link may hold (default 2 GiB). */
 const MAX_BYTES = Number(Deno.env.get("SHARE_MAX_BYTES") ?? String(2 * 1024 ** 3));
 /** Links in one sitemap page (functions/share-sitemap/[n].js): one database read, a small file. */
@@ -164,7 +164,7 @@ serve(async (req) => {
         // a replaced video's old size no longer counts
         const total = (used ?? []).filter((r) => r.id !== existing?.id).reduce((n, r) => n + Number(r.bytes), 0);
         const room = email.startsWith("device:") ? MAX_DEVICE_BYTES : MAX_ACCOUNT_BYTES;
-        if (total + bytes > room) return fail(`Your share links use ${(total / 1024 ** 3).toFixed(1)} GB of ${(room / 1024 ** 3).toFixed(0)} GB. Contact ScreenForge support to remove old links, then try again.`, 413);
+        if (total + bytes > room) return fail(`Your share links use ${(total / 1024 ** 3).toFixed(1)} GB of ${(room / 1024 ** 3).toFixed(0)} GB. Contact Bastet Studio support to remove old links, then try again.`, 413);
         const int = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 && (v as number) < 2 ** 31 ? v as number : null);
         // the export's details: a description (chapters at its end) and tags; an app without
         // them sends none, which leaves what a link had

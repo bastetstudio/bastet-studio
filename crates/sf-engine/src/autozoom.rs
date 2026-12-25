@@ -2,7 +2,7 @@
 //! every mouse-down opens a range `[t - 300, t + 2500]`, ranges closer than 2.5 s are merged,
 //! clicks in the last second are ignored and no zoom ends later than `duration - 800`.
 //!
-//! ScreenForge extension (`zoom_on_typing`): key-downs open and extend ranges the same way, so a
+//! Bastet Studio extension (`zoom_on_typing`): key-downs open and extend ranges the same way, so a
 //! zoom that starts with the click into a text field stays in while you type. Where the app
 //! exposes it, the recorded text caret joins the cursor samples (see `camera::focus_path`), so
 //! the camera follows the text being typed.

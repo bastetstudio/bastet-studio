@@ -5,7 +5,7 @@
 //! timeline updates while the agent works; when the turn ends the whole of it becomes one undo
 //! step. Editing by hand during a turn stops the agent and keeps the hand edit.
 //!
-//! Requests go through ScreenForge's backend, which holds the Claude key.
+//! Requests go through Bastet Studio's backend, which holds the Claude key.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -26,9 +26,9 @@ fn settings_path() -> Option<std::path::PathBuf> {
     sf_license::key_file().map(|p| p.with_file_name("agent.json"))
 }
 
-/// The ScreenForge backend's `agent` function, where the agent is part of Pro.
+/// The Bastet Studio backend's `agent` function, where the agent is part of Pro.
 fn route() -> Result<Route, String> {
-    let device = sf_license::device_id().ok_or("ScreenForge cannot identify this computer, so the agent is not available.")?;
+    let device = sf_license::device_id().ok_or("Bastet Studio cannot identify this computer, so the agent is not available.")?;
     Ok(Route { url: format!("{}/functions/v1/agent", sf_license::SUPABASE_URL), anon_key: sf_license::SUPABASE_ANON_KEY.into(), device })
 }
 
@@ -39,7 +39,7 @@ pub fn details_route() -> Option<(Route, String)> {
     route().ok().map(|r| (r, model))
 }
 
-/// The editor's side of the agent (shared with `sf mcp`): catalogs read when a turn starts, and
+/// The editor's side of the agent (shared with `bs mcp`): catalogs read when a turn starts, and
 /// what needs files or the network, run on the agent's thread; downloads repaint the window.
 fn new_host(ed: &Editor, ctx: &egui::Context) -> sf_services::host::LocalHost {
     let ctx = ctx.clone();
@@ -173,7 +173,7 @@ impl Away {
         if self.offline {
             "The AI agent needs the internet and reconnects by itself. Editing, recording and the voices on this computer keep working."
         } else {
-            "ScreenForge's server has a problem. The agent comes back by itself; editing, recording and the voices on this computer keep working."
+            "Bastet Studio's server has a problem. The agent comes back by itself; editing, recording and the voices on this computer keep working."
         }
     }
 }
@@ -352,7 +352,7 @@ impl AgentPanel {
                     Ok(sf_license::Activation::Done(st)) => st.problem().map_or(Ok(true), Err),
                     Ok(sf_license::Activation::Credits) => Ok(true),
                     Ok(_) => Ok(false),
-                    Err(e) if e == "no license" => Err("No ScreenForge account for that email. Use the email you paid with.".into()),
+                    Err(e) if e == "no license" => Err("No Bastet Studio account for that email. Use the email you paid with.".into()),
                     Err(e) => Err(e),
                 }
             };
@@ -510,7 +510,7 @@ impl AgentPanel {
                     self.email = email.clone();
                     self.sign_in = Some(SignIn { email, ..Default::default() });
                     self.sign_in_step(false);
-                    self.notice = Some("Payment received. That email already has a ScreenForge account, so confirm it with the code we email you.".into());
+                    self.notice = Some("Payment received. That email already has a Bastet Studio account, so confirm it with the code we email you.".into());
                 }
                 Err(e) if e == "no checkout" => self.claim_until = None,
                 Err(e) if e.contains("already used") => {

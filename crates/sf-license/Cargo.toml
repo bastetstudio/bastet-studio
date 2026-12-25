@@ -1,6 +1,6 @@
 [package]
 name = "sf-license"
-description = "Offline license keys for ScreenForge exports (Ed25519 signed, no server needed)"
+description = "Offline license keys for Bastet Studio exports (Ed25519 signed, no server needed)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,10 +1,10 @@
-// The site's contact form (screenforge.studio/contact): { name, email, topic, message, website }
-// is sent through Resend to support@screenforge.studio, with the visitor's address as reply-to
+// The site's contact form (bastet.studio/contact): { name, email, topic, message, website }
+// is sent through Resend to support@bastet.studio, with the visitor's address as reply-to
 // so answering the email answers them. `website` is a honeypot field hidden from people; a
 // filled one is accepted silently and dropped. Nothing is stored.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
-const TO = Deno.env.get("SUPPORT_EMAIL") ?? "support@screenforge.studio";
+const TO = Deno.env.get("SUPPORT_EMAIL") ?? "support@bastet.studio";
 const TOPICS = ["General", "License or billing", "Bug report", "Feature request", "Press or partnership"];
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
@@ -33,7 +33,7 @@ serve(async (req) => {
     method: "POST",
     headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("CONTACT_FROM_EMAIL") ?? "ScreenForge Contact <support@screenforge.studio>",
+      from: Deno.env.get("CONTACT_FROM_EMAIL") ?? "Bastet Studio Contact <support@screenforge.studio>",
       to: [TO],
       reply_to: name ? `${name.replace(/[<>"]/g, "")} <${email}>` : email,
       subject: `[${topic}] ${name || email}`,

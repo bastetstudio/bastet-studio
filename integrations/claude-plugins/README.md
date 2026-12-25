@@ -1,13 +1,13 @@
-# ScreenForge for Claude Code and other agents
+# Bastet Studio for Claude Code and other agents
 
 Record your screen and edit recordings into polished videos from your own agent: cuts, speed,
 zooms, backgrounds, captions, narration and export. The plugin connects the MCP server that
-ships with the [ScreenForge](https://screenforge.studio) app, and adds a skill that teaches the
-agent how to record and edit. Everything runs on your computer, and ScreenForge spends no AI
+ships with the [Bastet Studio](https://bastet.studio) app, and adds a skill that teaches the
+agent how to record and edit. Everything runs on your computer, and Bastet Studio spends no AI
 tokens of its own.
 
-You need ScreenForge 0.1.66 or later, installed on macOS from
-[screenforge.studio](https://screenforge.studio) or with `brew install screenforgestudio/tap/screenforge`
+You need Bastet Studio 0.1.66 or later, installed on macOS from
+[bastet.studio](https://bastet.studio) or with `brew install bastetstudio/tap/screenforge`
 (macOS and Linux).
 
 ## Claude Code
@@ -15,7 +15,7 @@ You need ScreenForge 0.1.66 or later, installed on macOS from
 Run these in Claude Code one at a time. First add the marketplace:
 
 ```
-/plugin marketplace add screenforgestudio/screenforge-plugins
+/plugin marketplace add bastetstudio/bastet-plugins
 ```
 
 Then install the plugin:
@@ -34,13 +34,13 @@ claude mcp add screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mc
 ## Codex and Copilot CLI
 
 ```sh
-codex plugin marketplace add screenforgestudio/screenforge-plugins
-copilot plugin marketplace add screenforgestudio/screenforge-plugins
+codex plugin marketplace add bastetstudio/bastet-plugins
+copilot plugin marketplace add bastetstudio/bastet-plugins
 ```
 
 ## Cursor, VS Code and others
 
-The ScreenForge app sets these up for you: open Settings → AI agents. Any other MCP client can
+The Bastet Studio app sets these up for you: open Settings → AI agents. Any other MCP client can
 start the server as a local stdio command:
 
 ```json

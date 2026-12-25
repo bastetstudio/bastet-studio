@@ -166,7 +166,7 @@ pub struct Editor {
     /// Time of the last change; unsaved changes are written shortly after editing stops.
     last_edit: Option<Instant>,
     /// project.json's modification time when it was last read or written here: another
-    /// program (`sf mcp`, driven by the user's own agent) changing it is picked up live.
+    /// program (`bs mcp`, driven by the user's own agent) changing it is picked up live.
     disk_stamp: Option<std::time::SystemTime>,
     disk_checked: Option<Instant>,
     pub timeline: TimelineWidget,
@@ -845,7 +845,7 @@ impl Editor {
         self.write_project(true);
     }
 
-    /// Take edits another program saved to project.json (an agent through `sf mcp`) as one
+    /// Take edits another program saved to project.json (an agent through `bs mcp`) as one
     /// undo step, checked about once a second. Unsaved edits made here win: they are saved
     /// over it a moment later.
     fn reload_if_changed_on_disk(&mut self, ctx: &egui::Context) {
@@ -1422,13 +1422,13 @@ impl Editor {
                     }
                     match crate::update::current() {
                         crate::update::State::Available { version, url } | crate::update::State::InstallFailed { version, url, .. } => {
-                            if widgets::accent_badge(ui, &format!("Update v{version}")).on_hover_text(format!("ScreenForge v{version} is out: open the release page to download it")).clicked() {
+                            if widgets::accent_badge(ui, &format!("Update v{version}")).on_hover_text(format!("Bastet Studio v{version} is out: open the release page to download it")).clicked() {
                                 crate::os::open(url);
                             }
                         }
                         // not while exporting: restarting would cut the export short
                         crate::update::State::Ready { version } if !self.export.is_busy() => {
-                            let restart = widgets::accent_badge(ui, &format!("Restart for v{version}")).on_hover_text(format!("ScreenForge v{version} is downloaded: save, quit, install it and open it again"));
+                            let restart = widgets::accent_badge(ui, &format!("Restart for v{version}")).on_hover_text(format!("Bastet Studio v{version} is downloaded: save, quit, install it and open it again"));
                             if restart.clicked() {
                                 self.save_if_dirty();
                                 crate::update::restart();

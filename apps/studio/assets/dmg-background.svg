@@ -19,7 +19,7 @@
   <rect width="560" height="360" fill="url(#bg)"/>
   <ellipse cx="150" cy="186" rx="130" ry="112" fill="url(#warm)"/>
   <text x="280" y="54" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        font-size="20" font-weight="600" fill="#232130">Install ScreenForge</text>
+        font-size="20" font-weight="600" fill="#232130">Install Bastet Studio</text>
   <text x="280" y="78" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
         font-size="12" fill="#6b6878">Drag the app into your Applications folder</text>
   <path d="M230 184 C 260 162, 298 162, 324 180" fill="none" stroke="url(#arrow)" stroke-width="3.5"
@@ -27,5 +27,5 @@
   <path d="M327.3 172.1 L332 185 L318.3 185.3" fill="none" stroke="#ff4a5c" stroke-width="3.5"
         stroke-linecap="round" stroke-linejoin="round"/>
   <text x="280" y="330" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        font-size="10" fill="#9a97a6">screenforge.studio</text>
+        font-size="10" fill="#9a97a6">bastet.studio</text>
 </svg>

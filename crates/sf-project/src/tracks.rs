@@ -1,4 +1,4 @@
-//! ScreenForge extension: the media bin and clip tracks (issue #38, design 4.1).
+//! Bastet Studio extension: the media bin and clip tracks (issue #38, design 4.1).
 //!
 //! `sfMedia` lists the files a project uses besides its recording; they are copied into
 //! `<package>/media/<sha8>-<name>.<ext>` and never edited in place. `sfTracks` holds tracks of

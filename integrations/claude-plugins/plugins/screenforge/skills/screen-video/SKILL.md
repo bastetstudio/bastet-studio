@@ -1,24 +1,24 @@
 ---
 name: screen-video
 description: >-
-  Record the screen and edit screen recordings into polished videos with ScreenForge. Use when
+  Record the screen and edit screen recordings into polished videos with Bastet Studio. Use when
   the user wants to record their screen, a demo, walkthrough, tutorial, bug repro or product
   video, or to edit, tighten, caption, narrate, restyle or export a screen recording, a
   .screenforge or .screenstudio project, a video file or a Loom link.
 ---
 
-# Screen videos with ScreenForge
+# Screen videos with Bastet Studio
 
-The `screenforge` MCP server records the screen and edits ScreenForge projects (`.screenforge`
+The `screenforge` MCP server records the screen and edits Bastet Studio projects (`.screenforge`
 packages). Every editing tool takes `project`, the package path, and saves straight away. If
-the project is open in the ScreenForge app, the user sees each edit there live.
+the project is open in the Bastet Studio app, the user sees each edit there live.
 
-If the screenforge tools are missing or fail to start, ScreenForge is not installed or is
-older than 0.1.66: point the user to https://screenforge.studio (or
-`brew install screenforgestudio/tap/screenforge`) and ask them to restart the agent.
+If the screenforge tools are missing or fail to start, Bastet Studio is not installed or is
+older than 0.1.66: point the user to https://bastet.studio (or
+`brew install bastetstudio/tap/screenforge`) and ask them to restart the agent.
 
 `ask_editor`, `set_format`, `join_project`, `open_project` and the templates (`list_templates`,
-`new_from_template`) come with ScreenForge 0.1.69. If they are missing, the user's ScreenForge
+`new_from_template`) come with Bastet Studio 0.1.69. If they are missing, the user's Bastet Studio
 is older: tell them to update, and edit with the other tools meanwhile.
 
 ## 1. Get a project
@@ -47,11 +47,11 @@ then continue with step 3.
 
 **The short way: `ask_editor`.** When the user describes the video they want ("a 30 s vertical
 TikTok of this with narration by Eric, a mountain photo behind and music from my favourites"),
-pass the whole description as `request`. ScreenForge's own AI editor looks through the
+pass the whole description as `request`. Bastet Studio's own AI editor looks through the
 recording, cuts, zooms, narrates and styles it, and answers with a short report, so the
 transcript and the frames never enter your context. Put every wish of the user in the request
 (length, format such as 9:16, voice, background, music): the editor cannot ask back. Call it
-again for changes; the chat continues. It runs on the user's ScreenForge plan: if the tool says
+again for changes; the chat continues. It runs on the user's Bastet Studio plan: if the tool says
 the plan does not include it, tell the user and edit with the tools below, which are free.
 
 **By hand**, for a small change or without the plan:
@@ -89,7 +89,7 @@ the plan does not include it, tell the user and edit with the tools below, which
   file path. Export is the one paid step: a computer without a license has two free exports;
   when the tool says they are used, pass on how to get Pro or Creator instead of retrying. Write its
   `title`, `description` (a few sentences on what the video shows) and `tags` yourself and pass
-  them to `export`: ScreenForge runs no model here, so without them the file is only a template.
+  them to `export`: Bastet Studio runs no model here, so without them the file is only a template.
 - `export` returns `credits` when the video uses Creative Commons music or an Unsplash photo
   (it also writes them under the description). Give the user those lines as they are for the
   caption or description wherever they publish; do not write credits of your own.
@@ -100,7 +100,7 @@ the plan does not include it, tell the user and edit with the tools below, which
   headlines over the footage timed to the narration, highlight captions, more shots with
   `join_project` and a transition at each cut, music kept low, a closing title card with the
   call to action. `ask_editor` builds all of it from one description.
-- `open_project` opens the project in the ScreenForge app when the user wants to watch it or
+- `open_project` opens the project in the Bastet Studio app when the user wants to watch it or
   go on editing by hand.
 - Report what changed with times as m:ss. `undo_answers` reverts your edits if the user does
   not like them.

@@ -46,7 +46,7 @@ fn main() {
         panic!("SF_SUPABASE_ANON_KEY is required for this build (release workflow secret)");
     }
     if key.is_empty() {
-        println!("cargo:warning=SF_SUPABASE_ANON_KEY not set: this build cannot reach the ScreenForge backend");
+        println!("cargo:warning=SF_SUPABASE_ANON_KEY not set: this build cannot reach the Bastet Studio backend");
     }
     println!("cargo:rustc-env=SF_SUPABASE_ANON_KEY={key}");
 }

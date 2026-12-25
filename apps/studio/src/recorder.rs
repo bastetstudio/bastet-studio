@@ -85,7 +85,7 @@ pub fn check_permissions(req: &mut RecordRequest) -> Option<String> {
 /// What the permission dialog shows for a `permission:*` message.
 pub struct PermissionHelp {
     pub title: &'static str,
-    /// Why ScreenForge asks, in a sentence.
+    /// Why Bastet Studio asks, in a sentence.
     pub why: &'static str,
     /// The System Settings pane, as the steps name it.
     pub pane: &'static str,
@@ -102,9 +102,9 @@ pub fn permission_help(msg: &str) -> Option<PermissionHelp> {
     match msg {
         "permission:screen" => Some(PermissionHelp {
             title: "Allow screen recording",
-            why: "macOS needs your OK before ScreenForge can capture the screen.",
+            why: "macOS needs your OK before Bastet Studio can capture the screen.",
             pane: "Screen & System Audio Recording",
-            then: "Quit and reopen ScreenForge if macOS asks, then record again.",
+            then: "Quit and reopen Bastet Studio if macOS asks, then record again.",
             icon: Icon::Display,
             permission: Permission::ScreenRecording,
         }),
@@ -118,7 +118,7 @@ pub fn permission_help(msg: &str) -> Option<PermissionHelp> {
         }),
         "permission:camera" => Some(PermissionHelp {
             title: "Allow camera access",
-            why: "macOS needs your OK before ScreenForge can record your camera. Or record without it: choose Don't record camera in the toolbar.",
+            why: "macOS needs your OK before Bastet Studio can record your camera. Or record without it: choose Don't record camera in the toolbar.",
             pane: "Camera",
             then: "Come back and record again.",
             icon: Icon::Camera,
@@ -130,7 +130,7 @@ pub fn permission_help(msg: &str) -> Option<PermissionHelp> {
 
 /// System helpers and our own windows never make sense to record.
 fn is_helper_app(name: &str, bundle_id: &str) -> bool {
-    const NAMES: &[&str] = &["ScreenForge", "screenforge", "Window Server", "Dock", "Spotlight", "Control Center", "Control Centre", "Notification Center", "Notification Centre", "Screenshot", "loginwindow", "Wallpaper", "TextInputMenuAgent", "Open and Save Panel Service"];
+    const NAMES: &[&str] = &["Bastet Studio", "ScreenForge", "screenforge", "Window Server", "Dock", "Spotlight", "Control Center", "Control Centre", "Notification Center", "Notification Centre", "Screenshot", "loginwindow", "Wallpaper", "TextInputMenuAgent", "Open and Save Panel Service"];
     // Windows shell pieces that show up as top-level windows
     const WIN_NAMES: &[&str] = &["TextInputHost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "SearchApp", "LockApp", "ScreenClippingHost", "PhoneExperienceHost", "SystemSettingsBroker"];
     NAMES.iter().any(|n| name == *n) || WIN_NAMES.iter().any(|n| name.eq_ignore_ascii_case(n)) || name.contains("Panel Service") || name.ends_with("Agent") || bundle_id.starts_with("com.apple.controlcenter") || bundle_id.starts_with("com.apple.notificationcenterui") || bundle_id == "com.apple.Spotlight"
@@ -234,7 +234,7 @@ pub enum RecordingOutcome {
 }
 
 /// On Wayland the window to record is chosen in the system's screen-sharing dialog instead
-/// of ScreenForge's own window overlay.
+/// of Bastet Studio's own window overlay.
 pub fn picks_window_in_portal() -> bool {
     #[cfg(target_os = "linux")]
     return sf_recording::portal::is_wayland();

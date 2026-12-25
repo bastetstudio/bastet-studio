@@ -1,4 +1,4 @@
-//! The CLI links `sf-recording` (for `sf join`), whose `screencapturekit` dependency links a
+//! The CLI links `sf-recording` (for `bs join`), whose `screencapturekit` dependency links a
 //! Swift bridge found through `@rpath`. Link args from a dependency's build script do not
 //! propagate to dependents, so this binary (and its tests) carry the rpaths themselves, like
 //! the app (`apps/studio/build.rs`).

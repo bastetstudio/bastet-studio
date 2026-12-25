@@ -1,8 +1,8 @@
 //! Cloud share links, free for every computer: an exported MP4 uploaded straight to the share
 //! storage (Cloudflare R2, through URLs the `share` backend function signs) and answered with a
-//! `screenforge.studio/s/<id>` link. A link belongs to the export's computer (and to its license
+//! `bastet.studio/s/<id>` link. A link belongs to the export's computer (and to its license
 //! when one is signed in); a project has one link, so sharing it again replaces the video behind
-//! the same URL. This is the part without UI, shared by the app's Export and `sf mcp`.
+//! the same URL. This is the part without UI, shared by the app's Export and `bs mcp`.
 
 use std::io::Read;
 use std::path::Path;
@@ -66,7 +66,7 @@ fn poster_jpeg(project: &Path) -> Option<Vec<u8>> {
 /// Upload `video` (an H.264 MP4 of `project`, `width`×`height` and `duration_ms` long) as the
 /// project's share link, with its poster. `progress` hears how far the upload is (0–1).
 pub fn upload(project: &Path, video: &Path, meta: &Meta, (width, height, duration_ms): (u32, u32, u64), cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Shared, String> {
-    let auth = sf_license::owner_auth().ok_or("ScreenForge cannot identify this computer, so it cannot make a share link.")?;
+    let auth = sf_license::owner_auth().ok_or("Bastet Studio cannot identify this computer, so it cannot make a share link.")?;
     let bytes = std::fs::metadata(video).map_err(|e| format!("The rendered video is missing: {e}"))?.len();
     let poster = poster_jpeg(project);
     let mut req = auth.clone();
@@ -145,7 +145,7 @@ impl Read for Counting<'_> {
 }
 
 /// The page a link id opens.
-pub const PAGE_URL: &str = "https://screenforge.studio/s/";
+pub const PAGE_URL: &str = "https://bastet.studio/s/";
 
 /// A project's link id, the same every time: 12 base62 characters of
 /// SHA-256("screenforge-share/" + project id). The app shows a project's link before anything
@@ -210,7 +210,7 @@ mod tests {
         // the same values as `linkIdFor` in backend/supabase/functions/share/index.ts
         assert_eq!(link_id("iv5Pww9n2l"), "v3BwvryVLJ5B");
         assert_eq!(link_id("abc"), "LyVS9w6Jh3S9");
-        assert_eq!(link_url("abc"), "https://screenforge.studio/s/LyVS9w6Jh3S9");
+        assert_eq!(link_url("abc"), "https://bastet.studio/s/LyVS9w6Jh3S9");
     }
 
     /// Against the live backend with this computer's license: one project, one link.

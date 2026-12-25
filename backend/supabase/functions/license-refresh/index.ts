@@ -10,7 +10,7 @@ serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const email = cleanEmail(body.email);
   if (!email) return json({ error: "email required" }, 400);
-  if (!isDevice(body.device)) return json({ error: "Update ScreenForge to activate your license." }, 400);
+  if (!isDevice(body.device)) return json({ error: "Update Bastet Studio to activate your license." }, 400);
   try {
     const client = db();
     const lic = await currentLicense(client, email);

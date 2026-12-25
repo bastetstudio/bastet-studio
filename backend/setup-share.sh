@@ -18,9 +18,11 @@ cd "$(dirname "$0")"
 
 REF=${SUPABASE_PROJECT_REF:-kxpppjdcqkxpybdawxum}
 ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-d0a3e9a6201a9989907bb9bcd4a82b19}
-ZONE=${DOMAIN:-screenforge.studio}
+ZONE=${DOMAIN:-bastet.studio}
 BUCKET=${R2_BUCKET:-screenforge-shares}
-MEDIA_HOST=${MEDIA_HOST:-media.$ZONE}
+# the videos stay on the old domain: links and embeds people already shared point at it
+MEDIA_ZONE=${MEDIA_ZONE:-screenforge.studio}
+MEDIA_HOST=${MEDIA_HOST:-media.$MEDIA_ZONE}
 API=https://api.cloudflare.com/client/v4
 
 TOKEN_FILE="$HOME/Library/Application Support/ScreenForge/cloudflare-token"
@@ -41,8 +43,8 @@ else
 fi
 
 echo "→ Public domain $MEDIA_HOST → $BUCKET"
-ZONE_ID=$(cf "$API/zones?name=$ZONE" | jq -r '.result[0].id // empty')
-[ -n "$ZONE_ID" ] || { echo "  zone $ZONE not found on this account"; exit 1; }
+ZONE_ID=$(cf "$API/zones?name=$MEDIA_ZONE" | jq -r '.result[0].id // empty')
+[ -n "$ZONE_ID" ] || { echo "  zone $MEDIA_ZONE not found on this account"; exit 1; }
 if cf "$API/accounts/$ACCOUNT_ID/r2/buckets/$BUCKET/domains/custom" | jq -e --arg h "$MEDIA_HOST" '.result.domains[]? | select(.domain == $h)' >/dev/null; then
   echo "  attached"
 else

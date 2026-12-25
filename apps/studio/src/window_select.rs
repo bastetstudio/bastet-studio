@@ -59,7 +59,7 @@ impl WindowSelect {
             self.note = None;
         } else if !sf_recording::caret::accessibility_trusted() {
             let _ = sf_recording::permissions::request_accessibility();
-            self.note = Some("Allow ScreenForge in Accessibility settings to resize windows");
+            self.note = Some("Allow Bastet Studio in Accessibility settings to resize windows");
         } else {
             self.note = Some("This window can't be resized");
         }

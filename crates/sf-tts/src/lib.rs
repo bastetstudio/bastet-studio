@@ -554,10 +554,10 @@ mod tests {
         let v = voice(&std::env::var("SF_TTS_VOICE").unwrap_or_else(|_| DEFAULT_VOICE.into())).unwrap();
         let dir = ensure(&AtomicBool::new(false), |_| {}).unwrap();
         let k = Kokoro::load(&dir).unwrap();
-        let s = k.speak("Welcome to ScreenForge. It edits videos 2× faster!", v, 1.0).unwrap();
+        let s = k.speak("Welcome to Bastet Studio. It edits videos 2× faster!", v, 1.0).unwrap();
         assert!(s.duration_ms() > 1500.0 && s.duration_ms() < 8000.0, "{}", s.duration_ms());
         let words: Vec<&str> = s.words.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(words, ["Welcome", "to", "ScreenForge.", "It", "edits", "videos", "2×", "faster!"]);
+        assert_eq!(words, ["Welcome", "to", "Bastet Studio.", "It", "edits", "videos", "2×", "faster!"]);
         assert!(s.words.windows(2).all(|w| w[0].end_ms <= w[1].start_ms + 1.0));
         assert!(s.words.last().unwrap().end_ms <= s.duration_ms());
         if let Ok(out) = std::env::var("SF_TTS_SAMPLE") {

@@ -1,7 +1,7 @@
 //! Claude Messages API over HTTP (there is no Rust SDK): how requests reach Claude, the models
 //! (from the synced catalog, `sf_catalog`), and one request with retries.
 //!
-//! Every build goes through ScreenForge's `agent` function on Supabase, which holds the
+//! Every build goes through Bastet Studio's `agent` function on Supabase, which holds the
 //! Anthropic key as a secret ([`Route`]); the app never sees the key.
 
 use serde::{Deserialize, Serialize};
@@ -51,7 +51,7 @@ pub fn credit_rate(id: &str) -> f64 {
     c.model(id).map_or(1.0, |m| m.output / c.default_model().output)
 }
 
-/// How requests reach Claude: the ScreenForge backend's `agent` function (`url`), which adds
+/// How requests reach Claude: the Bastet Studio backend's `agent` function (`url`), which adds
 /// the Anthropic key and checks the computer (`device`) is allowed to use the agent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Route {
@@ -166,7 +166,7 @@ pub fn send(route: &Route, model_id: &str, mut body: Value) -> Result<Value, Str
                 return Err(match code {
                     // the backend's own refusals (allowance used up, unknown device) are worded for the user
                     _ if (400..500).contains(&code) && code != 429 && !message.is_empty() => message,
-                    404 => "The agent is not available on the ScreenForge server yet.".into(),
+                    404 => "The agent is not available on the Bastet Studio server yet.".into(),
                     429 => "Too many requests right now. Wait a moment and try again.".into(),
                     529 => "Claude is overloaded right now. Try again in a moment.".into(),
                     _ if message.is_empty() => format!("Claude returned an error ({code})."),

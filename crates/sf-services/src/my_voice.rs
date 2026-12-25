@@ -1,7 +1,7 @@
 //! "My voice": the voices the user made of their own voice on this computer (read by
 //! Chatterbox Turbo, [`sf_tts::clone`]), and the studio voice ElevenLabs cloned from one of
 //! them. This is the part without UI (finding, naming and reading the voices, and the studio
-//! voice's backend calls), shared by the app and `sf mcp`; recording a voice is in the app.
+//! voice's backend calls), shared by the app and `bs mcp`; recording a voice is in the app.
 
 use std::path::PathBuf;
 
@@ -140,7 +140,7 @@ pub fn new_id() -> String {
 }
 
 
-// ── The studio voice: the user's voice cloned by ElevenLabs on ScreenForge's account ──
+// ── The studio voice: the user's voice cloned by ElevenLabs on Bastet Studio's account ──
 //
 // Made from one of their voices on this computer (its recordings are uploaded to the backend's
 // `my-voice`, which makes an Instant Voice Clone), one per license. It reads like the other

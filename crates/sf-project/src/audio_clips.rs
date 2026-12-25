@@ -1,6 +1,6 @@
-//! ScreenForge extension: audio clips that are edited independently from the video slices.
+//! Bastet Studio extension: audio clips that are edited independently from the video slices.
 //!
-//! Screen Studio ties audio to the video slices (cuts and speed apply to both). ScreenForge
+//! Screen Studio ties audio to the video slices (cuts and speed apply to both). Bastet Studio
 //! can *detach* the audio: the scene then carries `sfAudioClips`, a list of clips placed on the
 //! output timeline with their own source ranges, volume and mute. The key lives in the scene's
 //! unknown-field map, so Screen Studio ignores it (and would drop it on its own save).

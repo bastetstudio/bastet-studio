@@ -2,10 +2,10 @@
 # Draw the picture each template shows in the app's Templates view: its first beat (headline
 # and card) from a project made with the template's stand-in content, cropped to the card's
 # shape. Run after changing a template's look: scripts/gen-template-previews.sh
-# Needs a built sf (cargo build -p sf-cli) and ffmpeg.
+# Needs a built bs (cargo build -p sf-cli) and ffmpeg.
 set -e
 cd "$(dirname "$0")/.."
-SF=${SF:-target/debug/sf}
+SF=${SF:-target/debug/bs}
 OUT=apps/studio/assets/templates
 TMP=$(mktemp -d)
 mkdir -p "$OUT"

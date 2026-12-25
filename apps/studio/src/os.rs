@@ -33,7 +33,7 @@ pub fn notify(title: &str, body: &str) {
     {
         // AppleScript string literals: backslashes and quotes escaped
         let q = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
-        let script = format!("display notification {} with title \"ScreenForge\" subtitle {} sound name \"Glass\"", q(body), q(title));
+        let script = format!("display notification {} with title \"Bastet Studio\" subtitle {} sound name \"Glass\"", q(body), q(title));
         let _ = std::process::Command::new("osascript").args(["-e", &script]).spawn();
     }
     #[cfg(target_os = "windows")]
@@ -55,7 +55,7 @@ pub fn notify(title: &str, body: &str) {
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        let _ = std::process::Command::new("notify-send").args(["--app-name=ScreenForge", title, body]).spawn();
+        let _ = std::process::Command::new("notify-send").args(["--app-name=Bastet Studio", title, body]).spawn();
     }
 }
 

@@ -3,7 +3,7 @@
 #
 # One-time setup, done by hand in the Cloudflare dashboard (no API for either):
 #   1. Buy the domain: https://dash.cloudflare.com/?to=/:account/domains/register
-#      (default: screenforge.studio; override with DOMAIN=...)
+#      (default: bastet.studio; override with DOMAIN=...)
 #   2. Create an API token: https://dash.cloudflare.com/profile/api-tokens → "Create Token"
 #      → "Create Custom Token" with these permissions:
 #        Account · Cloudflare Pages · Edit
@@ -18,7 +18,7 @@
 # CLOUDFLARE_ACCOUNT_ID, printed below) so .github/workflows/site.yml deploys on every push.
 set -euo pipefail
 
-DOMAIN=${DOMAIN:-screenforge.studio}
+DOMAIN=${DOMAIN:-bastet.studio}
 PROJECT=${PROJECT:-screenforge}
 SITE_DIR=${SITE_DIR:-site}
 API=https://api.cloudflare.com/client/v4
@@ -88,7 +88,7 @@ done
 echo "→ DNS records → $PAGES_HOST (proxied)"
 upsert_cname() {
   local name=$1
-  local body="{\"type\":\"CNAME\",\"name\":\"$name\",\"content\":\"$PAGES_HOST\",\"proxied\":true,\"ttl\":1,\"comment\":\"ScreenForge landing page (scripts/deploy-site.sh)\"}"
+  local body="{\"type\":\"CNAME\",\"name\":\"$name\",\"content\":\"$PAGES_HOST\",\"proxied\":true,\"ttl\":1,\"comment\":\"Bastet Studio landing page (scripts/deploy-site.sh)\"}"
   # remove placeholder A/AAAA records the registrar may have created at this name
   cf "$API/zones/$ZONE_ID/dns_records?name=$name" | jq -r '.result[] | select(.type == "A" or .type == "AAAA") | .id' | while read -r id; do
     [ -n "$id" ] && cf -X DELETE "$API/zones/$ZONE_ID/dns_records/$id" >/dev/null && echo "  removed stale A/AAAA at $name"
@@ -115,6 +115,6 @@ Done. The site is live at https://$PAGES_HOST${ZONE_ID:+ and, once the certifica
 (usually a few minutes), at https://$DOMAIN and https://www.$DOMAIN}.
 
 For automatic deploys on push, add these repository secrets on GitHub:
-  gh secret set CLOUDFLARE_API_TOKEN  -R screenforgestudio/screenforge
-  gh secret set CLOUDFLARE_ACCOUNT_ID -R screenforgestudio/screenforge --body "$ACCOUNT_ID"
+  gh secret set CLOUDFLARE_API_TOKEN  -R bastetstudio/bastet-studio
+  gh secret set CLOUDFLARE_ACCOUNT_ID -R bastetstudio/bastet-studio --body "$ACCOUNT_ID"
 MSG

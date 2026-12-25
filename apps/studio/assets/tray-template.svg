@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
-  <!-- macOS menu-bar template (22 pt at 2x, one colour; the system tints it): the app icon's
-       round lens as its bezel ring, with the record dot at the same proportion (165 / 316) -->
-  <circle cx="22" cy="22" r="15.5" fill="none" stroke="#000" stroke-width="3.4"/>
-  <circle cx="22" cy="22" r="8.1" fill="#000"/>
+  <!-- macOS menu-bar template (22 pt at 2x, one colour; the system tints it): the app icon's cat -->
+  <g transform="translate(-7.4 -7.4) scale(0.0574)">
+<mask id="cat" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><g transform="translate(1024 0) scale(-1 1)"><g transform="translate(512 512) scale(1.0) translate(-540 -498)"><path d="M746 632C768 548 760 462 716 398C708 322 688 248 654 186C604 224 568 278 550 342C484 344 428 384 398 450L322 512C318 582 354 632 418 642C478 652 514 684 514 742" fill="none" stroke="#fff" stroke-width="68" stroke-linejoin="miter" stroke-miterlimit="6" stroke-linecap="butt"/><path d="M506 806Q650 804 752 706" fill="none" stroke="#fff" stroke-width="68" stroke-linejoin="miter" stroke-miterlimit="6" stroke-linecap="butt"/></g></g></mask><rect x="60" y="60" width="904" height="904" fill="#000" mask="url(#cat)"/>
+  </g>
 </svg>

@@ -1,5 +1,5 @@
 //! Audio → Find music: the sidebar's music browser. Searching Jamendo, downloading, credits and
-//! the favourites library are in [`sf_services::music`] (shared with the agent and `sf mcp`);
+//! the favourites library are in [`sf_services::music`] (shared with the agent and `bs mcp`);
 //! this runs that work on background threads, and the sidebar polls [`Browser::poll`] every
 //! frame.
 

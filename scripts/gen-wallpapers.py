@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate ScreenForge's own wallpaper set: soft mesh gradients (blended colour fields with
+"""Generate Bastet Studio's own wallpaper set: soft mesh gradients (blended colour fields with
 a gentle wave warp and film grain). Original artwork, free to ship with the app.
 
     python3 scripts/gen-wallpapers.py        # writes assets/backgrounds/<Category>/<name>.jpg

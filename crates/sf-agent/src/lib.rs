@@ -3,7 +3,7 @@
 //!
 //! * [`tools`]: what Claude can do to a [`tools::Workspace`] (a project and its transcript):
 //!   read the timeline, cut, change speed, zoom, and patch any field of `project.json`.
-//! * [`client`]: the Claude Messages API (through the ScreenForge backend) and model prices.
+//! * [`client`]: the Claude Messages API (through the Bastet Studio backend) and model prices.
 //! * [`quick`]: common edits made with the same tools and no AI, for when there is no internet.
 //! * [`agent`]: one user turn: call Claude, run the tools it asks for, repeat until it answers.
 //!

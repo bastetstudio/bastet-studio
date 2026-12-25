@@ -17,6 +17,8 @@ const MIN_SHOWN: Duration = Duration::from_millis(900);
 /// The longest it waits for the backend.
 const MAX_WAIT: Duration = Duration::from_millis(3500);
 const LOGO: f32 = 88.0;
+/// Height of the name's letters.
+const NAME_H: f32 = 30.0;
 const MARGIN: f32 = 44.0;
 const BAR_H: f32 = 4.0;
 const DESCRIPTION: &str = "Screen recorder with\nan integrated AI editor";
@@ -26,9 +28,7 @@ pub struct Splash {
     rx: Receiver<Sync>,
     result: Option<Sync>,
     placed: bool,
-    logo: Option<egui::TextureHandle>,
-    /// A faint glow and lens rings on the right, see-through so the theme's background shows.
-    art: Option<egui::TextureHandle>,
+    look: Look,
     /// The bar as drawn, 0 to 1; it only moves forward.
     bar: f32,
     /// It has been shown; what comes next may appear.
@@ -59,6 +59,63 @@ fn line(result: Option<Sync>) -> &'static str {
     }
 }
 
+/// What the window shows, also as About (`about.rs`): the pictures are loaded the first time.
+#[derive(Default)]
+pub struct Look {
+    logo: Option<egui::TextureHandle>,
+    /// "BASTET" and "STUDIO", white, to be tinted.
+    name: Option<[egui::TextureHandle; 2]>,
+    /// A faint glow and lens rings on the right, see-through so the theme's background shows.
+    art: Option<egui::TextureHandle>,
+}
+
+impl Look {
+    /// `foot` is the line at the bottom; `bar` how far the progress line goes, 0 to 1.
+    pub fn draw(&mut self, ui: &mut egui::Ui, foot: &str, bar: f32) {
+        let ctx = ui.ctx().clone();
+        let pal = theme::p();
+        let rect = ui.max_rect();
+        // the window has no transparency on Windows, so it is filled to its corners there
+        let radius = if cfg!(target_os = "windows") { 0 } else { 10 };
+        let corners = egui::CornerRadius::same(radius);
+        ui.painter().rect_filled(rect, corners, pal.bg);
+        let art = self.art.get_or_insert_with(|| {
+            let img = image::load_from_memory(include_bytes!("../assets/splash-art.png")).expect("splash art").to_rgba8();
+            ctx.load_texture("splash-art", egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
+        });
+        egui::Image::new((art.id(), rect.size())).corner_radius(corners).paint_at(ui, rect);
+        let logo = self.logo.get_or_insert_with(|| {
+            let px = (LOGO * 2.0) as u32;
+            let img = image::load_from_memory(include_bytes!("../assets/icon-256.png")).expect("app icon").resize_exact(px, px, image::imageops::FilterType::Lanczos3).to_rgba8();
+            ctx.load_texture("splash-logo", egui::ColorImage::from_rgba_unmultiplied([px as usize; 2], img.as_raw()), egui::TextureOptions::LINEAR)
+        });
+        let name = self.name.get_or_insert_with(|| {
+            [("bastet", include_bytes!("../assets/wordmark-bastet.png").as_slice()), ("studio", include_bytes!("../assets/wordmark-studio.png").as_slice())].map(|(key, png)| {
+                let img = image::load_from_memory(png).expect("the name's lettering").to_rgba8();
+                ctx.load_texture(format!("splash-name-{key}"), egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
+            })
+        });
+        // the logo on the left (its image has a tenth of clear space around it, which hangs out so
+        // it lines up with the text), the name under it
+        let left = rect.left() + MARGIN;
+        let tile = egui::Rect::from_min_size(egui::pos2(left - LOGO * 0.1, rect.top() + 72.0), egui::vec2(LOGO, LOGO));
+        egui::Image::new((logo.id(), tile.size())).paint_at(ui, tile);
+        let p = ui.painter();
+        // the name as on the website: the drawn lettering, its first word in the accent colour
+        for (part, colour) in name.iter().zip([pal.accent, pal.text]) {
+            let size = part.size_vec2() * (NAME_H / part.size_vec2().y);
+            p.image(part.id(), egui::Rect::from_min_size(egui::pos2(left, tile.bottom() + 36.0 - NAME_H / 2.0), size), egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)), colour);
+        }
+        p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
+        p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
+        p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, foot, egui::FontId::proportional(12.0), pal.text_faint);
+        // the progress line runs along the bottom edge, inside the window's round corners
+        let clip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - BAR_H), egui::pos2(rect.left() + rect.width() * bar, rect.bottom()));
+        p.with_clip_rect(clip).rect_filled(rect, corners, pal.accent);
+        p.rect_stroke(rect, corners, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
+    }
+}
+
 impl Splash {
     pub fn start(ctx: &egui::Context) -> Self {
         let (tx, rx) = channel();
@@ -67,7 +124,7 @@ impl Splash {
             let _ = tx.send(sf_license::sync());
             ctx.request_repaint();
         });
-        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, art: None, bar: 0.0, over: false, parked: false }
+        Splash { started: Instant::now(), rx, result: None, placed: false, look: Look::default(), bar: 0.0, over: false, parked: false }
     }
 
     /// Draw it; true once the app should go on.
@@ -87,42 +144,13 @@ impl Splash {
                 Err(TryRecvError::Empty) => {}
             }
         }
-        let pal = theme::p();
-        let rect = ui.max_rect();
-        // the window has no transparency on Windows, so it is filled to its corners there
-        let radius = if cfg!(target_os = "windows") { 0 } else { 10 };
-        let corners = egui::CornerRadius::same(radius);
-        ui.painter().rect_filled(rect, corners, pal.bg);
-        let art = self.art.get_or_insert_with(|| {
-            let img = image::load_from_memory(include_bytes!("../assets/splash-art.png")).expect("splash art").to_rgba8();
-            ctx.load_texture("splash-art", egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
-        });
-        egui::Image::new((art.id(), rect.size())).corner_radius(corners).paint_at(ui, rect);
-        let logo = self.logo.get_or_insert_with(|| {
-            let px = (LOGO * 2.0) as u32;
-            let img = image::load_from_memory(include_bytes!("../assets/icon-256.png")).expect("app icon").resize_exact(px, px, image::imageops::FilterType::Lanczos3).to_rgba8();
-            ctx.load_texture("splash-logo", egui::ColorImage::from_rgba_unmultiplied([px as usize; 2], img.as_raw()), egui::TextureOptions::LINEAR)
-        });
         let shown = self.started.elapsed();
         // reading "You're offline" takes a moment longer
         let synced = self.result.is_some_and(|r| r != Sync::Offline || shown >= MIN_SHOWN * 2);
         let dt = ctx.input(|i| i.stable_dt).min(0.1);
         self.bar = self.bar.max(egui::lerp(self.bar..=progress(shown, synced), (dt * 12.0).min(1.0)));
 
-        // the logo on the left (its image has a tenth of clear space around it, which hangs out so
-        // it lines up with the text), the name under it
-        let left = rect.left() + MARGIN;
-        let tile = egui::Rect::from_min_size(egui::pos2(left - LOGO * 0.1, rect.top() + 72.0), egui::vec2(LOGO, LOGO));
-        egui::Image::new((logo.id(), tile.size())).paint_at(ui, tile);
-        let p = ui.painter();
-        p.text(egui::pos2(left - 2.0, tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "ScreenForge", egui::FontId::proportional(42.0), pal.text);
-        p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
-        p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
-        p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, line(self.result), egui::FontId::proportional(12.0), pal.text_faint);
-        // the progress line runs along the bottom edge, inside the window's round corners
-        let clip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - BAR_H), egui::pos2(rect.left() + rect.width() * self.bar, rect.bottom()));
-        p.with_clip_rect(clip).rect_filled(rect, corners, pal.accent);
-        p.rect_stroke(rect, corners, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
+        self.look.draw(ui, line(self.result), self.bar);
         ctx.request_repaint();
         finished(shown, synced, self.bar)
     }

@@ -17,7 +17,7 @@ serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const email = cleanEmail(body.email);
   if (!email) return json({ error: "Enter the email you used at checkout." }, 400);
-  if (!isDevice(body.device)) return json({ error: "This ScreenForge build cannot identify the computer." }, 400);
+  if (!isDevice(body.device)) return json({ error: "This Bastet Studio build cannot identify the computer." }, 400);
   const device: string = body.device;
   try {
     const client = db();

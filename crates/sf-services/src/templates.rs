@@ -318,7 +318,7 @@ fn free_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
 /// the template starts as this one is now. Returns the template's path.
 pub fn save_as_template(project: &Path, name: &str, folder: &Path) -> Result<PathBuf, String> {
     if !project.join(sf_project::package::PROJECT_FILE).is_file() {
-        return Err(format!("{} is not a ScreenForge project", project.display()));
+        return Err(format!("{} is not a Bastet Studio project", project.display()));
     }
     std::fs::create_dir_all(folder).map_err(|e| format!("could not make the templates folder: {e}"))?;
     let to = free_path(folder, &file_stem(name), TEMPLATE_EXTENSION);
@@ -333,7 +333,7 @@ pub fn save_as_template(project: &Path, name: &str, folder: &Path) -> Result<Pat
 /// id of its own. Returns the project's path.
 pub fn project_from_user_template(template: &Path, projects: &Path) -> Result<PathBuf, String> {
     if !template.join(sf_project::package::PROJECT_FILE).is_file() {
-        return Err(format!("{} is not a ScreenForge template", template.display()));
+        return Err(format!("{} is not a Bastet Studio template", template.display()));
     }
     std::fs::create_dir_all(projects).map_err(|e| format!("could not make the projects folder: {e}"))?;
     let stem = template.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Template".into());
@@ -356,7 +356,7 @@ pub fn project_from_user_template(template: &Path, projects: &Path) -> Result<Pa
 /// How to give a card, for the tool descriptions.
 pub fn card_guide() -> String {
     format!(
-        "A card is best given as an object ScreenForge lays out, because then it is made of separate elements (each shape an overlay, each piece of text a title) that the user can select, move, retype or delete one by one in the app: \
+        "A card is best given as an object Bastet Studio lays out, because then it is made of separate elements (each shape an overlay, each piece of text a title) that the user can select, move, retype or delete one by one in the app: \
 {{ type: \"list\" or \"checklist\", label, rows: one to four short lines }}; {{ type: \"stat\", label, value: a figure or a word or two, caption }}; {{ type: \"quote\", text (\\n for a second line), by }}; \
 {{ type: \"compare\", label, left: {{ label, value }}, right: {{ label, value }} }} (the right side is highlighted); {{ type: \"price\", was, value, caption }}; {{ type: \"window\", label }} (a mock app window). Keep every text to a few words. \
 For an illustration none of these fits, give SVG markup instead: <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {CARD_W} {CARD_H}\">…</svg>, transparent outside what you draw, in the template's colours, text in font-family Inter or Montserrat at 34 px or more. It is then one image: its words cannot be retyped in the app, so prefer shapes and leave the words to the headline."

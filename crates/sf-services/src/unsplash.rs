@@ -1,8 +1,8 @@
-//! Background → Unsplash: search photos through the ScreenForge backend's `unsplash` proxy
+//! Background → Unsplash: search photos through the Bastet Studio backend's `unsplash` proxy
 //! (the access key stays on the server), show thumbnails, and download the chosen photo into
 //! the project's `assets/` so it renders and exports offline like any image background.
 //!
-//! This is the part without UI, shared by the app's sidebar and agent and by `sf mcp`.
+//! This is the part without UI, shared by the app's sidebar and agent and by `bs mcp`.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

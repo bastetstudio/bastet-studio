@@ -34,7 +34,7 @@ pub struct Progress {
 }
 
 /// Build the ffmpeg audio inputs reproducing the audio timeline (linked to the video slices,
-/// or the detached ScreenForge audio clips) for every microphone / system-audio session, plus
+/// or the detached Bastet Studio audio clips) for every microphone / system-audio session, plus
 /// the voice-overs and the background music.
 pub fn audio_inputs(session: &Session) -> Vec<AudioMixInput> {
     use sf_project::audio_clips::AudioTrack;

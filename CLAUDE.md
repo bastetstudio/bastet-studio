@@ -1,4 +1,4 @@
-# ScreenForge — project instructions for Claude Code
+# Bastet Studio — project instructions for Claude Code
 
 - Commit messages and PR descriptions: never add `Co-Authored-By: Claude …`,
   `Generated with Claude Code` or any other AI attribution line. Plain messages only.
