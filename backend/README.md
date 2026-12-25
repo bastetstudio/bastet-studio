@@ -252,7 +252,7 @@ the server).
 
 - Setup: `backend/setup-share.sh` (bucket, public domain, migration
   `20261113000000_share_links.sql`, secrets, deploy). The page deploys with the site.
-- Who: every computer. A link belongs to the export's computer; `sf mcp`'s `export` makes one
+- Who: every computer. A link belongs to the export's computer; `bs mcp`'s `export` makes one
   for each MP4 it writes and returns it.
 - Owner: requests carry the device id and, when the computer is signed in, its license key.
   With a key (signature checked, bound to that device, the device still the license's active

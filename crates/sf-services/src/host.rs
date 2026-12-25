@@ -1,7 +1,7 @@
 //! The agent's host ([`sf_agent::Host`]) on this computer: the catalogs the pickers offer, presets,
 //! files, stills and motion from the screen video, and what goes through Bastet Studio's backend
 //! (Unsplash, Jamendo, the ElevenLabs voices) or the app's data folder (favourite music, the
-//! user's own voices). The app's agent panel and `sf mcp` both use it, so an agent can do the
+//! user's own voices). The app's agent panel and `bs mcp` both use it, so an agent can do the
 //! same from either.
 
 use std::path::PathBuf;
@@ -16,7 +16,7 @@ use sf_session::Session;
 
 use crate::{media, music, my_voice, narration, unsplash};
 
-/// Called while a download progresses (the app repaints its window; `sf mcp` does nothing).
+/// Called while a download progresses (the app repaints its window; `bs mcp` does nothing).
 pub type Repaint = Arc<dyn Fn() + Send + Sync>;
 
 pub struct LocalHost {

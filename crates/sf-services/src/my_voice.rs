@@ -1,7 +1,7 @@
 //! "My voice": the voices the user made of their own voice on this computer (read by
 //! Chatterbox Turbo, [`sf_tts::clone`]), and the studio voice ElevenLabs cloned from one of
 //! them. This is the part without UI (finding, naming and reading the voices, and the studio
-//! voice's backend calls), shared by the app and `sf mcp`; recording a voice is in the app.
+//! voice's backend calls), shared by the app and `bs mcp`; recording a voice is in the app.
 
 use std::path::PathBuf;
 

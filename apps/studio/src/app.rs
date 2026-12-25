@@ -645,7 +645,7 @@ fn template_of(path: &std::path::Path) -> Option<&'static sf_services::templates
     path.to_str().and_then(|s| s.strip_prefix(TEMPLATE_SCHEME)).and_then(sf_services::templates::find)
 }
 
-/// Start a project from `template` with the `sf` tool that ships with the app, which reports
+/// Start a project from `template` with the `bs` tool that ships with the app, which reports
 /// each part as it is laid out; the project's path.
 fn project_from_template(template: &sf_services::templates::Template, progress: &sf_project::ImportProgress) -> anyhow::Result<PathBuf> {
     use std::io::BufRead;

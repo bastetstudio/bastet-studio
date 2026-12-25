@@ -14,7 +14,7 @@
 //! Favourite tracks (the heart on a row) and the ones last added to a video are kept for the
 //! whole app in `music-library.json` in the app's data folder, so they show in every project.
 //!
-//! This is the part without UI, shared by the app's sidebar and agent and by `sf mcp`.
+//! This is the part without UI, shared by the app's sidebar and agent and by `bs mcp`.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

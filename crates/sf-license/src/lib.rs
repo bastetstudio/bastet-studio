@@ -1,4 +1,4 @@
-//! License keys gate video export (in the app and from `sf mcp`) and the AI agent panel.
+//! License keys gate video export (in the app and from `bs mcp`) and the AI agent panel.
 //! Recording, editing, the ElevenLabs voices and share links are free; a key
 //! (US$49 once, lifetime) is checked offline against the embedded Ed25519 public key.
 //!
@@ -12,7 +12,7 @@
 //! (only lifetime keys are sold now; monthly keys from earlier subscriptions stay valid until
 //! they expire and keep renewing while the subscription is active)
 //!
-//! Keys are produced by `sf license sign` with the private key (kept in the payment backend);
+//! Keys are produced by `bs license sign` with the private key (kept in the payment backend);
 //! nothing in the app can mint keys.
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
@@ -23,7 +23,7 @@ use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
 
 /// Public key of the Bastet Studio license issuer (replace with yours before shipping;
-/// `sf license keygen` prints a matching pair).
+/// `bs license keygen` prints a matching pair).
 pub const ISSUER_PUBLIC_KEY_B64: &str = "fq9T9G8fJeZSPJtnjCsgO1V0BzXYds8UxAqAEjir4CM";
 
 /// The lifetime license's price, from the synced catalog ("US$49 once").
@@ -465,7 +465,7 @@ pub fn sync_catalog() -> Sync {
     }
 }
 
-/// [`sync_catalog`], unless that was done less than `hours` ago (for `sf mcp`, which may run
+/// [`sync_catalog`], unless that was done less than `hours` ago (for `bs mcp`, which may run
 /// without the app).
 pub fn sync_catalog_if_older(hours: u32) {
     if !sf_catalog::open().is_ok_and(|db| db.synced_within(hours).unwrap_or(false)) {

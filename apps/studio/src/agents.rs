@@ -1,4 +1,4 @@
-//! Settings → AI agents: connect Bastet Studio's MCP server (`sf mcp`, shipped next to the app's
+//! Settings → AI agents: connect Bastet Studio's MCP server (`bs mcp`, shipped next to the app's
 //! executable) to the user's own agent. Claude Code is set up by running its CLI; Cursor and
 //! VS Code by their install links; anything else from the copied command.
 
@@ -13,8 +13,30 @@ const NAME: &str = "screenforge";
 pub fn cli_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
-    let sf = exe.parent()?.join(format!("sf{}", std::env::consts::EXE_SUFFIX));
+    let sf = exe.parent()?.join(format!("bs{}", std::env::consts::EXE_SUFFIX));
     sf.is_file().then_some(sf)
+}
+
+/// Whether the app was started with a command for the tool (`screenforge export …`): a bare word,
+/// or a flag asking about the tool. Files to open arrive as paths, with a dot or a slash in them.
+#[cfg_attr(not(unix), allow(dead_code))]
+fn is_command(arg: &str) -> bool {
+    matches!(arg, "-h" | "--help" | "-V" | "--version") || (arg.starts_with(|c: char| c.is_ascii_lowercase()) && arg.chars().all(|c| c.is_ascii_lowercase() || c == '-'))
+}
+
+/// `screenforge` is also a name of the command line tool: started with a command, this process
+/// becomes `bs`. Returns when there is none, and the app opens. (Not on Windows, whose
+/// installer does not carry the tool.)
+pub fn run_command() {
+    #[cfg(unix)]
+    if std::env::args_os().nth(1).and_then(|a| a.into_string().ok()).is_some_and(|a| is_command(&a)) {
+        use std::os::unix::process::CommandExt;
+        if let Some(cli) = cli_path() {
+            let error = Command::new(&cli).args(std::env::args_os().skip(1)).exec();
+            eprintln!("could not run {}: {error}", cli.display());
+            std::process::exit(1);
+        }
+    }
 }
 
 fn quoted(path: &Path) -> String {
@@ -149,10 +171,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn commands_go_to_the_tool_and_files_open_in_the_app() {
+        for c in ["mcp", "export", "preset-create", "help", "--help", "--version"] {
+            assert!(is_command(c), "{c}");
+        }
+        for f in ["", "/a/My Recording.screenforge", "demo.mp4", "./demo", "-psn_0_1234", "--"] {
+            assert!(!is_command(f), "{f}");
+        }
+    }
+
+    #[test]
     fn links_carry_the_command() {
-        let sf = Path::new("/Applications/ScreenForge.app/Contents/MacOS/sf");
-        assert_eq!(claude_command(sf), "claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mcp");
-        assert_eq!(claude_command(Path::new("/a b/sf")), "claude mcp add --scope user screenforge -- '/a b/sf' mcp");
+        let sf = Path::new("/Applications/ScreenForge.app/Contents/MacOS/bs");
+        assert_eq!(claude_command(sf), "claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/bs mcp");
+        assert_eq!(claude_command(Path::new("/a b/bs")), "claude mcp add --scope user screenforge -- '/a b/bs' mcp");
         let v = vscode_link(sf);
         assert!(v.starts_with("vscode:mcp/install?%7B"));
         assert!(!v[19..].contains('/'));

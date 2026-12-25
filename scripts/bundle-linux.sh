@@ -17,9 +17,11 @@ BIN=target/release/screenforge
 DIR=target/linux/ScreenForge
 rm -rf target/linux && mkdir -p "$DIR"
 cp "$BIN" "$DIR/screenforge" && strip "$DIR/screenforge" || true
-# the command line tool and MCP server for agents (`screenforge-cli mcp`); `sf` is taken by the
-# Salesforce CLI on many machines, so it is linked onto the PATH as screenforge-cli
-cp target/release/sf "$DIR/sf" && strip "$DIR/sf" || true
+# the command line tool and MCP server for agents (`bs mcp`). `sf` is its earlier name,
+# which agents set up before still start; it stays off the PATH, where it is the Salesforce CLI on
+# many machines. `screenforge` opens the app, and passes commands (`screenforge mcp`) on to bs.
+cp target/release/bs "$DIR/bs" && strip "$DIR/bs" || true
+ln -s bs "$DIR/sf"
 FFDIR=$(./scripts/fetch-ffmpeg.sh)
 cp "$FFDIR/ffmpeg" "$FFDIR/ffprobe" "$DIR/"
 cp "$FFDIR/LICENSE.txt" "$DIR/FFMPEG-LICENSE.txt"
@@ -43,7 +45,7 @@ DESK
 cat > "$DIR/README.txt" <<TXT
 Bastet Studio $VERSION for Linux (x86_64)
 
-Run ./screenforge. ./sf is the command line tool; `./sf mcp` is the MCP server that lets
+Run ./screenforge. ./bs is the command line tool; `./bs mcp` is the MCP server that lets
 your own agent (Claude Code, Codex …) record and edit. ffmpeg and ffprobe are included (static GPL builds from
 https://github.com/BtbN/FFmpeg-Builds; see FFMPEG-LICENSE.txt).
 Recording works in X11 sessions; Wayland recording is not supported yet. Pick an "on Xorg"
@@ -60,7 +62,8 @@ mkdir -p "$ROOT/DEBIAN" "$ROOT/opt" "$ROOT/usr/bin" "$ROOT/usr/share/application
 cp -R "$DIR" "$ROOT/opt/screenforge"
 rm -f "$ROOT/opt/screenforge/README.txt"
 ln -s /opt/screenforge/screenforge "$ROOT/usr/bin/screenforge"
-ln -s /opt/screenforge/sf "$ROOT/usr/bin/screenforge-cli"
+ln -s /opt/screenforge/bs "$ROOT/usr/bin/bs"
+ln -s /opt/screenforge/bs "$ROOT/usr/bin/screenforge-cli"
 mv "$ROOT/opt/screenforge/screenforge.desktop" "$ROOT/usr/share/applications/screenforge.desktop"
 mv "$ROOT/opt/screenforge/screenforge.png" "$ROOT/usr/share/icons/hicolor/256x256/apps/screenforge.png"
 SIZE=$(du -sk "$ROOT" | cut -f1)

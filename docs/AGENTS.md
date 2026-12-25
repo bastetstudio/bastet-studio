@@ -1,6 +1,6 @@
 # Recording and editing with your own agent (MCP)
 
-`sf mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin and
+`bs mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin and
 stdout. With it, Claude Code, Codex, Cursor or any other MCP client can record the screen and
 edit Bastet Studio projects. Bastet Studio runs no AI model here and spends no tokens of its own:
 your agent does the thinking and calls the same editing tools the in-app assistant uses.
@@ -28,18 +28,21 @@ From easiest to most manual:
   ```
 
 - **Homebrew** (`brew install screenforgestudio/tap/screenforge`) and the Linux `.deb` put the tool on
-  your PATH as `screenforge-cli` (`sf` is the Salesforce CLI on many machines):
+  your PATH as `bs`. `screenforge` runs the same commands, and `screenforge-cli`, its name in
+  versions up to 0.1.75, still works:
 
   ```sh
-  claude mcp add screenforge -- screenforge-cli mcp
+  claude mcp add screenforge -- bs mcp
   ```
 
-- **By path**: the tool is `ScreenForge.app/Contents/MacOS/sf` on macOS and `sf` in the Linux
-  folder. From source, use `cargo build --release -p sf-cli`, then `target/release/sf`.
+- **By path**: the tool is `ScreenForge.app/Contents/MacOS/bs` on macOS and `bs` in the Linux
+  folder. `sf`, its earlier name, is a link to it there, so agents set up before keep working (it
+  is not put on your PATH: `sf` is the Salesforce CLI on many machines). From source, use
+  `cargo build --release -p sf-cli`, then `target/release/bs`.
   Any MCP client takes it as a stdio command:
 
   ```json
-  { "mcpServers": { "screenforge": { "command": "/Applications/ScreenForge.app/Contents/MacOS/sf", "args": ["mcp"] } } }
+  { "mcpServers": { "screenforge": { "command": "/Applications/ScreenForge.app/Contents/MacOS/bs", "args": ["mcp"] } } }
   ```
 
 The Windows build does not ship the tool yet.
@@ -87,7 +90,7 @@ The Windows build does not ship the tool yet.
   take can be changed afterwards, by the agent or by hand in Bastet Studio.
   In the app the same templates are under *Templates* on the Projects screen: choosing
   one makes the project with stand-in titles and cards to change by hand. From the shell:
-  `sf template feature-short` (add `--spec file.json` for your own words and cards).
+  `bs template feature-short` (add `--spec file.json` for your own words and cards).
 - **Your own templates**: `save_as_template` keeps a project as it is now (titles, cards,
   narration, music, footage) in `~/Documents/ScreenForge Templates`; `list_templates` shows
   them under `yours`, and `new_from_template` with that name starts a new project as a copy.

@@ -166,7 +166,7 @@ pub struct Editor {
     /// Time of the last change; unsaved changes are written shortly after editing stops.
     last_edit: Option<Instant>,
     /// project.json's modification time when it was last read or written here: another
-    /// program (`sf mcp`, driven by the user's own agent) changing it is picked up live.
+    /// program (`bs mcp`, driven by the user's own agent) changing it is picked up live.
     disk_stamp: Option<std::time::SystemTime>,
     disk_checked: Option<Instant>,
     pub timeline: TimelineWidget,
@@ -845,7 +845,7 @@ impl Editor {
         self.write_project(true);
     }
 
-    /// Take edits another program saved to project.json (an agent through `sf mcp`) as one
+    /// Take edits another program saved to project.json (an agent through `bs mcp`) as one
     /// undo step, checked about once a second. Unsaved edits made here win: they are saved
     /// over it a moment later.
     fn reload_if_changed_on_disk(&mut self, ctx: &egui::Context) {

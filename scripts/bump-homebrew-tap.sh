@@ -43,12 +43,14 @@ if [ "$VER" = "$CUR" ]; then
   exit 0
 fi
 
-# releases from 0.1.66 carry the command line tool (also the MCP server agents use) inside the
-# app and the Linux folder: link it onto the PATH as screenforge-cli (`sf` is the Salesforce
-# CLI on many machines). Added once; later bumps leave it.
-if ! grep -q screenforge-cli "$CASK"; then
-  perl -0pi -e 's|(\n    app "ScreenForge.app"\n)|$1    binary "#{appdir}/ScreenForge.app/Contents/MacOS/sf", target: "screenforge-cli"\n|; s|(\n    binary "ScreenForge/screenforge"\n)|$1    binary "ScreenForge/sf", target: "screenforge-cli"\n|' "$CASK"
-  [ "$(grep -c screenforge-cli "$CASK")" = 2 ] || { echo "could not add screenforge-cli to the cask" >&2; exit 1; }
+# The command line tool (also the MCP server agents use) is `bs` inside the app and the Linux
+# folder; releases before Bastet Studio had it as `sf`. Link it onto the PATH as bs, with its
+# earlier names: screenforge-cli, and on macOS screenforge (on Linux that is the app, which passes
+# commands on). Not as sf: that is the Salesforce CLI on many machines, and Homebrew stops the
+# install when the name is taken. Changed once; later bumps leave it.
+if ! grep -q 'MacOS/bs"' "$CASK"; then
+  perl -0pi -e 's|\n    # `sf` is also the Salesforce CLI[^\n]*||; s|\n    binary "#\{appdir\}/ScreenForge.app/Contents/MacOS/sf", target: "screenforge-cli"\n|\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs"\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs", target: "screenforge"\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs", target: "screenforge-cli"\n|; s|\n    binary "ScreenForge/sf", target: "screenforge-cli"\n|\n    binary "ScreenForge/bs"\n    binary "ScreenForge/bs", target: "screenforge-cli"\n|' "$CASK"
+  [ "$(grep -cE '^    binary ".*/bs"' "$CASK")" = 5 ] || { echo "could not link bs in the cask" >&2; exit 1; }
 fi
 perl -pi -e "s/^  version \".*\"/  version \"$VER\"/; s/(arm: +)\"[0-9a-f]{64}\"/\${1}\"$MAC\"/; s/(x86_64_linux: +)\"[0-9a-f]{64}\"/\${1}\"$LINUX\"/" "$CASK"
 grep -q "version \"$VER\"" "$CASK"

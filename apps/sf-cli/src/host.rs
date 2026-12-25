@@ -1,4 +1,4 @@
-//! The editing tools' host outside the app: what `sf mcp` gives [`sf_agent::Workspace`] in
+//! The editing tools' host outside the app: what `bs mcp` gives [`sf_agent::Workspace`] in
 //! place of the editor. It is the app's own host ([`sf_services::host::LocalHost`]), so the
 //! tools here do what they do in the agent panel: Unsplash photos, Jamendo music and the
 //! user's favourites, ElevenLabs voices and the user's own voice included.

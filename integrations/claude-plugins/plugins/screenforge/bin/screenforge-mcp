@@ -1,7 +1,11 @@
 #!/bin/sh
-# Start Bastet Studio's MCP server: the command line tool inside the installed app (macOS), the
+# Start Bastet Studio's MCP server: the command line tool (bs; sf in older versions) inside the
+# installed app (macOS), the
 # Homebrew or .deb link (screenforge-cli), or the one SCREENFORGE_CLI names.
 for cli in "$SCREENFORGE_CLI" \
+  /Applications/ScreenForge.app/Contents/MacOS/bs \
+  "$HOME/Applications/ScreenForge.app/Contents/MacOS/bs" \
+  /opt/screenforge/bs \
   /Applications/ScreenForge.app/Contents/MacOS/sf \
   "$HOME/Applications/ScreenForge.app/Contents/MacOS/sf" \
   /opt/screenforge/sf; do

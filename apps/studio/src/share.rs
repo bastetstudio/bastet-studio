@@ -2,7 +2,7 @@
 //! thread, uploaded straight to the share storage (Cloudflare R2, through URLs the `share`
 //! backend function signs) and answered with a `screenforge.studio/s/<id>` link. Export with "Make a share link too" uploads
 //! its file. A project has one link: sharing it again replaces the video behind the same URL.
-//! The upload itself is [`sf_services::share`], which `sf mcp` uses too.
+//! The upload itself is [`sf_services::share`], which `bs mcp` uses too.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

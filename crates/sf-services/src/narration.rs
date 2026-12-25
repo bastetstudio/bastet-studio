@@ -2,7 +2,7 @@
 //! previewing a voice, and reading text into voice-over takes (with their words for captions),
 //! off the UI thread. Kokoro's voices are read on this computer; ElevenLabs' online through the
 //! backend's `voice` function, free for everyone. This is the part without UI, shared by the app
-//! and `sf mcp`.
+//! and `bs mcp`.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;

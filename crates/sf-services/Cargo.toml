@@ -1,6 +1,6 @@
 [package]
 name = "sf-services"
-description = "Music, photos, AI voices and media import shared by the app and sf mcp"
+description = "Music, photos, AI voices and media import shared by the app and bs mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

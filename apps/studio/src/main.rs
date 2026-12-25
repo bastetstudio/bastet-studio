@@ -48,6 +48,7 @@ fn wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
 }
 
 fn main() -> eframe::Result {
+    agents::run_command();
     // The toolbar and HUD place themselves at absolute screen positions, which Wayland does not
     // allow; run the windows on XWayland. Recording still goes through the screen-cast portal.
     #[cfg(target_os = "linux")]

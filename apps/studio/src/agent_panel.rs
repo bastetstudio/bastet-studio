@@ -39,7 +39,7 @@ pub fn details_route() -> Option<(Route, String)> {
     route().ok().map(|r| (r, model))
 }
 
-/// The editor's side of the agent (shared with `sf mcp`): catalogs read when a turn starts, and
+/// The editor's side of the agent (shared with `bs mcp`): catalogs read when a turn starts, and
 /// what needs files or the network, run on the agent's thread; downloads repaint the window.
 fn new_host(ed: &Editor, ctx: &egui::Context) -> sf_services::host::LocalHost {
     let ctx = ctx.clone();

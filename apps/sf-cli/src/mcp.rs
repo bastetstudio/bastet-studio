@@ -1,4 +1,4 @@
-//! `sf mcp`: a Model Context Protocol server on stdin/stdout, so the user's own agent (Claude
+//! `bs mcp`: a Model Context Protocol server on stdin/stdout, so the user's own agent (Claude
 //! Code, Codex, Cursor …) can record and edit Bastet Studio projects. The editing tools are the
 //! same ones the app's assistant uses (`sf_agent::tools`), plus recording, importing, rendering
 //! a frame and exporting: no AI runs for them and Bastet Studio spends no tokens. `ask_editor`
@@ -9,7 +9,7 @@
 //! exports, then a license. An export is uploaded and answered with its link.
 //!
 //! ```text
-//! claude mcp add screenforge -- sf mcp
+//! claude mcp add screenforge -- bs mcp
 //! ```
 //!
 //! Every editing tool takes `project`, the path of a `.screenforge` package. An edit is saved
@@ -118,7 +118,7 @@ fn image(bytes: &[u8], mime: &str) -> Value {
     json!({ "type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime })
 }
 
-/// `sf template`: a project from template `key`, with what `spec` says (the arguments of
+/// `bs template`: a project from template `key`, with what `spec` says (the arguments of
 /// `new_from_template`) or, without one, the template's stand-in words and cards. Returns the
 /// project's path.
 pub fn from_template(key: &str, name: Option<&str>, folder: Option<&Path>, spec: Option<Value>, progress: &dyn Fn(u64, u64)) -> Result<PathBuf> {
@@ -425,7 +425,11 @@ impl Server {
         // the background as a still video (a few frames a second are plenty for a still), as
         // long as the piece can get: about twelve seconds a part. The rest is cut at the end.
         let seconds: f64 = ((beats.len() + 2) as f64 * 12.0 + 12.0).min(180.0);
-        let tmp = std::env::temp_dir().join(format!("sf-template-{}-{}", std::process::id(), chrono::Local::now().format("%H%M%S%3f")));
+        // numbered: two made in the same millisecond would write over each other's background, and
+        // ffmpeg loops on a damaged image for ever
+        static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = std::env::temp_dir().join(format!("sf-template-{}-{}-{n}", std::process::id(), chrono::Local::now().format("%H%M%S%3f")));
         std::fs::create_dir_all(&tmp)?;
         let made = (|| -> Result<PathBuf> {
             let (png, _, _) = sf_services::svg::render(&t.backdrop_svg(), HEIGHT as u32).map_err(|e| anyhow!(e))?;

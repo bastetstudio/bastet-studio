@@ -1,5 +1,5 @@
 //! Background → Unsplash: the sidebar's photo browser. Searching and downloading are in
-//! [`sf_services::unsplash`] (shared with the agent and `sf mcp`); this shows thumbnails and
+//! [`sf_services::unsplash`] (shared with the agent and `bs mcp`); this shows thumbnails and
 //! runs that work on background threads, and the sidebar polls [`Browser::poll`] every frame.
 
 use std::collections::HashMap;

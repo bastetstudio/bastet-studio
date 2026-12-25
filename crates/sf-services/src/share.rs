@@ -2,7 +2,7 @@
 //! storage (Cloudflare R2, through URLs the `share` backend function signs) and answered with a
 //! `screenforge.studio/s/<id>` link. A link belongs to the export's computer (and to its license
 //! when one is signed in); a project has one link, so sharing it again replaces the video behind
-//! the same URL. This is the part without UI, shared by the app's Export and `sf mcp`.
+//! the same URL. This is the part without UI, shared by the app's Export and `bs mcp`.
 
 use std::io::Read;
 use std::path::Path;

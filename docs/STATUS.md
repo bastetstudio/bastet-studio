@@ -14,7 +14,7 @@
 - Music favourites (`music::Library`, `music-library.json` in the app's data folder): hearts on bundled library tracks and Jamendo results, and "Add to favorites" for the track playing (a file of your own or an imported link is copied into `music-favorites/` so it works in every project). The Favorites tab adds any of them to the video. The agent marks hearted library tracks in `get_options` and has `favorite_music` ("I like this music").
 - Video import: a `.mov`, `.mp4` or `.m4v` dropped on the window, passed on the command line or chosen from New becomes a project (`sf_recording::import`); dropped on an open project it is appended after the last clip. Tall phone videos start in a phone frame.
 - Saves `.screenforge` projects (v4 schema) and presets (`.screenforgepreset`; `.screenstudiopreset` presets are listed too). The Presets menu lists them as rows (click applies; pencil renames, trash deletes after a confirmation) and "Save preset as…" asks for a name; names must be unique in `~/Documents/ScreenForge Presets`.
-- Imports v3 and v4 `.screenstudio` projects (v3 is migrated on open): opening one copies it into `~/ScreenForge Projects` as a `.screenforge` package; `.screenstudio` packages already in that folder (written by Bastet Studio ≤ 0.1.13) are renamed in place. `sf import` does the same from the command line.
+- Imports v3 and v4 `.screenstudio` projects (v3 is migrated on open): opening one copies it into `~/ScreenForge Projects` as a `.screenforge` package; `.screenstudio` packages already in that folder (written by Bastet Studio ≤ 0.1.13) are renamed in place. `bs import` does the same from the command line.
 - Editor: title bar, preview toolbar, tool rail, sidebar pages
   (General, Cursor, Camera Layout, Camera Style, Captions, Audio, Shortcuts, Animations, Device),
   transport, timeline with clips (trim, split, speed, context menus), zooms (add, move, resize,
@@ -28,7 +28,7 @@
   fallback, SHA-256 verified), saved as `transcripts/microphone-session-N.json` like Screen
   Studio; rendered into preview and export (font, size, colour, position, line-by-line or
   word-by-word with appear/fade/slide); recorded voice-overs are transcribed too (`transcripts/voice-over-<stem>.json`), and their words follow each take when it is moved, trimmed or split; SRT and WebVTT export that follow cuts and speed
-  (`sf transcribe`, `sf srt`, or the Captions panel).
+  (`bs transcribe`, `bs srt`, or the Captions panel).
 - Keyboard shortcut overlay: key caps (`⇧ ⌘ S`) for shortcuts pressed while recording, near the bottom of the video in preview and export (`captions.enableShortcuts`, size, single keys); key symbols come from an Inter subset (`Inter-SemiBold-symbols.ttf`). New recordings also store the macOS `keyCode` of each key event.
 - Crop: the Crop tool in the preview toolbar shows the whole recording with a draggable frame (move, eight resize handles, ⏎ apply, ⎋ cancel) and writes `config.crop.rect01`.
 - Masks: the Mask button on the tool rail adds a blur mask at the playhead. Masks get their own timeline lane (move, resize, Blur / Highlight, disable, remove), an inspector (blur amount or dimming, several areas per mask), and their areas are moved and resized on the preview while the playhead is inside the mask.

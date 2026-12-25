@@ -1,4 +1,4 @@
-//! `screenforge.db`, a SQLite file next to the license key. The app and `sf mcp` may have it
+//! `screenforge.db`, a SQLite file next to the license key. The app and `bs mcp` may have it
 //! open at the same time.
 
 use std::path::Path;

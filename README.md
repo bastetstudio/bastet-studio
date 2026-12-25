@@ -45,12 +45,12 @@ hand. Projects are saved as `.screenforge` packages.
   SRT and WebVTT export.
 - **Camera smarts**: on-device face tracking keeps you centred; DaVinci Resolve style colour
   grading and `.cube` LUTs.
-- **Use your own agent (MCP)**: `sf mcp` lets Claude Code, Codex, Cursor or any MCP client
+- **Use your own agent (MCP)**: `bs mcp` lets Claude Code, Codex, Cursor or any MCP client
   record the screen and edit projects with the same tools as the built-in agent, and see the
   result with `render_frame`. Bastet Studio spends no tokens of its own. An open editor picks up
   the edits live. Set up from the toolbar's settings menu (AI agents → Add to Claude Code,
   Cursor or VS Code), the Claude Code plugin (`/plugin marketplace add
-  screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- screenforge-cli mcp`
+  screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- bs mcp`
   after a Homebrew install; see [docs/AGENTS.md](docs/AGENTS.md).
 - **Details for publishing**: every export writes a title, a description (ending with the
   chapters) and tags beside the video (`Demo.details.txt`) and shows them to copy. With the agent
@@ -63,7 +63,7 @@ hand. Projects are saved as `.screenforge` packages.
   the page link, the MP4, Markdown with the poster (GitHub, Notion) and an HTML embed, each with
   a copy button. Exporting again keeps the same link.
 - **Import from Loom**: paste a `loom.com/share/…` link in the New project window (or run
-  `sf import <link>`). The video is downloaded and becomes a project named after its Loom title.
+  `bs import <link>`). The video is downloaded and becomes a project named after its Loom title.
   Public videos only ("anyone with the link"), and not ones whose owner turned downloads off.
   Loom's camera bubble is part of its picture, so it comes in with the screen.
 
@@ -153,7 +153,7 @@ are issued.
 | `crates/sf-export`   | headless export loop |
 | `crates/sf-recording`| recorder (ScreenCaptureKit, webcam, iPhone/iPad, input events, cursor capture) writing the polyrecorder layout; video import |
 | `apps/studio`        | egui desktop app (launcher, editor, agent panel, narration, export) |
-| `apps/sf-cli`        | `sf record | sources | inspect | frame | export | transcribe | mcp …`; `sf mcp` is the MCP server for your own agent |
+| `apps/sf-cli`        | `bs record | sources | inspect | frame | export | transcribe | mcp …`; `bs mcp` is the MCP server for your own agent |
 
 ## Requirements
 

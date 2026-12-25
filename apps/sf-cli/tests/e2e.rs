@@ -1,7 +1,7 @@
 //! End-to-end tests over the whole pipeline: a synthetic recording (ffmpeg test pattern,
 //! sine-tone microphone, scripted mouse/keyboard logs) is turned into a `.screenforge`
 //! package, opened, edited, rendered on the GPU and exported, through both the library and
-//! the `sf` binary.
+//! the `bs` binary.
 //!
 //! Needs ffmpeg/ffprobe on PATH (or bundled). Tests that need a GPU adapter print a note and
 //! pass when none is available, like the `sf-render` tests.
@@ -162,7 +162,7 @@ fn distinct_colours(px: &[u8]) -> usize {
 }
 
 fn sf(args: &[&str]) -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_sf")).args(args).output().expect("run sf");
+    let out = Command::new(env!("CARGO_BIN_EXE_bs")).args(args).output().expect("run bs");
     assert!(out.status.success(), "sf {args:?} failed:\n{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
@@ -507,7 +507,7 @@ fn cli_license_keys_sign_and_verify() {
     let get = |k: &str| keys.lines().find_map(|l| l.strip_prefix(k)).unwrap().to_string();
     let (sk, pk) = (get("SF_LICENSE_SIGNING_KEY="), get("ISSUER_PUBLIC_KEY_B64="));
     let run = |args: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_sf")).args(args).env("SF_LICENSE_SIGNING_KEY", &sk).env("SF_LICENSE_PUBLIC_KEY", &pk).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_bs")).args(args).env("SF_LICENSE_SIGNING_KEY", &sk).env("SF_LICENSE_PUBLIC_KEY", &pk).output().unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     };
@@ -520,7 +520,7 @@ fn cli_license_keys_sign_and_verify() {
     // a key signed by another issuer is rejected
     let other = sf(&["license", "keygen"]);
     let other_sk = other.lines().find_map(|l| l.strip_prefix("SF_LICENSE_SIGNING_KEY=")).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_sf")).args(["license", "sign", "--email", "x@example.com"]).env("SF_LICENSE_SIGNING_KEY", other_sk).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bs")).args(["license", "sign", "--email", "x@example.com"]).env("SF_LICENSE_SIGNING_KEY", other_sk).output().unwrap();
     let forged = String::from_utf8_lossy(&out.stdout).trim().to_string();
     assert!(!run(&["license", "verify", &forged]).starts_with("Valid"));
 }
@@ -677,8 +677,8 @@ fn cli_srt_follows_the_edited_timeline() {
     let p = f.project.to_str().unwrap();
     let srt = f.root.join("c.srt");
     // no transcript yet
-    let out = Command::new(env!("CARGO_BIN_EXE_sf")).args(["srt", p, "-o", srt.to_str().unwrap()]).output().unwrap();
-    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("sf transcribe"));
+    let out = Command::new(env!("CARGO_BIN_EXE_bs")).args(["srt", p, "-o", srt.to_str().unwrap()]).output().unwrap();
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("bs transcribe"));
 
     write_transcript(&f.project, &[(300.0, 700.0, "Before"), (700.0, 900.0, "the"), (900.0, 1100.0, "cut."), (1600.0, 1900.0, "Gone."), (2600.0, 3000.0, "After"), (3000.0, 3400.0, "it.")]);
     let mut pkg = ProjectPackage::open(&f.project).unwrap();
