@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "screenforge",
   "description": "Bastet Studio: record your screen and edit it into a polished video from your agent",
-  "owner": { "name": "Bastet Studio", "email": "support@screenforge.studio" },
+  "owner": { "name": "Bastet Studio", "email": "support@bastet.studio" },
   "plugins": [
     {
       "name": "screenforge",

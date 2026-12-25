@@ -38,4 +38,4 @@ Bastet Studio is made for tutorials, product demos, lessons, promos, talking-hea
 - YouTube: https://www.youtube.com/channel/UC0dLM62U4eXzF0Qj1lUxkCg
 - X: https://x.com/ScreenForgeHQ
 - TikTok: https://www.tiktok.com/@screenforgehq
-- Support: license@screenforge.studio
+- Support: support@bastet.studio

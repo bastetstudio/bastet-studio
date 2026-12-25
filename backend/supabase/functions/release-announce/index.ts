@@ -153,7 +153,7 @@ serve(async (req) => {
   const q = new URL(req.url).searchParams;
   if (req.method === "GET" || q.has("u")) {
     const email = (q.get("u") ?? "").trim().toLowerCase();
-    if (!EMAIL.test(email) || q.get("s") !== (await sign(email))) return page("Link not valid", "This unsubscribe link is not complete. Use the link from the email, or write to support@screenforge.studio.");
+    if (!EMAIL.test(email) || q.get("s") !== (await sign(email))) return page("Link not valid", "This unsubscribe link is not complete. Use the link from the email, or write to support@bastet.studio.");
     const { error } = await db.from("email_optouts").upsert({ email });
     if (error) { console.error("optout", error); return page("Something went wrong", "Try the link again in a moment."); }
     return page("Unsubscribed", `${esc(email)} gets no more Bastet Studio update emails. Emails about your license still arrive.`);

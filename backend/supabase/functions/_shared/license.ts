@@ -65,10 +65,10 @@ export async function emailLicense(email: string, plan: string) {
     method: "POST",
     headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "Bastet Studio <licenses@screenforge.dev>",
+      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "Bastet Studio <license@screenforge.studio>",
       to: [email],
       subject: pro ? "Your Bastet Studio AI editor is ready" : "Unlimited export is yours",
-      text: `Thanks for ${pro ? "subscribing to Bastet Studio Pro" : "buying Bastet Studio"}!\n\nThere is no key to copy: Bastet Studio unlocks with this email address.\n\n${steps}\n\nIt works on one computer at a time; activating another computer with this email moves it there.\n\nAnything wrong? Write to license@screenforge.studio and a person answers, usually the same day.\n`,
+      text: `Thanks for ${pro ? "subscribing to Bastet Studio Pro" : "buying Bastet Studio"}!\n\nThere is no key to copy: Bastet Studio unlocks with this email address.\n\n${steps}\n\nIt works on one computer at a time; activating another computer with this email moves it there.\n\nAnything wrong? Write to support@bastet.studio and a person answers, usually the same day.\n`,
     }),
   });
 }

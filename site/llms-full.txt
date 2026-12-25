@@ -430,7 +430,7 @@ Studios & teams
 
 Design studios, agencies and product teams that record a lot get one invoice for every seat and keys issued in bulk to each person's email. Existing screen recording projects open as they are, so nobody has to redo their work.
 
-To ask about a team license, reach out to license@screenforge.studio with your studio name, how many people record and what you use today. A person replies, usually the same day.
+To ask about a team license, reach out to support@bastet.studio with your studio name, how many people record and what you use today. A person replies, usually the same day.
 
 - Volume pricing for 5 seats and up: from US$39 a seat
 - One invoice, card or bank transfer
@@ -466,7 +466,7 @@ No. You pay US$49 once and the key never expires. If you set up a new computer, 
 
 ### Can I get a refund?
 
-Within 24 hours: the Creator license, no questions asked; Pro and top-ups, if none of their agent credits have been used. Cancel Pro any time. Email license@screenforge.studio from the address you paid with.
+Within 24 hours: the Creator license, no questions asked; Pro and top-ups, if none of their agent credits have been used. Cancel Pro any time. Email support@bastet.studio from the address you paid with.
 
 ### Why pay if the source is open?
 
@@ -474,7 +474,7 @@ The license pays for what the source alone doesn't give you: the signed and nota
 
 ### Do you have team or studio pricing?
 
-Yes. For five seats or more, email license@screenforge.studio with how many people record. You get volume pricing, one invoice and a key for each teammate. See Studios & teams.
+Yes. For five seats or more, email support@bastet.studio with how many people record. You get volume pricing, one invoice and a key for each teammate. See Studios & teams.
 
 ### Do I need an account?
 
@@ -558,7 +558,7 @@ Yes built inPartly with a caveatNo not offered
 
 ## Sources
 
-jam.dev/pricing, jam.dev/mac, screen.studio, Screen Studio's ScreenCaptureKit guide, and the Bastet Studio release notes. Screen Studio's price comes from third-party listings because its pricing page did not load; check before quoting. No speed benchmarks were run for this table. Spotted a mistake? Email license@screenforge.studio and it will be fixed.
+jam.dev/pricing, jam.dev/mac, screen.studio, Screen Studio's ScreenCaptureKit guide, and the Bastet Studio release notes. Screen Studio's price comes from third-party listings because its pricing page did not load; check before quoting. No speed benchmarks were run for this table. Spotted a mistake? Email support@bastet.studio and it will be fixed.
 
 ---
 
@@ -719,11 +719,11 @@ If you buy a license: the email address you paid with, the plan, and the key iss
 
 ## 06Deleting your data
 
-Email license@screenforge.studio from the address you paid with and the license record is deleted. The key stops working once it is gone, so ask after a refund rather than before.
+Email support@bastet.studio from the address you paid with and the license record is deleted. The key stops working once it is gone, so ask after a refund rather than before.
 
 ## 07Changes and contact
 
-This policy may change; the date above will change with it. Questions: license@screenforge.studio. Bastet Studio is published by Smartloop Inc.
+This policy may change; the date above will change with it. Questions: support@bastet.studio. Bastet Studio is published by Smartloop Inc.
 
 ---
 
@@ -762,7 +762,7 @@ The Bastet Studio source code is © Smartloop Inc and licensed under the Apache 
 - Pro and top-ups: refundable within 24 hours of the payment (renewals included), only if none of its agent credits have been used.
 - Cancel Pro any time; it keeps working to the end of the paid month.
 
-Email license@screenforge.studio from the address you paid with.
+Email support@bastet.studio from the address you paid with.
 
 ## 05No warranty
 
@@ -786,4 +786,4 @@ These terms are governed by the laws of the State of California, without regard 
 
 ## 10Changes and contact
 
-These terms may be revised; the date above will change with them. Continuing to use Bastet Studio after a revision means accepting it. Bastet Studio is published by Smartloop Inc. Questions: license@screenforge.studio.
+These terms may be revised; the date above will change with them. Continuing to use Bastet Studio after a revision means accepting it. Bastet Studio is published by Smartloop Inc. Questions: support@bastet.studio.
