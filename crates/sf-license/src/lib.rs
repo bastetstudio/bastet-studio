@@ -47,7 +47,7 @@ pub fn free_exports() -> u32 {
     sf_catalog::current().pricing.free_exports
 }
 
-pub const PURCHASE_URL: &str = "https://screenforge.studio/pricing.html";
+pub const PURCHASE_URL: &str = "https://bastet.studio/pricing.html";
 
 /// Supabase project hosting the edge functions in `backend/` (see backend/README.md).
 /// Without the anon key (see below) activation reports a clear error.

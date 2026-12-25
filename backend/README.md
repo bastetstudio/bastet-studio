@@ -232,7 +232,7 @@ offers **Switch account**, **Sign out** and, for Pro, **Manage subscription**:
 
 With Export → "Make a share link too" checked (free for every computer, no sign-in; remembered in `share-with-export` in the
 app's config folder), each export is uploaded once it is written and a
-`https://screenforge.studio/s/<id>` link goes on the clipboard with a desktop notification. An
+`https://bastet.studio/s/<id>` link goes on the clipboard with a desktop notification. An
 H.264 MP4 export goes up as it is; a GIF, ProRes or VP9 one is rendered again as MP4 for the link.
 A project has one link (`share_links.project`, the project file's id): exporting it again
 replaces the video behind the same URL, and the page keeps the old one until the new upload is
@@ -246,7 +246,7 @@ the server).
  app ──{ device, key, bytes, poster }──▶ share (create) ──▶ presigned PUT URLs (R2, 6 h)
  app ──PUT video.mp4 / poster.jpg──▶ R2 bucket screenforge-shares (never through Supabase)
  app ──{ device, key, id }──▶ share (complete): object size checked → link ready
- viewer ──▶ screenforge.studio/s/<id> (functions/s/[id].js, Pages Function)
+ viewer ──▶ bastet.studio/s/<id> (functions/s/[id].js, Pages Function)
         ──{ action: get }──▶ share  ·  video from media.screenforge.studio (R2 public domain)
 ```
 

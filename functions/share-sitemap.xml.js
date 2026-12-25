@@ -1,4 +1,4 @@
-// screenforge.studio/share-sitemap.xml: the sitemap index of the share links (robots.txt points
+// bastet.studio/share-sitemap.xml: the sitemap index of the share links (robots.txt points
 // here). It lists one sitemap per 1,000 links (share-sitemap/<n>.xml), so 100,000 links are
 // 100 small files instead of one file past the 50,000-URL / 50 MB limit of a sitemap.
 import { cachedXml, ORIGIN, share, xml } from "./_share-sitemap.js";

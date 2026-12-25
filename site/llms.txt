@@ -6,15 +6,15 @@ Bastet Studio is made for tutorials, product demos, lessons, promos, talking-hea
 
 ## Pages
 
-- [Home](https://screenforge.studio/): what Bastet Studio does, with a demo of the AI agent editing a screencast from one prompt
-- [Download](https://screenforge.studio/download): installers for macOS 14 or later, Windows 10 or later, and Linux (.deb and tar.gz)
-- [Pricing](https://screenforge.studio/pricing): free trial; ElevenLabs voices and share links are free; Pro at US$7.99/month with the AI editing agent and 400 credits a month; Creator license at US$49 once. Includes the FAQ
-- [Comparison](https://screenforge.studio/comparison): Jam vs Screen Studio vs Bastet Studio, a Screen Studio alternative for Windows and Linux
-- [AI agents](https://screenforge.studio/agents): connect Claude Code, Cursor, VS Code or any MCP client to Bastet Studio's MCP server to record the screen and edit videos from your own agent; Claude Code plugin at github.com/screenforgestudio/screenforge-plugins
-- [Changelog](https://screenforge.studio/changelog/): every version and what changed, with an Atom feed at /changelog/feed.xml
-- [Privacy policy](https://screenforge.studio/privacy): what stays on your computer and when the app goes online
-- [Spanish site](https://screenforge.studio/es/)
-- [Full text](https://screenforge.studio/llms-full.txt): the main pages above as one Markdown file
+- [Home](https://bastet.studio/): what Bastet Studio does, with a demo of the AI agent editing a screencast from one prompt
+- [Download](https://bastet.studio/download): installers for macOS 14 or later, Windows 10 or later, and Linux (.deb and tar.gz)
+- [Pricing](https://bastet.studio/pricing): free trial; ElevenLabs voices and share links are free; Pro at US$7.99/month with the AI editing agent and 400 credits a month; Creator license at US$49 once. Includes the FAQ
+- [Comparison](https://bastet.studio/comparison): Jam vs Screen Studio vs Bastet Studio, a Screen Studio alternative for Windows and Linux
+- [AI agents](https://bastet.studio/agents): connect Claude Code, Cursor, VS Code or any MCP client to Bastet Studio's MCP server to record the screen and edit videos from your own agent; Claude Code plugin at github.com/screenforgestudio/screenforge-plugins
+- [Changelog](https://bastet.studio/changelog/): every version and what changed, with an Atom feed at /changelog/feed.xml
+- [Privacy policy](https://bastet.studio/privacy): what stays on your computer and when the app goes online
+- [Spanish site](https://bastet.studio/es/)
+- [Full text](https://bastet.studio/llms-full.txt): the main pages above as one Markdown file
 
 ## Features
 

@@ -26,8 +26,8 @@ serve(async (req) => {
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
   const { plan = "lifetime", email, promo, device, claim } = await req.json().catch(() => ({}));
   const urls = {
-    success_url: Deno.env.get("CHECKOUT_SUCCESS_URL") ?? "https://screenforge.dev/thanks",
-    cancel_url: Deno.env.get("CHECKOUT_CANCEL_URL") ?? "https://screenforge.dev/buy",
+    success_url: Deno.env.get("CHECKOUT_SUCCESS_URL") ?? "https://bastet.studio/success.html",
+    cancel_url: Deno.env.get("CHECKOUT_CANCEL_URL") ?? "https://bastet.studio/pricing.html",
   };
   // the success page shows the text for what was bought (site/success.html)
   // (the URL may end in a #fragment, e.g. /#thanks: the query goes before it)

@@ -63,7 +63,7 @@ done
 json=$(mktemp)
 {
   printf '{"tag_name":"%s","name":"ScreenForge %s",' "$TAG" "$TAG"
-  printf '"html_url":"https://screenforge.studio/changelog/%s/",' "$TAG"
+  printf '"html_url":"https://bastet.studio/changelog/%s/",' "$TAG"
   printf '"published_at":"%s",' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf '"assets":[%s]}\n' "$(IFS=,; echo "${assets[*]}")"
 } > "$json"

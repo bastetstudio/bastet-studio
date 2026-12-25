@@ -75,8 +75,8 @@ ElevenLabs voices on ElevenLabs, both through the Bastet Studio backend (see `si
 **[Download Bastet Studio for macOS](https://dl.screenforge.studio/latest/ScreenForge.dmg)**
 (Apple silicon, macOS 14 or later; signed and notarized). Open the DMG, drag Bastet Studio to
 Applications, and grant Screen Recording and Input Monitoring on first launch. What changed in each
-version is in the [changelog](https://screenforge.studio/changelog/); the website is
-[screenforge.studio](https://screenforge.studio).
+version is in the [changelog](https://bastet.studio/changelog/); the website is
+[bastet.studio](https://bastet.studio).
 
 **Linux (x86_64):** [.deb](https://dl.screenforge.studio/latest/screenforge_amd64.deb)
 (`sudo apt install ./screenforge_amd64.deb`) or a portable

@@ -18,7 +18,7 @@ serve(async (req) => {
   if (!customer) return json({ error: "This plan was not bought with a card, so there is no subscription to manage. Email license@screenforge.studio for changes." }, 404);
   const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
   try {
-    const session = await stripe.billingPortal.sessions.create({ customer, return_url: Deno.env.get("PORTAL_RETURN_URL") ?? "https://screenforge.studio/pricing.html" });
+    const session = await stripe.billingPortal.sessions.create({ customer, return_url: Deno.env.get("PORTAL_RETURN_URL") ?? "https://bastet.studio/pricing.html" });
     return json({ url: session.url });
   } catch (e) {
     console.error("billing-portal", e);

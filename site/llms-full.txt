@@ -4,13 +4,13 @@
 
 Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. It is free to try: record, edit and export twice before you pay.
 
-This is the full text of the main pages of screenforge.studio. The short index is at https://screenforge.studio/llms.txt.
+This is the full text of the main pages of bastet.studio. The short index is at https://bastet.studio/llms.txt.
 
 ---
 
 # Home
 
-Source: https://screenforge.studio/
+Source: https://bastet.studio/
 
 ## Agentic screen recording & editingCapture and edit like a pro.
 
@@ -273,7 +273,7 @@ Download for macOS See pricing
 
 # Download
 
-Source: https://screenforge.studio/download
+Source: https://bastet.studio/download
 
 Download
 
@@ -360,7 +360,7 @@ On a Mac? Get the macOS version. On Linux? Get the Linux version.
 
 # Pricing
 
-Source: https://screenforge.studio/pricing
+Source: https://bastet.studio/pricing
 
 Pricing
 
@@ -450,7 +450,7 @@ Nothing. They are free for everyone, with or without a license, and use no credi
 
 ### How do share links work?
 
-Share links are free and need no sign-in. Check “Make a share link too” in Export: when the video is written, Bastet Studio uploads it and puts a `screenforge.studio/s/…` link on your clipboard. Anyone with the link can watch it in a browser, no app or sign-in. Links are unlisted: not searchable and not guessable. Each project keeps one link, so exporting again updates the video behind it. A video can be up to 2 GB, and Export → Your links lists, copies and deletes them.
+Share links are free and need no sign-in. Check “Make a share link too” in Export: when the video is written, Bastet Studio uploads it and puts a `bastet.studio/s/…` link on your clipboard. Anyone with the link can watch it in a browser, no app or sign-in. Links are unlisted: not searchable and not guessable. Each project keeps one link, so exporting again updates the video behind it. A video can be up to 2 GB, and Export → Your links lists, copies and deletes them.
 
 ### How is the key checked?
 
@@ -488,7 +488,7 @@ Only when you press Activate or Buy, to send your email (and, for Activate, an a
 
 # Comparison: Jam vs Screen Studio vs Bastet Studio
 
-Source: https://screenforge.studio/comparison
+Source: https://bastet.studio/comparison
 
 Comparison
 
@@ -502,7 +502,7 @@ Three tools that all record your screen, built for three different jobs. Jam is 
 
 Yes built inPartly with a caveatNo not offered
 
-|  | Jam jam.dev | Screen Studio screen.studio | Bastet Studio screenforge.studio |
+|  | Jam jam.dev | Screen Studio screen.studio | Bastet Studio bastet.studio |
 | Pick it if | You file bugs and want console and network logs attached | You want the most polished Mac demo with the least effort | You want to make the most of AI, all-in-one and cross-platform |
 | Platforms |
 | macOS | Yes Mac app, up to 4K | Yes macOS 13.1+, Apple silicon | Yes macOS 14+, Apple silicon |
@@ -564,7 +564,7 @@ jam.dev/pricing, jam.dev/mac, screen.studio, Screen Studio's ScreenCaptureKit gu
 
 # AI agents (MCP server)
 
-Source: https://screenforge.studio/agents
+Source: https://bastet.studio/agents
 
 AI agents
 
@@ -658,7 +658,7 @@ The Windows version doesn’t include the MCP server yet. Questions? Get in touc
 
 # Privacy policy
 
-Source: https://screenforge.studio/privacy
+Source: https://bastet.studio/privacy
 
 Legal
 
@@ -729,7 +729,7 @@ This policy may change; the date above will change with it. Questions: license@s
 
 # Terms
 
-Source: https://screenforge.studio/terms
+Source: https://bastet.studio/terms
 
 Legal
 

@@ -112,9 +112,9 @@ INDEX_JSONLD = '''<script type="application/ld+json">
     {
       "@type": "SoftwareApplication",
       "name": "Bastet Studio",
-      "url": "https://screenforge.studio/es/",
+      "url": "https://bastet.studio/es/",
       "inLanguage": "es",
-      "image": "https://screenforge.studio/og.png?v=8",
+      "image": "https://bastet.studio/og.png?v=8",
       "alternateName": "Bastet Studio editor de pantalla con IA",
       "applicationSubCategory": "Grabador de pantalla y editor de vídeo",
       "description": "Grabador de pantalla y editor de vídeo con IA para tutoriales, demos de producto, vídeos a cámara y screencasts. Graba tu pantalla, tu webcam y, en Mac, un iPhone o iPad. Un agente de IA edita a partir de peticiones en lenguaje natural: cortes, zooms, velocidad, música y fondos. La narración con voz de IA y los subtítulos se generan en tu ordenador. Edita también tus propios vídeos MP4 y MOV. Una alternativa de código abierto a Screen Studio y CapCut.",
@@ -128,7 +128,7 @@ INDEX_JSONLD = '''<script type="application/ld+json">
         {"@type": "Offer", "name": "Pro, con el agente de IA", "price": "7.99", "priceCurrency": "USD", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "7.99", "priceCurrency": "USD", "billingDuration": "P1M"}},
         {"@type": "Offer", "name": "Licencia Creator", "price": "49", "priceCurrency": "USD"}
       ],
-      "publisher": {"@type": "Organization", "name": "Smartloop Inc.", "url": "https://screenforge.studio/", "logo": "https://screenforge.studio/icon.png"},
+      "publisher": {"@type": "Organization", "name": "Smartloop Inc.", "url": "https://bastet.studio/", "logo": "https://bastet.studio/icon.png"},
       "sameAs": ["https://x.com/ScreenForgeHQ"]
     },
     {
@@ -136,8 +136,8 @@ INDEX_JSONLD = '''<script type="application/ld+json">
       "name": "El agente de IA de Bastet Studio edita una grabación a partir de una sola petición",
       "inLanguage": "en",
       "description": "Una sola petición escrita en el panel Agente de la app de Bastet Studio: el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo, y cada cambio aparece en la línea de tiempo.",
-      "thumbnailUrl": "https://screenforge.studio/app-demo-poster-v1.jpg",
-      "contentUrl": "https://screenforge.studio/app-demo-v1.mp4",
+      "thumbnailUrl": "https://bastet.studio/app-demo-poster-v1.jpg",
+      "contentUrl": "https://bastet.studio/app-demo-v1.mp4",
       "uploadDate": "2026-11-26",
       "duration": "PT25S"
     }
@@ -525,8 +525,8 @@ def spanish_hrefs(page):
 
 def prepare_english(page, s):
     """Flag switch, hreflang and locale tags on the English page (idempotent)."""
-    en_url = 'https://screenforge.studio/' + META[page]['path']
-    es_url = 'https://screenforge.studio/es/' + META[page]['path']
+    en_url = 'https://bastet.studio/' + META[page]['path']
+    es_url = 'https://bastet.studio/es/' + META[page]['path']
     if '.lang-opt' not in s:
         s = must(s, "  /* buttons, chips and the platform picker share the switch's corner radius */", LANG_CSS)
         s = must(s, '      <button type="button" class="mode-toggle"', '      ' + lang_switch('en', *english_hrefs(page)))
@@ -546,8 +546,8 @@ def prepare_english(page, s):
 
 def translate(page, en):
     m = META[page]
-    en_url = 'https://screenforge.studio/' + m['path']
-    es_url = 'https://screenforge.studio/es/' + m['path']
+    en_url = 'https://bastet.studio/' + m['path']
+    es_url = 'https://bastet.studio/es/' + m['path']
     head, rest = en.split('<style>', 1)
     style, body = rest.split('</head>', 1)
     style = '<style>' + style

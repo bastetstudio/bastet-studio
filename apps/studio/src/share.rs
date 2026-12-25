@@ -1,6 +1,6 @@
 //! Cloud share links (free, for every computer): a project rendered to MP4 on a background
 //! thread, uploaded straight to the share storage (Cloudflare R2, through URLs the `share`
-//! backend function signs) and answered with a `screenforge.studio/s/<id>` link. Export with "Make a share link too" uploads
+//! backend function signs) and answered with a `bastet.studio/s/<id>` link. Export with "Make a share link too" uploads
 //! its file. A project has one link: sharing it again replaces the video behind the same URL.
 //! The upload itself is [`sf_services::share`], which `bs mcp` uses too.
 
@@ -229,16 +229,16 @@ mod tests {
 
     #[test]
     fn link_rows_cover_page_file_markdown_and_embed() {
-        let s = Shared { url: "https://screenforge.studio/s/abc".into(), video: Some("https://media.screenforge.studio/v/abc/video.mp4?v=2".into()), poster: Some("https://media.screenforge.studio/v/abc/poster.jpg?v=2".into()) };
+        let s = Shared { url: "https://bastet.studio/s/abc".into(), video: Some("https://media.screenforge.studio/v/abc/video.mp4?v=2".into()), poster: Some("https://media.screenforge.studio/v/abc/poster.jpg?v=2".into()) };
         let rows = link_rows(&s, "My [demo] & more");
         let labels: Vec<_> = rows.iter().map(|r| r.label).collect();
         assert_eq!(labels, vec!["Page", "Video file", "Markdown", "Embed"]);
-        assert_eq!(rows[2].text, "[![My demo & more](https://media.screenforge.studio/v/abc/poster.jpg?v=2)](https://screenforge.studio/s/abc)");
+        assert_eq!(rows[2].text, "[![My demo & more](https://media.screenforge.studio/v/abc/poster.jpg?v=2)](https://bastet.studio/s/abc)");
         assert!(rows[3].text.starts_with("<video src=\"https://media.screenforge.studio/v/abc/video.mp4?v=2\" poster="));
         assert!(rows[3].text.contains("title=\"My [demo] &amp; more\""));
         // only the page known: the page and a plain Markdown link
-        let rows = link_rows(&Shared::page("https://screenforge.studio/s/abc".into()), "");
-        assert_eq!(rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), vec!["https://screenforge.studio/s/abc", "[Watch the video](https://screenforge.studio/s/abc)"]);
+        let rows = link_rows(&Shared::page("https://bastet.studio/s/abc".into()), "");
+        assert_eq!(rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), vec!["https://bastet.studio/s/abc", "[Watch the video](https://bastet.studio/s/abc)"]);
     }
 
 

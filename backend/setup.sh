@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 REF=${SUPABASE_PROJECT_REF:-kxpppjdcqkxpybdawxum}
 GCP_PROJECT=${GCP_PROJECT:-smartloop-gcp-us-east}
-SITE=${SITE_URL:-https://screenforge.studio}
+SITE=${SITE_URL:-https://bastet.studio}
 STATE_DIR="$HOME/Library/Application Support/ScreenForge"
 KEYPAIR="$STATE_DIR/issuer-keypair.txt"      # written by `sf license keygen` (already done)
 WHSEC_FILE="$STATE_DIR/stripe-webhook-secret.txt"
@@ -75,7 +75,7 @@ supabase secrets set --project-ref "$REF" \
   STRIPE_WEBHOOK_SECRET="$WHSEC" \
   STRIPE_PRICE_LIFETIME="$PL" \
   RESEND_API_KEY="$RESEND_API_KEY" \
-  LICENSE_FROM_EMAIL="ScreenForge <license@screenforge.studio>" \
+  LICENSE_FROM_EMAIL="Bastet Studio <license@screenforge.studio>" \
   CHECKOUT_SUCCESS_URL="$SITE/success.html" \
   CHECKOUT_CANCEL_URL="$SITE/pricing.html"
 # the agent panel's Claude key (set it once by hand if it is not in the environment:

@@ -69,7 +69,7 @@
 
 ## Website
 
-- `site/index.html` is the landing page. `scripts/deploy-site.sh` publishes it to Cloudflare Pages under the custom domain (default screenforge.studio) and `.github/workflows/site.yml` redeploys on push once the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets exist. GitHub Pages is not used: it is unavailable for private repos on the free plan.
+- `site/index.html` is the landing page. `scripts/deploy-site.sh` publishes it to Cloudflare Pages under the custom domain (default bastet.studio) and `.github/workflows/site.yml` redeploys on push once the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets exist. GitHub Pages is not used: it is unavailable for private repos on the free plan.
 
 ## Roadmap items (disabled in the UI)
 

@@ -7,7 +7,7 @@
     {
       "name": "screenforge",
       "description": "Record the screen and edit recordings into polished videos (cuts, speed, zooms, backgrounds, captions, narration, export) through the Bastet Studio app's MCP server. Runs on your computer; Bastet Studio spends no AI tokens of its own.",
-      "author": { "name": "Bastet Studio", "url": "https://screenforge.studio" },
+      "author": { "name": "Bastet Studio", "url": "https://bastet.studio" },
       "category": "productivity",
       "source": "./plugins/screenforge"
     }

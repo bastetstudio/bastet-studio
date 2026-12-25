@@ -1,4 +1,4 @@
-// The site's contact form (screenforge.studio/contact): { name, email, topic, message, website }
+// The site's contact form (bastet.studio/contact): { name, email, topic, message, website }
 // is sent through Resend to support@screenforge.studio, with the visitor's address as reply-to
 // so answering the email answers them. `website` is a honeypot field hidden from people; a
 // filled one is accepted silently and dropped. Nothing is stored.

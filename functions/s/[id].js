@@ -1,4 +1,4 @@
-// screenforge.studio/s/<id>: the page a Bastet Studio share link opens (Cloudflare Pages Function;
+// bastet.studio/s/<id>: the page a Bastet Studio share link opens (Cloudflare Pages Function;
 // `wrangler pages deploy site` picks up this functions/ folder from the repo root). It asks the
 // `share` Supabase function for the link and renders the player server side, so Slack, X,
 // iMessage and others unfurl the link with its title and poster. The video itself is served
@@ -150,7 +150,7 @@ function page({ title, head = "", body }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 ${head}<style>${STYLE}</style>
 <script>
-// the same theme as the rest of screenforge.studio: the choice its toggle stored, else light
+// the same theme as the rest of bastet.studio: the choice its toggle stored, else light
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t})();
 </script></head><body>
 <header><a class="brand" href="/?ref=share"><img src="/favicon.svg" alt=""><span class="wordmark"><b>Bastet</b> Studio</span></a><div class="top"><button type="button" class="mode-toggle" role="switch" aria-checked="false" aria-label="Light theme" title="Switch to dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="knob"></span></button><a class="btn accent" href="/download.html?ref=share">Try Bastet Studio</a></div></header>
@@ -221,7 +221,7 @@ async function render(id) {
     ...(s.width ? { width: s.width, height: s.height } : {}),
     ...(tags.length ? { keywords: tags.join(", ") } : {}),
     interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: Number(s.views) || 0 },
-    publisher: { "@type": "Organization", name: "Bastet Studio", url: "https://screenforge.studio/", logo: { "@type": "ImageObject", url: "https://screenforge.studio/favicon-512.png" } },
+    publisher: { "@type": "Organization", name: "Bastet Studio", url: "https://bastet.studio/", logo: { "@type": "ImageObject", url: "https://bastet.studio/favicon-512.png" } },
   };
   const og = [
     `<link rel="canonical" href="${esc(s.url)}">`,

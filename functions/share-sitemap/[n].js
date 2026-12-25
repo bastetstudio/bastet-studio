@@ -1,4 +1,4 @@
-// screenforge.studio/share-sitemap/<n>.xml: page n (from 1) of the share links, oldest first, as a
+// bastet.studio/share-sitemap/<n>.xml: page n (from 1) of the share links, oldest first, as a
 // Google video sitemap; share-sitemap.xml lists the pages. A page keeps its links as new ones
 // are added (they go on the last page), so a page is cached for hours.
 import { cachedXml, clean, iso, share, xml } from "../_share-sitemap.js";

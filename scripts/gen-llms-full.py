@@ -10,7 +10,7 @@ import re
 from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parents[1] / 'site'
-BASE = 'https://screenforge.studio/'
+BASE = 'https://bastet.studio/'
 # file, the page's address, its heading here
 PAGES = [
     ('index.html', '', 'Home'),
@@ -168,7 +168,7 @@ def main():
     index = (ROOT / 'llms.txt').read_text()
     # the title and summary of llms.txt open this file too
     head = index.split('\n## ', 1)[0].strip()
-    parts = [head, '', 'This is the full text of the main pages of screenforge.studio. The short index is at ' + BASE + 'llms.txt.', '']
+    parts = [head, '', 'This is the full text of the main pages of bastet.studio. The short index is at ' + BASE + 'llms.txt.', '']
     for file, path, title in PAGES:
         parts += ['---', '', f'# {title}', '', f'Source: {BASE}{path}', '', page_text(file), '']
     (ROOT / 'llms-full.txt').write_text('\n'.join(parts).rstrip() + '\n')

@@ -2,12 +2,12 @@
 
 Record your screen and edit recordings into polished videos from your own agent: cuts, speed,
 zooms, backgrounds, captions, narration and export. The plugin connects the MCP server that
-ships with the [Bastet Studio](https://screenforge.studio) app, and adds a skill that teaches the
+ships with the [Bastet Studio](https://bastet.studio) app, and adds a skill that teaches the
 agent how to record and edit. Everything runs on your computer, and Bastet Studio spends no AI
 tokens of its own.
 
 You need Bastet Studio 0.1.66 or later, installed on macOS from
-[screenforge.studio](https://screenforge.studio) or with `brew install screenforgestudio/tap/screenforge`
+[bastet.studio](https://bastet.studio) or with `brew install screenforgestudio/tap/screenforge`
 (macOS and Linux).
 
 ## Claude Code
