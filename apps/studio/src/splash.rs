@@ -17,6 +17,8 @@ const MIN_SHOWN: Duration = Duration::from_millis(900);
 /// The longest it waits for the backend.
 const MAX_WAIT: Duration = Duration::from_millis(3500);
 const LOGO: f32 = 88.0;
+/// Height of the name's letters.
+const NAME_H: f32 = 30.0;
 const MARGIN: f32 = 44.0;
 const BAR_H: f32 = 4.0;
 const DESCRIPTION: &str = "Screen recorder with\nan integrated AI editor";
@@ -27,6 +29,8 @@ pub struct Splash {
     result: Option<Sync>,
     placed: bool,
     logo: Option<egui::TextureHandle>,
+    /// "BASTET" and "STUDIO", white, to be tinted.
+    name: Option<[egui::TextureHandle; 2]>,
     /// A faint glow and lens rings on the right, see-through so the theme's background shows.
     art: Option<egui::TextureHandle>,
     /// The bar as drawn, 0 to 1; it only moves forward.
@@ -67,7 +71,7 @@ impl Splash {
             let _ = tx.send(sf_license::sync());
             ctx.request_repaint();
         });
-        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, art: None, bar: 0.0, over: false, parked: false }
+        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, name: None, art: None, bar: 0.0, over: false, parked: false }
     }
 
     /// Draw it; true once the app should go on.
@@ -103,6 +107,12 @@ impl Splash {
             let img = image::load_from_memory(include_bytes!("../assets/icon-256.png")).expect("app icon").resize_exact(px, px, image::imageops::FilterType::Lanczos3).to_rgba8();
             ctx.load_texture("splash-logo", egui::ColorImage::from_rgba_unmultiplied([px as usize; 2], img.as_raw()), egui::TextureOptions::LINEAR)
         });
+        let name = self.name.get_or_insert_with(|| {
+            [("bastet", include_bytes!("../assets/wordmark-bastet.png").as_slice()), ("studio", include_bytes!("../assets/wordmark-studio.png").as_slice())].map(|(key, png)| {
+                let img = image::load_from_memory(png).expect("the name's lettering").to_rgba8();
+                ctx.load_texture(format!("splash-name-{key}"), egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
+            })
+        });
         let shown = self.started.elapsed();
         // reading "You're offline" takes a moment longer
         let synced = self.result.is_some_and(|r| r != Sync::Offline || shown >= MIN_SHOWN * 2);
@@ -115,9 +125,11 @@ impl Splash {
         let tile = egui::Rect::from_min_size(egui::pos2(left - LOGO * 0.1, rect.top() + 72.0), egui::vec2(LOGO, LOGO));
         egui::Image::new((logo.id(), tile.size())).paint_at(ui, tile);
         let p = ui.painter();
-        // the name as on the website: the first word in the accent colour
-        let name = p.text(egui::pos2(left - 2.0, tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "Bastet ", egui::FontId::proportional(42.0), pal.accent);
-        p.text(egui::pos2(name.right(), tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "Studio", egui::FontId::proportional(42.0), pal.text);
+        // the name as on the website: the drawn lettering, its first word in the accent colour
+        for (part, colour) in name.iter().zip([pal.accent, pal.text]) {
+            let size = part.size_vec2() * (NAME_H / part.size_vec2().y);
+            p.image(part.id(), egui::Rect::from_min_size(egui::pos2(left, tile.bottom() + 36.0 - NAME_H / 2.0), size), egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)), colour);
+        }
         p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
         p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
         p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, line(self.result), egui::FontId::proportional(12.0), pal.text_faint);

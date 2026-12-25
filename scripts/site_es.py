@@ -114,7 +114,7 @@ INDEX_JSONLD = '''<script type="application/ld+json">
       "name": "Bastet Studio",
       "url": "https://bastet.studio/es/",
       "inLanguage": "es",
-      "image": "https://bastet.studio/og.png?v=8",
+      "image": "https://bastet.studio/og.png?v=9",
       "alternateName": "Bastet Studio editor de pantalla con IA",
       "applicationSubCategory": "Grabador de pantalla y editor de vídeo",
       "description": "Grabador de pantalla y editor de vídeo con IA para tutoriales, demos de producto, vídeos a cámara y screencasts. Graba tu pantalla, tu webcam y, en Mac, un iPhone o iPad. Un agente de IA edita a partir de peticiones en lenguaje natural: cortes, zooms, velocidad, música y fondos. La narración con voz de IA y los subtítulos se generan en tu ordenador. Edita también tus propios vídeos MP4 y MOV. Una alternativa de código abierto a Screen Studio y CapCut.",
