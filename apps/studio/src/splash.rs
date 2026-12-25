@@ -28,11 +28,7 @@ pub struct Splash {
     rx: Receiver<Sync>,
     result: Option<Sync>,
     placed: bool,
-    logo: Option<egui::TextureHandle>,
-    /// "BASTET" and "STUDIO", white, to be tinted.
-    name: Option<[egui::TextureHandle; 2]>,
-    /// A faint glow and lens rings on the right, see-through so the theme's background shows.
-    art: Option<egui::TextureHandle>,
+    look: Look,
     /// The bar as drawn, 0 to 1; it only moves forward.
     bar: f32,
     /// It has been shown; what comes next may appear.
@@ -63,34 +59,20 @@ fn line(result: Option<Sync>) -> &'static str {
     }
 }
 
-impl Splash {
-    pub fn start(ctx: &egui::Context) -> Self {
-        let (tx, rx) = channel();
-        let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(sf_license::sync());
-            ctx.request_repaint();
-        });
-        Splash { started: Instant::now(), rx, result: None, placed: false, logo: None, name: None, art: None, bar: 0.0, over: false, parked: false }
-    }
+/// What the window shows, also as About (`about.rs`): the pictures are loaded the first time.
+#[derive(Default)]
+pub struct Look {
+    logo: Option<egui::TextureHandle>,
+    /// "BASTET" and "STUDIO", white, to be tinted.
+    name: Option<[egui::TextureHandle; 2]>,
+    /// A faint glow and lens rings on the right, see-through so the theme's background shows.
+    art: Option<egui::TextureHandle>,
+}
 
-    /// Draw it; true once the app should go on.
-    pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
+impl Look {
+    /// `foot` is the line at the bottom; `bar` how far the progress line goes, 0 to 1.
+    pub fn draw(&mut self, ui: &mut egui::Ui, foot: &str, bar: f32) {
         let ctx = ui.ctx().clone();
-        if !self.placed {
-            if let Some(mon) = ctx.input(|i| i.viewport().monitor_size) {
-                self.placed = true;
-                let pos = [((mon.x - SIZE[0]) / 2.0).max(0.0), ((mon.y - SIZE[1]) / 2.0).max(0.0)];
-                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos.into()));
-            }
-        }
-        if self.result.is_none() {
-            match self.rx.try_recv() {
-                Ok(r) => self.result = Some(r),
-                Err(TryRecvError::Disconnected) => self.result = Some(Sync::Failed),
-                Err(TryRecvError::Empty) => {}
-            }
-        }
         let pal = theme::p();
         let rect = ui.max_rect();
         // the window has no transparency on Windows, so it is filled to its corners there
@@ -113,12 +95,6 @@ impl Splash {
                 ctx.load_texture(format!("splash-name-{key}"), egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR)
             })
         });
-        let shown = self.started.elapsed();
-        // reading "You're offline" takes a moment longer
-        let synced = self.result.is_some_and(|r| r != Sync::Offline || shown >= MIN_SHOWN * 2);
-        let dt = ctx.input(|i| i.stable_dt).min(0.1);
-        self.bar = self.bar.max(egui::lerp(self.bar..=progress(shown, synced), (dt * 12.0).min(1.0)));
-
         // the logo on the left (its image has a tenth of clear space around it, which hangs out so
         // it lines up with the text), the name under it
         let left = rect.left() + MARGIN;
@@ -132,11 +108,49 @@ impl Splash {
         }
         p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
         p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
-        p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, line(self.result), egui::FontId::proportional(12.0), pal.text_faint);
+        p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, foot, egui::FontId::proportional(12.0), pal.text_faint);
         // the progress line runs along the bottom edge, inside the window's round corners
-        let clip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - BAR_H), egui::pos2(rect.left() + rect.width() * self.bar, rect.bottom()));
+        let clip = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - BAR_H), egui::pos2(rect.left() + rect.width() * bar, rect.bottom()));
         p.with_clip_rect(clip).rect_filled(rect, corners, pal.accent);
         p.rect_stroke(rect, corners, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
+    }
+}
+
+impl Splash {
+    pub fn start(ctx: &egui::Context) -> Self {
+        let (tx, rx) = channel();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(sf_license::sync());
+            ctx.request_repaint();
+        });
+        Splash { started: Instant::now(), rx, result: None, placed: false, look: Look::default(), bar: 0.0, over: false, parked: false }
+    }
+
+    /// Draw it; true once the app should go on.
+    pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
+        let ctx = ui.ctx().clone();
+        if !self.placed {
+            if let Some(mon) = ctx.input(|i| i.viewport().monitor_size) {
+                self.placed = true;
+                let pos = [((mon.x - SIZE[0]) / 2.0).max(0.0), ((mon.y - SIZE[1]) / 2.0).max(0.0)];
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos.into()));
+            }
+        }
+        if self.result.is_none() {
+            match self.rx.try_recv() {
+                Ok(r) => self.result = Some(r),
+                Err(TryRecvError::Disconnected) => self.result = Some(Sync::Failed),
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        let shown = self.started.elapsed();
+        // reading "You're offline" takes a moment longer
+        let synced = self.result.is_some_and(|r| r != Sync::Offline || shown >= MIN_SHOWN * 2);
+        let dt = ctx.input(|i| i.stable_dt).min(0.1);
+        self.bar = self.bar.max(egui::lerp(self.bar..=progress(shown, synced), (dt * 12.0).min(1.0)));
+
+        self.look.draw(ui, line(self.result), self.bar);
         ctx.request_repaint();
         finished(shown, synced, self.bar)
     }

@@ -56,6 +56,8 @@ pub struct App {
     picking: Option<std::sync::mpsc::Receiver<Option<PathBuf>>>,
     /// First-launch permissions window.
     perm_setup: Option<crate::permissions::PermissionsSetup>,
+    #[cfg(target_os = "macos")]
+    about: Option<crate::about::About>,
     /// Closing a just-recorded project: ask keep / move to Trash. `true` = quit afterwards.
     confirm_close: Option<bool>,
     /// Set when the user chose Quit (toolbar or menu bar icon); any other window close in
@@ -159,8 +161,10 @@ impl App {
         crate::theme::apply(&cc.egui_ctx);
         let splash = crate::splash::Splash::start(&cc.egui_ctx);
         let perm_setup = (crate::permissions::PermissionsSetup::needed() || std::env::var_os("SF_SHOW_PERMISSIONS").is_some()).then(crate::permissions::PermissionsSetup::start);
-        let app = App { gpu, screen: Screen::Splash(splash), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, confirm_close: None, close_to_projects: false, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
+        let app = App { gpu, screen: Screen::Splash(splash), error: None, prefs, window_mode: WindowMode::Picker, picker_height: crate::picker::BAR_WINDOW_H, placed_once: false, tray: None, tray_tried: false, area_select: None, window_select: None, titlebar_fix: 0, perm_setup, #[cfg(target_os = "macos")] about: None, confirm_close: None, close_to_projects: false, quitting: false, fresh_open: None, last_size: None, last_pointer: None, #[cfg(target_os = "linux")] input_region: crate::os::InputRegion::new(cc), #[cfg(target_os = "windows")] window_shape: crate::os::WindowShape::new(cc), appending: false, shares: Vec::new(), append_failed: Default::default(), started_new: false, picking: None, pending_open: std::env::args().nth(1).map(PathBuf::from).filter(|p| p.is_dir() || sf_recording::import::is_video(p) || p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION)) };
         crate::open_docs::set_context(&cc.egui_ctx);
+        #[cfg(target_os = "macos")]
+        crate::about::install(&cc.egui_ctx);
         // a project on the command line opens on the first frame (`pending_open`)
         app
     }
@@ -1210,6 +1214,8 @@ impl eframe::App for App {
         }
         if !splashing {
             self.tray_tick(ctx, &mut open_request);
+            #[cfg(target_os = "macos")]
+            crate::about::show(&mut self.about, ctx);
         }
         let editing = matches!(self.screen, Screen::Editor(_));
         let mut append_request: Option<PathBuf> = None;
