@@ -65,7 +65,7 @@ impl PermissionsSetup {
             egui::pos2(((mon.x - WIDTH) / 2.0).max(0.0), ((mon.y - INITIAL_HEIGHT) / 2.0 - 40.0).max(0.0))
         });
         let builder = egui::ViewportBuilder::default()
-            .with_title("ScreenForge permissions")
+            .with_title("Bastet Studio permissions")
             .with_inner_size(vec2(WIDTH, self.height))
             .with_position(pos)
             .with_resizable(false)
@@ -85,7 +85,10 @@ impl PermissionsSetup {
                 ui.horizontal(|ui| {
                     ui.add(egui::Image::new((logo.id(), vec2(LOGO, LOGO))));
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Welcome to ScreenForge").size(20.0).strong().color(pal.text));
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    for (word, color) in [("Welcome to ", pal.text), ("Bastet", pal.accent), (" Studio", pal.text)] {
+                        ui.label(RichText::new(word).size(20.0).strong().color(color));
+                    }
                 });
                 ui.add_space(6.0);
                 ui.add(egui::Label::new(RichText::new("Allow access so recordings capture your screen, cursor and voice.").size(13.0).color(pal.text_dim)).wrap());
@@ -215,7 +218,7 @@ impl PermissionsSetup {
 /// macOS 26 refuses to prompt for this permission and does not list the app on request.
 fn input_monitoring_desc(status: PermissionStatus) -> &'static str {
     if status == PermissionStatus::Denied {
-        "Click + in System Settings, add ScreenForge."
+        "Click + in System Settings, add Bastet Studio."
     } else {
         "Smooth cursor and automatic zooms from clicks and keys."
     }

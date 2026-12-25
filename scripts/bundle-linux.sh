@@ -31,7 +31,7 @@ cp apps/studio/assets/icon-256.png "$DIR/screenforge.png"
 cat > "$DIR/screenforge.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=ScreenForge
+Name=Bastet Studio
 Comment=Screen recorder and timeline editor
 Exec=screenforge %F
 Icon=screenforge
@@ -41,7 +41,7 @@ MimeType=inode/directory;
 StartupWMClass=screenforge
 DESK
 cat > "$DIR/README.txt" <<TXT
-ScreenForge $VERSION for Linux (x86_64)
+Bastet Studio $VERSION for Linux (x86_64)
 
 Run ./screenforge. ./sf is the command line tool; `./sf mcp` is the MCP server that lets
 your own agent (Claude Code, Codex …) record and edit. ffmpeg and ffprobe are included (static GPL builds from

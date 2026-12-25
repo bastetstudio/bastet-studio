@@ -1,5 +1,6 @@
 #!/bin/sh
 # Render every app icon asset from apps/studio/assets/icon.svg (needs rsvg-convert and ImageMagick).
+# The 16 and 20 px sizes come from icon-small.svg, which has a heavier line.
 #   icon-{256,512,1024}.png   macOS-style tile with margin and drop shadow
 #   icon.icns                 each size rendered from the vector, not downscaled from 1024
 #   icon-tile-256.png         Windows window/tray icon (same tile as icon.ico)
@@ -15,6 +16,7 @@ render() { rsvg-convert -w "$2" -h "$2" "$1" -o "$3"; }
 
 # Windows/installer variant: drop the shadow and crop to the tile (small margin for antialiasing)
 sed -e '/filter="url(#shadow)"/d' -e 's/viewBox="0 0 1024 1024"/viewBox="88 88 848 848"/' icon.svg > "$TMP/tile.svg"
+sed -e '/filter="url(#shadow)"/d' -e 's/viewBox="0 0 1024 1024"/viewBox="88 88 848 848"/' icon-small.svg > "$TMP/tile-small.svg"
 
 for s in 256 512 1024; do render icon.svg $s icon-$s.png; done
 
@@ -23,10 +25,11 @@ for s in 16 32 128 256 512; do
   render icon.svg $s "$TMP/icon.iconset/icon_${s}x${s}.png"
   render icon.svg $((s * 2)) "$TMP/icon.iconset/icon_${s}x${s}@2x.png"
 done
+render icon-small.svg 16 "$TMP/icon.iconset/icon_16x16.png"
 iconutil -c icns "$TMP/icon.iconset" -o icon.icns
 
 ICO=""
-for s in 16 20 24 32 40 48 64 96 128 256; do render "$TMP/tile.svg" $s "$TMP/ico-$s.png"; ICO="$ICO $TMP/ico-$s.png"; done
+for s in 16 20 24 32 40 48 64 96 128 256; do T=tile; [ $s -le 20 ] && T=tile-small; render "$TMP/$T.svg" $s "$TMP/ico-$s.png"; ICO="$ICO $TMP/ico-$s.png"; done
 # shellcheck disable=SC2086
 magick $ICO icon.ico
 cp "$TMP/ico-256.png" icon-tile-256.png

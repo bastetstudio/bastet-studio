@@ -1,5 +1,5 @@
 //! The agent's host ([`sf_agent::Host`]) on this computer: the catalogs the pickers offer, presets,
-//! files, stills and motion from the screen video, and what goes through ScreenForge's backend
+//! files, stills and motion from the screen video, and what goes through Bastet Studio's backend
 //! (Unsplash, Jamendo, the ElevenLabs voices) or the app's data folder (favourite music, the
 //! user's own voices). The app's agent panel and `sf mcp` both use it, so an agent can do the
 //! same from either.

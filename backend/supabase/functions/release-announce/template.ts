@@ -27,21 +27,21 @@ export const HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>ScreenForge {{{VERSION}}} is out</title>
+<title>Bastet Studio {{{VERSION}}} is out</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f4f6;-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden">What's new in ScreenForge {{{VERSION}}}.</div>
+<div style="display:none;max-height:0;overflow:hidden">What's new in Bastet Studio {{{VERSION}}}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f6">
 <tr><td align="center" style="padding:32px 16px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
     <tr><td style="padding:0 4px 16px">
       <a href="https://screenforge.studio" style="text-decoration:none;color:#1d1d1f;font-size:16px;font-weight:600">
-        <img src="https://screenforge.studio/icon.png" width="28" height="28" alt="" style="vertical-align:middle;border:0;border-radius:6px;margin-right:8px">ScreenForge
+        <img src="https://screenforge.studio/icon.png" width="28" height="28" alt="" style="vertical-align:middle;border:0;border-radius:6px;margin-right:8px">Bastet Studio
       </a>
     </td></tr>
     <tr><td style="background:#ffffff;border-radius:10px;padding:32px 32px 28px">
       <div style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#e8622c;margin:0 0 8px">New version</div>
-      <h1 style="margin:0 0 20px;font-size:24px;line-height:30px;font-weight:700;color:#1d1d1f">ScreenForge {{{VERSION}}} is out</h1>
+      <h1 style="margin:0 0 20px;font-size:24px;line-height:30px;font-weight:700;color:#1d1d1f">Bastet Studio {{{VERSION}}} is out</h1>
       <div style="font-size:15px;line-height:24px;color:#1d1d1f;margin:0 0 8px;font-weight:600">What's new</div>
       ${Array.from({ length: SLOTS }, (_, i) => change(i + 1)).join("\n      ")}
       <div style="margin:6px 0 0;font-size:14px;line-height:22px;color:#6e6e73">{{{MORE}}}</div>
@@ -55,10 +55,10 @@ export const HTML = `<!doctype html>
           </td>
         </tr>
       </table>
-      <p style="margin:16px 0 0;font-size:14px;line-height:22px;color:#6e6e73">ScreenForge also tells you about the update the next time you open it.</p>
+      <p style="margin:16px 0 0;font-size:14px;line-height:22px;color:#6e6e73">Bastet Studio also tells you about the update the next time you open it.</p>
     </td></tr>
     <tr><td style="padding:20px 8px 0;font-size:12px;line-height:18px;color:#86868b;text-align:center">
-      You get this because you have a ScreenForge license.<br>
+      You get this because you have a Bastet Studio license.<br>
       <a href="{{{OPTOUT_URL}}}" style="color:#86868b;text-decoration:underline">No more update emails</a> · <a href="https://screenforge.studio" style="color:#86868b;text-decoration:underline">screenforge.studio</a>
     </td></tr>
   </table>
@@ -67,7 +67,7 @@ export const HTML = `<!doctype html>
 </body>
 </html>`;
 
-export const TEXT = `ScreenForge {{{VERSION}}} is out
+export const TEXT = `Bastet Studio {{{VERSION}}} is out
 
 What's new:
 {{{CHANGE_1}}}
@@ -81,8 +81,8 @@ What's new:
 Download: {{{DOWNLOAD_URL}}}
 Changelog: {{{CHANGELOG_URL}}}
 
-ScreenForge also tells you about the update the next time you open it.
+Bastet Studio also tells you about the update the next time you open it.
 
 --
-You get this because you have a ScreenForge license. No more update emails: {{{OPTOUT_URL}}}
+You get this because you have a Bastet Studio license. No more update emails: {{{OPTOUT_URL}}}
 `;

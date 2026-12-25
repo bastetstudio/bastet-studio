@@ -95,7 +95,7 @@ pub fn models_dir() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os(MODELS_ENV) {
         return Some(PathBuf::from(p));
     }
-    directories::ProjectDirs::from("", "", "ScreenForge").map(|d| d.data_dir().join("models"))
+    directories::ProjectDirs::from("", "", "Bastet Studio").map(|d| d.data_dir().join("models"))
 }
 
 /// What a running job reports.

@@ -24,7 +24,7 @@ import { payerFor } from "../_shared/credits.ts";
 import { cloneOf, cloneOwners, cors, elevenLabsFailed, fail, gate, isDevice, json, wavSeconds } from "../_shared/elevenlabs.ts";
 
 /** What the user agrees to, stored with the clone. */
-const CONSENT = "This is my own voice. I agree to ElevenLabs making a clone of it for my ScreenForge narration, and I will not use it to imitate anyone else.";
+const CONSENT = "This is my own voice. I agree to ElevenLabs making a clone of it for my Bastet Studio narration, and I will not use it to imitate anyone else.";
 const MIN_SECONDS = 10;
 const MAX_SECONDS = 180;
 const MAX_SAMPLES = 10;
@@ -74,7 +74,7 @@ async function parkLeastUsed(db: SupabaseClient, apiKey: string, email: string):
 /** A name for the clone at ElevenLabs that does not give away the user's email. */
 async function cloneName(email: string): Promise<string> {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)));
-  return `ScreenForge user ${[...hash.slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  return `Bastet Studio user ${[...hash.slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 async function deleteAtElevenLabs(apiKey: string, voiceId: string) {
@@ -143,7 +143,7 @@ serve(async (req) => {
   if (seconds < MIN_SECONDS) return fail(`Your recordings are ${Math.round(seconds)} s; ElevenLabs needs at least ${MIN_SECONDS} s of your voice (1–2 minutes sounds best).`, 400);
   if (seconds > MAX_SECONDS + 1) return fail(`Send at most ${MAX_SECONDS / 60} minutes of recordings.`, 400);
   form.append("name", await cloneName(email));
-  form.append("description", "A ScreenForge user's own voice, cloned with their consent for their narration.");
+  form.append("description", "A Bastet Studio user's own voice, cloned with their consent for their narration.");
   form.append("remove_background_noise", clean ? "true" : "false");
 
   await parkIdle(db, apiKey);
@@ -164,7 +164,7 @@ serve(async (req) => {
   }
   if (r && !r.ok && [400, 403].includes(r.status)) {
     console.error("elevenlabs voices/add", r.status, detail.slice(0, 500));
-    if (/limit|slot|quota/i.test(detail)) return fail("ScreenForge cannot make more voices right now. Please try again later.", 503);
+    if (/limit|slot|quota/i.test(detail)) return fail("Bastet Studio cannot make more voices right now. Please try again later.", 503);
     return fail("ElevenLabs could not make a voice from these recordings. Use recordings of only you speaking, with little background noise.", 422);
   }
   if (!r || !r.ok) return elevenLabsFailed(r, "make your voice");

@@ -196,7 +196,7 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Resizable(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::AlwaysOnTop));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Title("ScreenForge".into()));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Title("Bastet Studio".into()));
                 Self::place_picker(ctx, PICKER_SIZE[0], self.picker_window_h(self.picker_height));
             }
         }
@@ -612,14 +612,14 @@ impl App {
     }
 }
 
-/// Open dialog for ScreenForge projects, starting in the projects folder; Screen Studio projects
+/// Open dialog for Bastet Studio projects, starting in the projects folder; Screen Studio projects
 /// are imported when opened.
 fn project_dialog() -> rfd::FileDialog {
     let dialog = rfd::FileDialog::new();
     // macOS shows projects as packages the filter can match. Elsewhere a project is a plain
     // folder: a filter there hides every other folder (no way to browse to it), and Explorer
     // opens a folder on double-click, so the pick is resolved with `pick_project` instead.
-    let dialog = if cfg!(target_os = "macos") { dialog.add_filter("ScreenForge or Screen Studio project", &[sf_project::PACKAGE_EXTENSION, sf_project::SCREEN_STUDIO_EXTENSION]) } else { dialog.set_title("Open a ScreenForge or Screen Studio project") };
+    let dialog = if cfg!(target_os = "macos") { dialog.add_filter("Bastet Studio or Screen Studio project", &[sf_project::PACKAGE_EXTENSION, sf_project::SCREEN_STUDIO_EXTENSION]) } else { dialog.set_title("Open a Bastet Studio or Screen Studio project") };
     let folder = sf_session::create::default_projects_folder();
     if folder.is_dir() { dialog.set_directory(folder) } else { dialog }
 }
@@ -686,7 +686,7 @@ fn pick_video() -> Option<PathBuf> {
     rfd::FileDialog::new().add_filter("Video", &sf_recording::import::VIDEO_EXTENSIONS).pick_file()
 }
 
-/// `path` or its nearest ancestor that is a ScreenForge or Screen Studio project; `path` itself
+/// `path` or its nearest ancestor that is a Bastet Studio or Screen Studio project; `path` itself
 /// when none is, so opening it reports what is wrong.
 fn project_root(path: PathBuf) -> PathBuf {
     let is_project = |p: &std::path::Path| p.extension().is_some_and(|e| e == sf_project::PACKAGE_EXTENSION || e == sf_project::SCREEN_STUDIO_EXTENSION);
@@ -1092,7 +1092,7 @@ impl App {
                 Some(h) => {
                     ui.add(egui::Label::new(RichText::new(h.why).size(13.0).color(pal.text_dim)).wrap());
                     ui.add_space(14.0);
-                    let steps = [format!("Open System Settings → Privacy & Security → {}.", h.pane), "Turn on ScreenForge.".to_string(), h.then.to_string()];
+                    let steps = [format!("Open System Settings → Privacy & Security → {}.", h.pane), "Turn on Bastet Studio.".to_string(), h.then.to_string()];
                     for (i, step) in steps.iter().enumerate() {
                         ui.horizontal_top(|ui| {
                             let (dot, _) = ui.allocate_exact_size(vec2(20.0, 20.0), egui::Sense::hover());

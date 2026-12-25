@@ -1,4 +1,4 @@
-//! ScreenForge project model.
+//! Bastet Studio project model.
 //!
 //! A `.screenforge` project is a macOS package directory. It shares its layout with
 //! `.screenstudio` packages, which are imported by copying (see [`package::import_screen_studio`]):

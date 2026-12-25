@@ -158,7 +158,7 @@ pub fn accept(reply: &Value) -> Result<(), String> {
     saved
 }
 
-/// ScreenForge's folder for the license, settings and the database.
+/// Bastet Studio's folder for the license, settings and the database.
 pub fn data_dir() -> Option<PathBuf> {
     if cfg!(target_os = "windows") {
         return Some(PathBuf::from(std::env::var_os("APPDATA")?).join("ScreenForge"));

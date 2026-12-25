@@ -164,16 +164,16 @@ def downloads(r):
 def release_page(t, r, newer, older, hosted):
     v, d, items = version(r), date(r), changes(r["body"])
     url = f"{SITE}/changelog/v{v}/"
-    title = f"ScreenForge {v} changelog"
+    title = f"Bastet Studio {v} changelog"
     lis = "\n".join(f"    <li>{inline(i)}</li>" for i in items) or "    <li>Maintenance release: fixes and internal changes.</li>"
     dl = downloads(r) if hosted else []
-    ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ScreenForge", "softwareVersion": v, "datePublished": d.strftime("%Y-%m-%d"), "operatingSystem": "macOS, Windows, Linux", "applicationCategory": "MultimediaApplication", "url": url, "releaseNotes": url, "downloadUrl": f"{SITE}/download.html"}
+    ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Bastet Studio", "softwareVersion": v, "datePublished": d.strftime("%Y-%m-%d"), "operatingSystem": "macOS, Windows, Linux", "applicationCategory": "MultimediaApplication", "url": url, "releaseNotes": url, "downloadUrl": f"{SITE}/download.html"}
     pager = '<nav class="pager" aria-label="Other releases">'
     pager += f'<a href="../v{version(older)}/">← {version(older)}</a>' if older else "<span></span>"
     pager += f'<a href="../v{version(newer)}/">{version(newer)} →</a>' if newer else "<span></span>"
     pager += "</nav>"
     body = f"""  <div class="eyebrow"><a href="../">Changelog</a></div>
-  <h1>ScreenForge {v}</h1>
+  <h1>Bastet Studio {v}</h1>
   <p class="stamp">Released <time datetime="{d.strftime('%Y-%m-%d')}">{long_date(d)}</time></p>
 
   <h2>What changed</h2>
@@ -185,8 +185,8 @@ def release_page(t, r, newer, older, hosted):
   {'<div class="dl">' + ''.join(dl) + '</div>' if dl else ''}
   <p>Or get the newest version from the <a href="../../download.html">download page</a>.</p>
   {pager}"""
-    extra = f'<script type="application/ld+json">{json.dumps(ld)}</script>\n<link rel="alternate" type="application/atom+xml" title="ScreenForge changelog" href="{SITE}/changelog/feed.xml">\n'
-    return t.page(2, url, title, f"ScreenForge {v} ({long_date(d)}): " + summary(items, 120), body, extra)
+    extra = f'<script type="application/ld+json">{json.dumps(ld)}</script>\n<link rel="alternate" type="application/atom+xml" title="Bastet Studio changelog" href="{SITE}/changelog/feed.xml">\n'
+    return t.page(2, url, title, f"Bastet Studio {v} ({long_date(d)}): " + summary(items, 120), body, extra)
 
 
 def digest_page(t, releases):
@@ -209,18 +209,18 @@ def digest_page(t, releases):
             more = f'\n    <p class="more"><a href="v{v}/">See all {len(items)} changes</a></p>' if len(items) > DIGEST_ITEMS else ""
             d = date(r)
             parts.append(f"""  <article class="rel">
-    <h3><a href="v{v}/">ScreenForge {v}</a>{'<span class="new">Latest</span>' if r is latest else ''}<time datetime="{d.strftime('%Y-%m-%d')}">{d.day} {d.strftime('%B')}</time></h3>
+    <h3><a href="v{v}/">Bastet Studio {v}</a>{'<span class="new">Latest</span>' if r is latest else ''}<time datetime="{d.strftime('%Y-%m-%d')}">{d.day} {d.strftime('%B')}</time></h3>
     <ul>
 {shown}
     </ul>{more}
   </article>""")
     body = f"""  <div class="eyebrow">Changelog</div>
-  <h1>What’s new in ScreenForge</h1>
-  <p class="lede">Every update to ScreenForge, newest first. Open a version to see everything in it and download it. The app tells you when a new one is out, or you can <a href="feed.xml">follow updates with RSS</a>.</p>
+  <h1>What’s new in Bastet Studio</h1>
+  <p class="lede">Every update to Bastet Studio, newest first. Open a version to see everything in it and download it. The app tells you when a new one is out, or you can <a href="feed.xml">follow updates with RSS</a>.</p>
 {chr(10).join(parts)}"""
-    extra = f'<link rel="alternate" type="application/atom+xml" title="ScreenForge changelog" href="{SITE}/changelog/feed.xml">\n'
-    desc = f"What changed in each ScreenForge version, newest first. Latest: {version(latest)} ({long_date(date(latest))}): " + summary(changes(latest["body"]), 90)
-    return t.page(1, url, "ScreenForge changelog", desc, body, extra)
+    extra = f'<link rel="alternate" type="application/atom+xml" title="Bastet Studio changelog" href="{SITE}/changelog/feed.xml">\n'
+    desc = f"What changed in each Bastet Studio version, newest first. Latest: {version(latest)} ({long_date(date(latest))}): " + summary(changes(latest["body"]), 90)
+    return t.page(1, url, "Bastet Studio changelog", desc, body, extra)
 
 
 def feed(releases):
@@ -230,7 +230,7 @@ def feed(releases):
         v, items = version(r), changes(r["body"])
         content = "<ul>" + "".join(f"<li>{inline(i)}</li>" for i in items) + "</ul>"
         entries.append(f"""  <entry>
-    <title>ScreenForge {v}</title>
+    <title>Bastet Studio {v}</title>
     <link href="{SITE}/changelog/v{v}/"/>
     <id>{SITE}/changelog/v{v}/</id>
     <updated>{r['published_at']}</updated>
@@ -239,12 +239,12 @@ def feed(releases):
   </entry>""")
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>ScreenForge changelog</title>
+  <title>Bastet Studio changelog</title>
   <link href="{SITE}/changelog/"/>
   <link rel="self" href="{SITE}/changelog/feed.xml"/>
   <id>{SITE}/changelog/</id>
   <updated>{releases[0]['published_at']}</updated>
-  <author><name>ScreenForge</name></author>
+  <author><name>Bastet Studio</name></author>
 {chr(10).join(entries)}
 </feed>
 """

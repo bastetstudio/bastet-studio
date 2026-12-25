@@ -1,7 +1,7 @@
 //! `sf mcp`: a Model Context Protocol server on stdin/stdout, so the user's own agent (Claude
-//! Code, Codex, Cursor …) can record and edit ScreenForge projects. The editing tools are the
+//! Code, Codex, Cursor …) can record and edit Bastet Studio projects. The editing tools are the
 //! same ones the app's assistant uses (`sf_agent::tools`), plus recording, importing, rendering
-//! a frame and exporting: no AI runs for them and ScreenForge spends no tokens. `ask_editor`
+//! a frame and exporting: no AI runs for them and Bastet Studio spends no tokens. `ask_editor`
 //! is the exception: it hands a whole job, described in plain words, to the app's own AI editor
 //! (`sf_agent::run_turn`), so the exploring stays here and the calling agent only reads a short
 //! report. That one runs on the user's plan, as the agent panel does. Of the rest everything is
@@ -14,7 +14,7 @@
 //!
 //! Every editing tool takes `project`, the path of a `.screenforge` package. An edit is saved
 //! to the package straight away (with `project.json.bak` as before every save), and an open
-//! ScreenForge editor picks it up from the disk. A project changed on disk by the app is read
+//! Bastet Studio editor picks it up from the disk. A project changed on disk by the app is read
 //! again before the next tool runs.
 
 use std::collections::HashMap;
@@ -46,16 +46,16 @@ const APP_ONLY: [&str; 2] = ["seek", "open_export"];
 /// after them so it sees the new files.
 const FILE_TOOLS: [&str; 9] = ["add_narration", "update_narration", "add_overlay", "import_file", "apply_preset", "add_music", "set_music", "use_photo", "use_music"];
 
-const INSTRUCTIONS: &str = "ScreenForge records the screen and edits screen recordings into polished videos (backgrounds, zooms, cuts, speed, captions, camera, titles, narration). \
-A project is a .screenforge package (a folder); pass its path as `project` to every editing tool. Edits are saved immediately and show up live in the ScreenForge app if the project is open there.
+const INSTRUCTIONS: &str = "Bastet Studio records the screen and edits screen recordings into polished videos (backgrounds, zooms, cuts, speed, captions, camera, titles, narration). \
+A project is a .screenforge package (a folder); pass its path as `project` to every editing tool. Edits are saved immediately and show up live in the Bastet Studio app if the project is open there.
 
 Getting a project: list_projects (recent ones in ~/ScreenForge Projects), start_recording + stop_recording (records the screen; the user does what they want to show in between), or import_video (an .mp4/.mov file, a .screenstudio project, or a public Loom link).
 
-The short way: ask_editor does a whole job from a description (\"make this a 30 s vertical TikTok with narration by Eric, a mountain photo behind and music from my favourites\"). ScreenForge's own AI editor looks through the recording, edits, narrates and styles it, and answers with a short report, so the transcript, the activity log and the frames never enter your context. Use it first for anything that would take more than two or three editing calls, check with render_frame, then export. It runs on the user's ScreenForge plan; when that does not include the AI editor the tool says so, and you edit with the tools below, which are free.
+The short way: ask_editor does a whole job from a description (\"make this a 30 s vertical TikTok with narration by Eric, a mountain photo behind and music from my favourites\"). Bastet Studio's own AI editor looks through the recording, edits, narrates and styles it, and answers with a short report, so the transcript, the activity log and the frames never enter your context. Use it first for anything that would take more than two or three editing calls, check with render_frame, then export. It runs on the user's Bastet Studio plan; when that does not include the AI editor the tool says so, and you edit with the tools below, which are free.
 
-A promo or feature video (a short for TikTok, Reels or Shorts, in the style of a motion-graphics explainer) is built from the same pieces, and stays a project the user can open and change in ScreenForge (open_project): set_format with the platform (tiktok, reels or shorts: it sets 1080×1920 and keeps titles and captions inside the safe area the app leaves clear, so no text sits under its buttons or caption); a title card as the hook (add_title_card, two or three big words with the key one starred); the footage with short headlines over it timed to the narration (add_title, 2–4 s each, near the top); narration in short sentences (add_narration) with highlight captions; more shots with join_project and a transition at each cut (set_transition); music kept low (set_music 0.15–0.25); and a closing title card with the call to action and the web address as its subtitle. ask_editor does all of this from one description.
+A promo or feature video (a short for TikTok, Reels or Shorts, in the style of a motion-graphics explainer) is built from the same pieces, and stays a project the user can open and change in Bastet Studio (open_project): set_format with the platform (tiktok, reels or shorts: it sets 1080×1920 and keeps titles and captions inside the safe area the app leaves clear, so no text sits under its buttons or caption); a title card as the hook (add_title_card, two or three big words with the key one starred); the footage with short headlines over it timed to the narration (add_title, 2–4 s each, near the top); narration in short sentences (add_narration) with highlight captions; more shots with join_project and a transition at each cut (set_transition); music kept low (set_music 0.15–0.25); and a closing title card with the call to action and the web address as its subtitle. ask_editor does all of this from one description.
 
-With nothing to record (an explainer, a feature video, an announcement, a how-to): list_templates, then new_from_template. You write the hook, the beats (a headline, a spoken sentence and a card you draw as SVG) and the end card; ScreenForge lays them out in 1080×1920, narrates and captions them, and the result is a project like any other.
+With nothing to record (an explainer, a feature video, an announcement, a how-to): list_templates, then new_from_template. You write the hook, the beats (a headline, a spoken sentence and a card you draw as SVG) and the end card; Bastet Studio lays them out in 1080×1920, narrates and captions them, and the result is a project like any other.
 
 How to edit yourself:
 - Call get_project first, and again after the user may have edited by hand. Tool times are milliseconds on the edited timeline (what plays), not in the raw recording.
@@ -64,7 +64,7 @@ How to edit yourself:
 - Zooms, masks and camera layouts each sit on one lane and cannot overlap. Zoom gently: 1.3–1.5× for text and typing, about 2× only for a small detail; a few seconds each.
 - Settings (background, padding, corners, shadow, cursor, camera, captions, audio, aspect ratio) are changed with patch_project; get_options lists the values and where each setting lives, get_config shows current values.
 - \"Auto edit\" / tighten: with a transcript cut long pauses and filler words; speed up stretches where nothing is said or clicked (2–4×); add zooms around the clicks (add_auto_zooms) if there are none.
-- render_frame shows the finished look (background, zoom, captions) at a time: use it to check your work. export writes the video file, uploads it and returns its link (a page anyone can watch: give it to the user); pass it a title, description and tags you write (ScreenForge has no model of its own here to write them). Export is the one paid step: a computer without a license has a few free exports, and when they are used the tool says how to get Pro or Creator; tell the user that rather than trying again.
+- render_frame shows the finished look (background, zoom, captions) at a time: use it to check your work. export writes the video file, uploads it and returns its link (a page anyone can watch: give it to the user); pass it a title, description and tags you write (Bastet Studio has no model of its own here to write them). Export is the one paid step: a computer without a license has a few free exports, and when they are used the tool says how to get Pro or Creator; tell the user that rather than trying again.
 - undo_answers reverts your earlier edits in this session.";
 
 /// A project the server has open.
@@ -80,7 +80,7 @@ struct Open {
 }
 
 /// What the AI editor is told in place of the app's playhead and selection.
-const EDITOR_CONTEXT: &str = "Asked by the user's own agent through ScreenForge's MCP server, not in the app: there is no playhead and nothing is selected. Nobody can answer a question during this turn, so make the sensible choice yourself and say what you chose. The agent that asked exports the video afterwards; do not open the export dialog.";
+const EDITOR_CONTEXT: &str = "Asked by the user's own agent through Bastet Studio's MCP server, not in the app: there is no playhead and nothing is selected. Nobody can answer a question during this turn, so make the sensible choice yourself and say what you chose. The agent that asked exports the video afterwards; do not open the export dialog.";
 
 struct Server {
     gpu: Option<Gpu>,
@@ -193,7 +193,7 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": { "listChanged": false } },
-                    "serverInfo": { "name": "screenforge", "title": "ScreenForge", "version": env!("CARGO_PKG_VERSION") },
+                    "serverInfo": { "name": "screenforge", "title": "Bastet Studio", "version": env!("CARGO_PKG_VERSION") },
                     "instructions": INSTRUCTIONS,
                 }))
             }
@@ -231,7 +231,7 @@ impl Server {
     fn project(&mut self, path: &Path) -> Result<&mut Open> {
         let now = stamp(path);
         if now.is_none() {
-            return Err(anyhow!("no ScreenForge project at {} (a .screenforge package; list_projects shows recent ones)", path.display()));
+            return Err(anyhow!("no Bastet Studio project at {} (a .screenforge package; list_projects shows recent ones)", path.display()));
         }
         let fresh = self.open.get(path).is_some_and(|o| o.stamp == now);
         if !fresh {
@@ -264,7 +264,7 @@ impl Server {
             open.stamp = None;
         }
         let why = panic.downcast_ref::<String>().map(String::as_str).or_else(|| panic.downcast_ref::<&str>().copied()).unwrap_or("no message");
-        Err(anyhow!("{name} stopped on a bug in ScreenForge (panic: {why}). The server is still running. Look at the project with get_project before going on: the tool may have saved a part of its work. The same call will likely fail again."))
+        Err(anyhow!("{name} stopped on a bug in Bastet Studio (panic: {why}). The server is still running. Look at the project with get_project before going on: the tool may have saved a part of its work. The same call will likely fail again."))
     }
 
     fn call(&mut self, name: &str, mut args: Value, progress: &Value) -> Result<Vec<Value>> {
@@ -591,7 +591,7 @@ impl Server {
         let open = self.project(&path)?;
         let out = json!({
             "project": path, "template": t.key, "durationMs": open.session.duration_ms().round(), "segments": segments,
-            "next": "It is an ordinary project now, and every headline and every element of a card is a title or an overlay of its own (get_project lists them, a card's elements sharing a `group`): change one with update_clip, remove it with remove_clip. In the app a group moves as one until the user ungroups it. Add music the user likes (get_options favoriteMusic, use_music, volume 0.15–0.25), look at each part with render_frame, open_project to show it in ScreenForge, then export.",
+            "next": "It is an ordinary project now, and every headline and every element of a card is a title or an overlay of its own (get_project lists them, a card's elements sharing a `group`): change one with update_clip, remove it with remove_clip. In the app a group moves as one until the user ungroups it. Add music the user likes (get_options favoriteMusic, use_music, volume 0.15–0.25), look at each part with render_frame, open_project to show it in Bastet Studio, then export.",
         });
         Ok(vec![text(out.to_string())])
     }
@@ -600,7 +600,7 @@ impl Server {
     /// one: a video made of several shots.
     fn join(&mut self, path: &Path, args: &Value) -> Result<Vec<Value>> {
         let other = args["other"].as_str().map(str::trim).filter(|o| !o.is_empty()).ok_or_else(|| anyhow!("`other` is required: another .screenforge project, or a video file"))?;
-        stamp(path).ok_or_else(|| anyhow!("no ScreenForge project at {}", path.display()))?;
+        stamp(path).ok_or_else(|| anyhow!("no Bastet Studio project at {}", path.display()))?;
         let mut other = expand(other);
         let mut imported = None;
         if other.extension().is_none_or(|e| e != sf_project::PACKAGE_EXTENSION) {
@@ -626,7 +626,7 @@ impl Server {
     /// asked once more to carry on, since nobody else would ask it again.
     fn ask_editor(&mut self, path: &Path, args: &Value, progress: &Value) -> Result<Vec<Value>> {
         let request = args["request"].as_str().map(str::trim).filter(|r| !r.is_empty()).ok_or_else(|| anyhow!("`request` is required: what the video should become, in plain words"))?.to_string();
-        let device = sf_license::device_id().ok_or_else(|| anyhow!("ScreenForge cannot identify this computer, so its AI editor is not available. Edit with the other tools."))?;
+        let device = sf_license::device_id().ok_or_else(|| anyhow!("Bastet Studio cannot identify this computer, so its AI editor is not available. Edit with the other tools."))?;
         let route = sf_agent::Route { url: format!("{}/functions/v1/agent", sf_license::SUPABASE_URL), anon_key: sf_license::SUPABASE_ANON_KEY.into(), device };
         // the app syncs the models when it starts; here only when that was long ago
         sf_license::sync_catalog_if_older(24);
@@ -680,7 +680,7 @@ impl Server {
         }
         if let (Some(e), false, true) = (&stopped, changed, steps.is_empty()) {
             // refused before anything ran (the plan does not include the editor, no connection …)
-            return Err(anyhow!("ScreenForge's AI editor did not run: {e} Edit with the other tools instead; they need no plan."));
+            return Err(anyhow!("Bastet Studio's AI editor did not run: {e} Edit with the other tools instead; they need no plan."));
         }
         let open = self.project(path)?;
         let mut out = json!({ "answer": said.last().cloned().unwrap_or_default(), "steps": steps, "changed": changed, "durationMs": open.session.duration_ms().round() });
@@ -833,7 +833,7 @@ fn export_allowed() -> Result<bool> {
     match sf_license::free_exports_left() {
         Ok(left) if left > 0 => Ok(true),
         Ok(_) => Err(anyhow!(
-            "Export needs a license: the {} free exports on this computer are used. Pro ({}) exports without limit and includes the AI agent in the app; Creator ({}) exports without limit. The user can buy either at {} or in the ScreenForge app (Export), sign in there with the email used at checkout, then export again. Recording and editing stay free.",
+            "Export needs a license: the {} free exports on this computer are used. Pro ({}) exports without limit and includes the AI agent in the app; Creator ({}) exports without limit. The user can buy either at {} or in the Bastet Studio app (Export), sign in there with the email used at checkout, then export again. Recording and editing stay free.",
             sf_license::free_exports(),
             sf_license::price_pro(),
             sf_license::price_lifetime(),
@@ -843,21 +843,21 @@ fn export_allowed() -> Result<bool> {
     }
 }
 
-/// Open the project in the ScreenForge app that ships with this tool, for editing by hand.
+/// Open the project in the Bastet Studio app that ships with this tool, for editing by hand.
 fn open_in_app(project: &Path) -> Result<String> {
-    stamp(project).ok_or_else(|| anyhow!("no ScreenForge project at {}", project.display()))?;
+    stamp(project).ok_or_else(|| anyhow!("no Bastet Studio project at {}", project.display()))?;
     let exe = std::env::current_exe()?;
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
-    let dir = exe.parent().ok_or_else(|| anyhow!("cannot find the ScreenForge app next to this tool"))?;
+    let dir = exe.parent().ok_or_else(|| anyhow!("cannot find the Bastet Studio app next to this tool"))?;
     // macOS: sf sits in ScreenForge.app/Contents/MacOS, and `open` hands the project to a
-    // running ScreenForge instead of starting a second one
+    // running Bastet Studio instead of starting a second one
     if let Some(app) = dir.ancestors().find(|a| a.extension().is_some_and(|e| e == "app")).filter(|_| cfg!(target_os = "macos")) {
         let ok = std::process::Command::new("open").arg("-a").arg(app).arg(project).status().map(|s| s.success()).unwrap_or(false);
-        return if ok { Ok(format!("Opened {} in ScreenForge. Edits made here show up there, and the user's edits are read before the next tool runs.", project.display())) } else { Err(anyhow!("ScreenForge did not open; the user can open {} from the app", project.display())) };
+        return if ok { Ok(format!("Opened {} in Bastet Studio. Edits made here show up there, and the user's edits are read before the next tool runs.", project.display())) } else { Err(anyhow!("Bastet Studio did not open; the user can open {} from the app", project.display())) };
     }
-    let app = ["ScreenForge", "screenforge"].iter().map(|n| dir.join(format!("{n}{}", std::env::consts::EXE_SUFFIX))).find(|p| p.is_file()).ok_or_else(|| anyhow!("the ScreenForge app is not next to this tool; the user can open {} from the app", project.display()))?;
-    std::process::Command::new(app).arg(project).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().context("starting ScreenForge")?;
-    Ok(format!("Opened {} in ScreenForge. Edits made here show up there, and the user's edits are read before the next tool runs.", project.display()))
+    let app = ["ScreenForge", "screenforge"].iter().map(|n| dir.join(format!("{n}{}", std::env::consts::EXE_SUFFIX))).find(|p| p.is_file()).ok_or_else(|| anyhow!("the Bastet Studio app is not next to this tool; the user can open {} from the app", project.display()))?;
+    std::process::Command::new(app).arg(project).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().context("starting Bastet Studio")?;
+    Ok(format!("Opened {} in Bastet Studio. Edits made here show up there, and the user's edits are read before the next tool runs.", project.display()))
 }
 
 /// The credit lines the project's licences ask for: its Creative Commons music (Jamendo tracks
@@ -972,7 +972,7 @@ pub fn tool_list() -> Vec<Value> {
     let extra = json!([
         {
             "name": "list_projects",
-            "description": "Recent ScreenForge projects (newest first) with their paths, names and lengths.",
+            "description": "Recent Bastet Studio projects (newest first) with their paths, names and lengths.",
             "inputSchema": { "type": "object", "properties": { "folder": folder } },
             "annotations": { "readOnlyHint": true }
         },
@@ -1008,7 +1008,7 @@ pub fn tool_list() -> Vec<Value> {
         { "name": "add_recording_marker", "description": "Mark this moment of the recording (it becomes a chapter marker in the project).", "inputSchema": { "type": "object", "properties": {} } },
         {
             "name": "stop_recording",
-            "description": "Stop recording and make a ScreenForge project of it. Returns the project path to edit.",
+            "description": "Stop recording and make a Bastet Studio project of it. Returns the project path to edit.",
             "inputSchema": { "type": "object", "properties": { "auto_zooms": { "type": "boolean", "description": "Add zooms around the clicks (default true)" }, "folder": folder } }
         },
         { "name": "cancel_recording", "description": "Stop recording and delete it.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "destructiveHint": true } },
@@ -1019,7 +1019,7 @@ pub fn tool_list() -> Vec<Value> {
         },
         {
             "name": "ask_editor",
-            "description": "Hand a whole job to ScreenForge's own AI editor in plain words and get a short report back. It looks through the recording itself (transcript, typing and clicks, motion, frames), then cuts, speeds up, zooms, writes and reads the narration, picks the background and music, sets the aspect ratio, captions and titles. Use it first for anything that would take more than two or three editing calls (\"make this a 30 s vertical TikTok with narration by Eric, a mountain photo behind and music from my favourites\"): the exploring and the frames stay inside ScreenForge and not in your context, so it costs you far fewer tokens than editing call by call. Put everything the user asked for in `request` (length, format such as 9:16 for TikTok, voice, background, music, tone, what must stay in): the editor cannot ask back. Later calls continue the same chat (\"make the zooms gentler\"); new_chat: true starts over. It runs on the user's ScreenForge plan (the AI agent that comes with Pro, or the trial allowance): when the plan does not include it the tool says so, and you edit with the other tools, which stay free. It does not export: check with render_frame, then call export. Takes a minute or more.",
+            "description": "Hand a whole job to Bastet Studio's own AI editor in plain words and get a short report back. It looks through the recording itself (transcript, typing and clicks, motion, frames), then cuts, speeds up, zooms, writes and reads the narration, picks the background and music, sets the aspect ratio, captions and titles. Use it first for anything that would take more than two or three editing calls (\"make this a 30 s vertical TikTok with narration by Eric, a mountain photo behind and music from my favourites\"): the exploring and the frames stay inside Bastet Studio and not in your context, so it costs you far fewer tokens than editing call by call. Put everything the user asked for in `request` (length, format such as 9:16 for TikTok, voice, background, music, tone, what must stay in): the editor cannot ask back. Later calls continue the same chat (\"make the zooms gentler\"); new_chat: true starts over. It runs on the user's Bastet Studio plan (the AI agent that comes with Pro, or the trial allowance): when the plan does not include it the tool says so, and you edit with the other tools, which stay free. It does not export: check with render_frame, then call export. Takes a minute or more.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1037,7 +1037,7 @@ pub fn tool_list() -> Vec<Value> {
         },
         {
             "name": "open_project",
-            "description": "Open the project in the ScreenForge app so the user can watch it and go on editing by hand. Use it when they ask to see or edit the video in ScreenForge, or after ask_editor so they can adjust the result. Your later edits show up there as you make them.",
+            "description": "Open the project in the Bastet Studio app so the user can watch it and go on editing by hand. Use it when they ask to see or edit the video in Bastet Studio, or after ask_editor so they can adjust the result. Your later edits show up there as you make them.",
             "inputSchema": { "type": "object", "properties": { "project": project }, "required": ["project"] }
         },
         {
@@ -1053,7 +1053,7 @@ pub fn tool_list() -> Vec<Value> {
         },
         {
             "name": "new_from_template",
-            "description": format!("Make a video from a template, without any recording: a motion-graphics short built from what you write. Give the hook, the beats and the end card; each part lasts as long as its narration, which is read aloud and captioned. A beat is a two-line headline (line2 is drawn in the accent colour) over a card. {} The result is an ordinary project in 1080×1920 with titles and captions inside the platform's safe area: change anything afterwards with the editing tools, and the user can open it in ScreenForge. Returns the project path and each part's times. Use it when the user asks for an explainer, a feature video, an announcement or a how-to and there is nothing to record, or names a template.", templates::card_guide()),
+            "description": format!("Make a video from a template, without any recording: a motion-graphics short built from what you write. Give the hook, the beats and the end card; each part lasts as long as its narration, which is read aloud and captioned. A beat is a two-line headline (line2 is drawn in the accent colour) over a card. {} The result is an ordinary project in 1080×1920 with titles and captions inside the platform's safe area: change anything afterwards with the editing tools, and the user can open it in Bastet Studio. Returns the project path and each part's times. Use it when the user asks for an explainer, a feature video, an announcement or a how-to and there is nothing to record, or names a template.", templates::card_guide()),
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1085,7 +1085,7 @@ pub fn tool_list() -> Vec<Value> {
         },
         {
             "name": "export",
-            "description": "Export the edited video to a file (default: next to the project, named after it), upload it and return its link: `link` is the page anyone can watch (screenforge.studio/s/…, the same link every time the project is exported), `file` and `file_url` the file on this computer. Give the user the link. Takes about as long as the video for 1080p60, plus the upload. Export is the one paid step: without a license a computer has a few free exports (free_exports_left in the result), then the tool answers with how to get Pro or Creator. Also writes <name>.details.txt with a title, description and tags: write those yourself from what the video shows and pass them, since ScreenForge runs no AI model here. Leave music and photo credits out of your description: ScreenForge adds the lines the licences ask for (Creative Commons music, Unsplash photos) under it and returns them as `credits`; give those to the user as they are for the caption wherever the video is published.",
+            "description": "Export the edited video to a file (default: next to the project, named after it), upload it and return its link: `link` is the page anyone can watch (screenforge.studio/s/…, the same link every time the project is exported), `file` and `file_url` the file on this computer. Give the user the link. Takes about as long as the video for 1080p60, plus the upload. Export is the one paid step: without a license a computer has a few free exports (free_exports_left in the result), then the tool answers with how to get Pro or Creator. Also writes <name>.details.txt with a title, description and tags: write those yourself from what the video shows and pass them, since Bastet Studio runs no AI model here. Leave music and photo credits out of your description: Bastet Studio adds the lines the licences ask for (Creative Commons music, Unsplash photos) under it and returns them as `credits`; give those to the user as they are for the caption wherever the video is published.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1219,7 +1219,7 @@ mod tests {
         for (tool, args) in [("join_project", json!({ "project": "/nonexistent.screenforge", "other": "/x.screenforge" })), ("open_project", json!({ "project": "/nonexistent.screenforge" }))] {
             let r = s.handle(&json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": { "name": tool, "arguments": args } })).unwrap();
             assert_eq!(r["result"]["isError"], true, "{tool}");
-            assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("no ScreenForge project"), "{tool}");
+            assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("no Bastet Studio project"), "{tool}");
         }
         let r = s.handle(&json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "cut", "arguments": { "project": "/nonexistent.screenforge", "ranges": [] } } })).unwrap();
         assert_eq!(r["result"]["isError"], true);
@@ -1245,7 +1245,7 @@ mod tests {
                     { "line1": "A comparison", "card": { "type": "compare", "label": "TEST", "left": { "label": "Before", "value": "5 s" }, "right": { "label": "After", "value": "1 s" } } },
                     { "line1": "A list", "card": { "type": "list", "label": "ROWS", "rows": ["One", "Two", "Three", "Four"] } },
                 ],
-                "end": { "title": "ScreenForge", "cta": "Try it" },
+                "end": { "title": "Bastet Studio", "cta": "Try it" },
             });
             let path = from_template("feature-short", Some(platform), Some(&folder), Some(spec), &|_, _| {}).unwrap();
             let project = sf_project::ProjectPackage::open(&path).unwrap().project;

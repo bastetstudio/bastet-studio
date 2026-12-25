@@ -154,15 +154,15 @@ pub struct CaptionsConfig {
     pub line_growth: String,
     /// `"appear"` | `"fade"` | `"slide"` …
     pub word_entrance: String,
-    /// ScreenForge extension: `"boxed"` (words on a box) | `"highlight"` (short lines of
+    /// Bastet Studio extension: `"boxed"` (words on a box) | `"highlight"` (short lines of
     /// shadowed words without a box, the spoken word in `sfHighlightColor`). `None` = boxed.
     #[serde(default, rename = "sfStyle", skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
-    /// ScreenForge extension: colour of the spoken word in the highlight style.
+    /// Bastet Studio extension: colour of the spoken word in the highlight style.
     /// `None` = [`CaptionsConfig::DEFAULT_HIGHLIGHT_COLOR`].
     #[serde(default, rename = "sfHighlightColor", skip_serializing_if = "Option::is_none")]
     pub highlight_color: Option<HexColor>,
-    /// ScreenForge extension: the spoken word sits on a box of the highlight colour (its
+    /// Bastet Studio extension: the spoken word sits on a box of the highlight colour (its
     /// text keeps `color`) instead of being drawn in it. `None` = false.
     #[serde(default, rename = "sfHighlightBox", skip_serializing_if = "Option::is_none")]
     pub highlight_box: Option<bool>,
@@ -223,18 +223,18 @@ pub struct AudioConfig {
     /// `"apple-magic-mouse"` | `"logitech-mx-master"` | null
     pub click_sound_effect: Option<String>,
     pub click_sound_effect_volume: f64,
-    /// ScreenForge extension: extra microphone gain in dB (0..24), applied after the audio
+    /// Bastet Studio extension: extra microphone gain in dB (0..24), applied after the audio
     /// mode and followed by a limiter. `None` = 0 (off).
     #[serde(default, rename = "sfMicrophoneBoostDb", skip_serializing_if = "Option::is_none")]
     pub microphone_boost_db: Option<f64>,
-    /// ScreenForge extension: the AI voice that reads narration (a Kokoro voice id, as in the
+    /// Bastet Studio extension: the AI voice that reads narration (a Kokoro voice id, as in the
     /// Narration panel). `None` = the default voice.
     #[serde(default, rename = "sfNarrationVoice", skip_serializing_if = "Option::is_none")]
     pub narration_voice: Option<String>,
-    /// ScreenForge extension: how fast the AI voice reads (0.7..1.3). `None` = 1.
+    /// Bastet Studio extension: how fast the AI voice reads (0.7..1.3). `None` = 1.
     #[serde(default, rename = "sfNarrationSpeed", skip_serializing_if = "Option::is_none")]
     pub narration_speed: Option<f64>,
-    /// ScreenForge extension: the language ElevenLabs narration is in (ISO 639-1, "es"), which
+    /// Bastet Studio extension: the language ElevenLabs narration is in (ISO 639-1, "es"), which
     /// decides the voices offered and is passed to ElevenLabs. `None` = English. The voices on
     /// this computer read English whatever it is.
     #[serde(default, rename = "sfNarrationLanguage", skip_serializing_if = "Option::is_none")]
@@ -302,11 +302,11 @@ pub struct CameraConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crop01: Option<Rect>,
     pub background: CameraBackground,
-    /// ScreenForge extension: how tightly face tracking frames the face (1 = default framing,
+    /// Bastet Studio extension: how tightly face tracking frames the face (1 = default framing,
     /// smaller = wider shot, larger = closer). `None` = 1.
     #[serde(default, rename = "sfFaceTrackingZoom", skip_serializing_if = "Option::is_none")]
     pub face_tracking_zoom: Option<f64>,
-    /// ScreenForge extension: DaVinci Resolve style primaries for the camera picture.
+    /// Bastet Studio extension: DaVinci Resolve style primaries for the camera picture.
     /// `None` = no grade (neutral).
     #[serde(default, rename = "sfColorGrade", skip_serializing_if = "Option::is_none")]
     pub color_grade: Option<ColorGrade>,
@@ -346,7 +346,7 @@ impl CameraConfig {
     }
 }
 
-/// DaVinci Resolve style primaries (`sfColorGrade`, a ScreenForge extension).
+/// DaVinci Resolve style primaries (`sfColorGrade`, a Bastet Studio extension).
 ///
 /// Values are kept in the units Resolve shows in its Primaries palette so a grade reads like a
 /// Resolve node: master wheels `Lift 0.00 · Gamma 0.00 · Gain 1.00 · Offset 25.00`, adjustment
@@ -499,7 +499,7 @@ impl Default for ProcessingConfig {
 #[serde(rename_all = "camelCase")]
 pub struct ZoomsConfig {
     pub start_animation_early: bool,
-    /// ScreenForge extension: keystrokes also open/extend automatic zooms (Screen Studio only
+    /// Bastet Studio extension: keystrokes also open/extend automatic zooms (Screen Studio only
     /// uses clicks). `None` means the default, which is on.
     #[serde(default, rename = "sfZoomOnTyping", skip_serializing_if = "Option::is_none")]
     pub zoom_on_typing: Option<bool>,
@@ -932,14 +932,14 @@ pub struct VoiceOver {
     pub attach_mode: String,
     #[serde(default = "yes")]
     pub hide_recording: bool,
-    /// ScreenForge extension: where in the audio file playback starts (ms), so a take can be
+    /// Bastet Studio extension: where in the audio file playback starts (ms), so a take can be
     /// trimmed at the front or split in two. Screen Studio always plays from the beginning.
     #[serde(default, rename = "sfFileOffsetMs", skip_serializing_if = "is_zero")]
     pub file_offset_ms: f64,
-    /// ScreenForge extension: lane on the shared audio timeline (0 = top).
+    /// Bastet Studio extension: lane on the shared audio timeline (0 = top).
     #[serde(default, rename = "sfLayer", skip_serializing_if = "is_zero_u32")]
     pub layer: u32,
-    /// ScreenForge extension: extra gain for this take in dB (0..24), after the microphone's
+    /// Bastet Studio extension: extra gain for this take in dB (0..24), after the microphone's
     /// audio mode and followed by a limiter; 0 = off.
     #[serde(default, rename = "sfBoostDb", skip_serializing_if = "is_zero")]
     pub boost_db: f64,
@@ -991,7 +991,7 @@ impl VoiceOver {
     }
 
     /// How ElevenLabs enhanced this recorded take (`"clean"`, or the voice it was re-voiced in,
-    /// `"el_eric"` …); `None` when it plays as recorded. ScreenForge extension of `source`.
+    /// `"el_eric"` …); `None` when it plays as recorded. Bastet Studio extension of `source`.
     pub fn enhanced(&self) -> Option<&str> {
         self.source.get("sfEnhanced").and_then(|e| e.as_str())
     }
@@ -1079,11 +1079,11 @@ pub struct Slice {
     pub external_device_audio_volume: f64,
     pub hide_cursor: bool,
     pub disable_smooth_mouse_movement: bool,
-    /// ScreenForge extension: how the previous clip hands over to this one (from black for
+    /// Bastet Studio extension: how the previous clip hands over to this one (from black for
     /// the first clip). `None` = a hard cut.
     #[serde(default, rename = "sfTransition", skip_serializing_if = "Option::is_none")]
     pub transition: Option<Transition>,
-    /// ScreenForge extension: a title card, a clip that shows only a background (and the titles
+    /// Bastet Studio extension: a title card, a clip that shows only a background (and the titles
     /// over it) for its own length instead of the recording. Its source range is empty, at the
     /// start of the clip after it.
     #[serde(default, rename = "sfCard", skip_serializing_if = "Option::is_none")]

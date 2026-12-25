@@ -77,13 +77,13 @@ fn main() -> eframe::Result {
             .with_transparent(true)
             .with_always_on_top()
             .with_resizable(false)
-            .with_title("ScreenForge"),
+            .with_title("Bastet Studio"),
         renderer: eframe::Renderer::Wgpu,
         wgpu_options: wgpu_options(),
         persist_window: false,
         ..Default::default()
     };
-    eframe::run_native("ScreenForge", options, Box::new(|cc| {
+    eframe::run_native("Bastet Studio", options, Box::new(|cc| {
         let app = app::App::new(cc);
         Ok(Box::new(app))
     }))

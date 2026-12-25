@@ -2,7 +2,7 @@
 
 `sf mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdin and
 stdout. With it, Claude Code, Codex, Cursor or any other MCP client can record the screen and
-edit ScreenForge projects. ScreenForge runs no AI model here and spends no tokens of its own:
+edit Bastet Studio projects. Bastet Studio runs no AI model here and spends no tokens of its own:
 your agent does the thinking and calls the same editing tools the in-app assistant uses.
 
 ## Set up
@@ -57,18 +57,18 @@ The Windows build does not ship the tool yet.
   `split`, zooms, masks, camera layouts, audio, on-device narration, titles and overlays,
   transitions, chapters, presets and every sidebar setting through `patch_project`.
   `transcribe` runs Whisper on this computer and returns when it is done.
-- **Describe the video and let ScreenForge make it**: `ask_editor` hands a whole job to
-  ScreenForge's own AI editor in plain words ("a 30 s vertical TikTok of this, narrated by
+- **Describe the video and let Bastet Studio make it**: `ask_editor` hands a whole job to
+  Bastet Studio's own AI editor in plain words ("a 30 s vertical TikTok of this, narrated by
   Eric, a mountain photo behind, music from my favourites"). The editor looks through the
   recording, cuts, zooms, narrates and styles it, and answers with a short report. The
-  transcript, the activity log and the frames stay inside ScreenForge, so your agent spends
+  transcript, the activity log and the frames stay inside Bastet Studio, so your agent spends
   far fewer tokens than editing call by call. Later calls continue the same chat. It runs on
-  your ScreenForge plan, as the agent panel in the app does; the other tools need no plan.
+  your Bastet Studio plan, as the agent panel in the app does; the other tools need no plan.
 - **Several shots, and a promo-style video**: `join_project` adds another project or a video
   file to the end of the project. With a title card as the hook, short headlines over the
   footage timed to the narration, highlight captions, transitions, music and a closing card
   with the call to action, that makes a vertical feature short of the kind a motion-graphics
-  tool produces, and it stays a ScreenForge project you can change by hand.
+  tool produces, and it stays a Bastet Studio project you can change by hand.
 - **Templates, for a video without a recording**: `list_templates` shows the built-in ones
   (feature short, how-to in steps, announcement, top three, quick tip, did you know, before
   and after, testimonial, sale) and how to give a card. A card given as an object (a list, a
@@ -84,7 +84,7 @@ The Windows build does not ship the tool yet.
   (a two-line headline, a spoken sentence and a card drawn as SVG) and an end card with the
   product's logo, a button and a web address. Each part lasts as long as its narration, which is read aloud and
   captioned. The result is an ordinary 1080×1920 project: every title, card and narration
-  take can be changed afterwards, by the agent or by hand in ScreenForge.
+  take can be changed afterwards, by the agent or by hand in Bastet Studio.
   In the app the same templates are under *Templates* on the Projects screen: choosing
   one makes the project with stand-in titles and cards to change by hand. From the shell:
   `sf template feature-short` (add `--spec file.json` for your own words and cards).
@@ -101,7 +101,7 @@ The Windows build does not ship the tool yet.
   tabs leave clear. Captions sit just above the covered bottom, titles are moved in (and
   made smaller when a line is too long), and titles added later stay inside too. `export`
   then writes 1080×1920 by default.
-- **Open it in the app**: `open_project` opens the project in ScreenForge, where you watch
+- **Open it in the app**: `open_project` opens the project in Bastet Studio, where you watch
   it and keep editing; the agent's later edits show up there.
 - **Check and deliver**: `render_frame` returns the finished look at any time as an image.
   `export` writes the video (mp4, hevc, prores, gif, webm) and a `.details.txt` with the
@@ -117,11 +117,11 @@ The tools are the ones the app's agent panel uses, so an agent can do the same f
 Unsplash backgrounds (`search_photos`, `use_photo`), Jamendo music and your favourite tracks
 (`search_music`, `use_music`, `favorite_music`), and narration with the on-device voices,
 the ElevenLabs voices (studio quality, paid in credits) and the voices you made of your own.
-Unsplash, Jamendo and ElevenLabs go through your ScreenForge account, as in the app.
+Unsplash, Jamendo and ElevenLabs go through your Bastet Studio account, as in the app.
 
 ## Working alongside the app
 
-Keep the project open in ScreenForge while your agent edits it. The editor checks
+Keep the project open in Bastet Studio while your agent edits it. The editor checks
 `project.json` about once a second and takes the agent's edits as one undo step (⌘Z undoes
 them). If you are mid-edit at that moment, your edit wins and is saved over the agent's. The
 server also reads the project again when the app has saved it, so the agent always starts

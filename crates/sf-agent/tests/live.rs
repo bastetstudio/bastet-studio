@@ -1,4 +1,4 @@
-//! A real turn through ScreenForge's `agent` function (costs a few cents of credits). Run it on a
+//! A real turn through Bastet Studio's `agent` function (costs a few cents of credits). Run it on a
 //! computer that may use the agent (Pro, or an `AGENT_STAFF_EMAILS` account):
 //! `cargo test -p sf-agent --test live -- --ignored --nocapture`
 //! (`SF_AGENT_MODEL` picks another model; Claude Haiku 5.5 by default.)
@@ -10,7 +10,7 @@ use sf_project::v4::Slice;
 use sf_project::Project;
 
 #[test]
-#[ignore = "calls the ScreenForge agent function"]
+#[ignore = "calls the Bastet Studio agent function"]
 fn cuts_and_zooms_from_plain_words() {
     let mut p = Project::new("Live");
     p.scenes[0].slices = vec![Slice::new(0.0, 30_000.0)];

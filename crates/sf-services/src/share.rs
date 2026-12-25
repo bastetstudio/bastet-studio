@@ -66,7 +66,7 @@ fn poster_jpeg(project: &Path) -> Option<Vec<u8>> {
 /// Upload `video` (an H.264 MP4 of `project`, `width`×`height` and `duration_ms` long) as the
 /// project's share link, with its poster. `progress` hears how far the upload is (0–1).
 pub fn upload(project: &Path, video: &Path, meta: &Meta, (width, height, duration_ms): (u32, u32, u64), cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Shared, String> {
-    let auth = sf_license::owner_auth().ok_or("ScreenForge cannot identify this computer, so it cannot make a share link.")?;
+    let auth = sf_license::owner_auth().ok_or("Bastet Studio cannot identify this computer, so it cannot make a share link.")?;
     let bytes = std::fs::metadata(video).map_err(|e| format!("The rendered video is missing: {e}"))?.len();
     let poster = poster_jpeg(project);
     let mut req = auth.clone();

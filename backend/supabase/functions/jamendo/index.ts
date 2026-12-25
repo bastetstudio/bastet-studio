@@ -34,7 +34,7 @@ const PER_PAGE = 5;
 const TTL_MS = 6 * 60 * 60 * 1000;
 // Rows not refreshed for this long are deleted.
 const PRUNE_MS = 7 * 24 * 60 * 60 * 1000;
-const UA = "ScreenForge (music search)";
+const UA = "Bastet Studio (music search)";
 
 // The registered app's access token, kept while this instance lives and renewed a minute
 // before it expires. null: no app configured, or Openverse would not give a token.

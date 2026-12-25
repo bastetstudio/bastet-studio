@@ -1,4 +1,4 @@
-//! List the iPhones and iPads ScreenForge can record (connected by cable, unlocked, trusted):
+//! List the iPhones and iPads Bastet Studio can record (connected by cable, unlocked, trusted):
 //! `cargo run -p sf-recording --example devices`
 fn main() {
     let found = sf_recording::device::devices();

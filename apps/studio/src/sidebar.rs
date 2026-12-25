@@ -1924,7 +1924,7 @@ fn narration_ui(ed: &mut Editor, ui: &mut egui::Ui) {
         if downloading {
             narration_status(ed, ui);
         } else if sf_tts::bundled_dir().is_some() {
-            widgets::hint(ui, "Kokoro comes with ScreenForge: nothing to download, and it works offline.");
+            widgets::hint(ui, "Kokoro comes with Bastet Studio: nothing to download, and it works offline.");
             // left by a version that downloaded it
             if sf_tts::has_download() && ui.add_enabled_ui(work.is_none(), |ui| widgets::secondary_button(ui, "Remove the old download")).inner.on_hover_text(format!("An earlier version downloaded Kokoro ({size_mb:.0} MB). It is not needed any more.")).clicked() {
                 ed.narration.remove();

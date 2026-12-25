@@ -115,7 +115,9 @@ impl Splash {
         let tile = egui::Rect::from_min_size(egui::pos2(left - LOGO * 0.1, rect.top() + 72.0), egui::vec2(LOGO, LOGO));
         egui::Image::new((logo.id(), tile.size())).paint_at(ui, tile);
         let p = ui.painter();
-        p.text(egui::pos2(left - 2.0, tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "ScreenForge", egui::FontId::proportional(42.0), pal.text);
+        // the name as on the website: the first word in the accent colour
+        let name = p.text(egui::pos2(left - 2.0, tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "Bastet ", egui::FontId::proportional(42.0), pal.accent);
+        p.text(egui::pos2(name.right(), tile.bottom() + 36.0), egui::Align2::LEFT_CENTER, "Studio", egui::FontId::proportional(42.0), pal.text);
         p.text(egui::pos2(left, tile.bottom() + 66.0), egui::Align2::LEFT_TOP, DESCRIPTION, egui::FontId::proportional(15.0), pal.text_dim);
         p.text(egui::pos2(left, tile.bottom() + 122.0), egui::Align2::LEFT_CENTER, format!("Version {}", env!("CARGO_PKG_VERSION")), egui::FontId::proportional(12.0), pal.text_faint);
         p.text(egui::pos2(left, rect.bottom() - 26.0), egui::Align2::LEFT_CENTER, line(self.result), egui::FontId::proportional(12.0), pal.text_faint);

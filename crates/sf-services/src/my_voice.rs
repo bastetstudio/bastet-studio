@@ -140,7 +140,7 @@ pub fn new_id() -> String {
 }
 
 
-// ── The studio voice: the user's voice cloned by ElevenLabs on ScreenForge's account ──
+// ── The studio voice: the user's voice cloned by ElevenLabs on Bastet Studio's account ──
 //
 // Made from one of their voices on this computer (its recordings are uploaded to the backend's
 // `my-voice`, which makes an Instant Voice Clone), one per license. It reads like the other

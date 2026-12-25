@@ -1,4 +1,4 @@
-# ScreenForge license backend (Supabase + Stripe)
+# Bastet Studio license backend (Supabase + Stripe)
 
 Recording and editing are free; **export needs a license**: a one-time US$49 lifetime key.
 (A US$10/month subscription was offered until 14 October 2026 and never sold; `create-checkout` refuses
@@ -140,7 +140,7 @@ and licence with its link, which is what CC BY asks for.
 Jamendo's API terms (devportal.jamendo.com/api_terms_of_use, §3.3, last changed 2013) allow the
 API freely for non-commercial uses only; commercial use, "any use that is intended for or
 directed toward commercial advantage or any monetary compensation", needs an agreement with
-licensing@jamendo.com. ScreenForge is sold, so get that agreement before release. The same
+licensing@jamendo.com. Bastet Studio is sold, so get that agreement before release. The same
 section says applications must not be designed to cache content or offer offline access, while
 the API also flags tracks the app may offer for download (`audiodownload_allowed`); confirm with
 Jamendo that saving a chosen track into the user's project is covered. §4.1 asks for the artist
@@ -363,6 +363,20 @@ gh secret set RELEASE_ANNOUNCE_TOKEN                                  # paste th
 RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --install-template
 # see the email first: only to you, nothing recorded
 RELEASE_ANNOUNCE_TOKEN=… GH_TOKEN=$(gh auth token) python3 scripts/announce-release.py v0.1.70 --test-to you@example.com
+```
+
+**The rename email (one time).** `rebrand.ts` is the "ScreenForge is now Bastet Studio" email, a
+Resend Template of its own (`rebrand-bastet-studio`). It is sent by hand after the domain cutover.
+The function refuses until bastet.studio is live and screenforge.studio redirects to it (301/308),
+sends it once ever (the `rebrand-bastet` row in `release_announcements`), and holds the release
+emails until it has gone out.
+
+```
+supabase functions deploy release-announce --no-verify-jwt
+RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --install-rebrand
+RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --rebrand --test-to you@example.com
+RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --rebrand          # counts, sends nothing
+RELEASE_ANNOUNCE_TOKEN=… python3 scripts/announce-release.py --rebrand --send   # the real one
 ```
 
 A release left as a draft and published by hand later is not emailed by the workflow: run the

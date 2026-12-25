@@ -1,8 +1,8 @@
 {
   "name": "screenforge",
-  "description": "Record your screen and edit recordings into polished videos with ScreenForge: cuts, speed, zooms, backgrounds, captions, narration and export.",
+  "description": "Record your screen and edit recordings into polished videos with Bastet Studio: cuts, speed, zooms, backgrounds, captions, narration and export.",
   "version": "0.2.0",
-  "author": { "name": "ScreenForge", "url": "https://screenforge.studio" },
+  "author": { "name": "Bastet Studio", "url": "https://screenforge.studio" },
   "homepage": "https://screenforge.studio",
   "repository": "https://github.com/screenforgestudio/screenforge-plugins",
   "license": "MIT",

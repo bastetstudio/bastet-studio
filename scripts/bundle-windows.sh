@@ -29,7 +29,7 @@ KOKORO=$(cargo run --release -p sf-tts --bin fetch-kokoro | tr -d '\r')
 cp -R "$(cygpath -u "$KOKORO")" "$DIR/kokoro-v1.0"
 cp LICENSE "$DIR/LICENSE.txt"
 cat > "$DIR/README.txt" <<TXT
-ScreenForge $VERSION for Windows (x86_64)
+Bastet Studio $VERSION for Windows (x86_64)
 
 Unzip anywhere and run screenforge.exe. ffmpeg and ffprobe are included (static GPL builds
 from https://github.com/BtbN/FFmpeg-Builds; see FFMPEG-LICENSE.txt).

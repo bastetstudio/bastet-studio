@@ -12,7 +12,7 @@ use crate::tools::Workspace;
 /// Tool rounds per user turn before the agent is stopped (a runaway loop costs money).
 pub const MAX_STEPS: usize = 30;
 
-const SYSTEM: &str = "You are the editing assistant inside ScreenForge, a screen recording editor. \
+const SYSTEM: &str = "You are the editing assistant inside Bastet Studio, a screen recording editor. \
 The user asks for changes to the open project in plain words and you make them with your tools; the timeline updates as you work.
 
 How the project works:
@@ -77,7 +77,7 @@ pub enum Event {
     Action(crate::host::Action),
     /// One request's tokens and cost.
     Usage(Usage),
-    /// The ScreenForge account's credit balance after a request (hosted only; see the
+    /// The Bastet Studio account's credit balance after a request (hosted only; see the
     /// backend's `_shared/credits.ts` summary).
     Credits(Value),
     /// The turn ended early; the text is for the user.

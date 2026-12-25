@@ -1,6 +1,6 @@
 //! Visual theme matching Screen Studio's editor (rounded cards, accent colour, amber clips). The
-//! default is ScreenForge Dark, the website's dark colours (`site/*.html` tokens); ScreenForge
-//! Light, Match system (ScreenForge light/dark), Catppuccin Mocha, Solarized Light and Osaka Jade
+//! default is Bastet Dark, the website's dark colours (`site/*.html` tokens); Bastet Studio
+//! Light, Match system (Bastet light/dark), Catppuccin Mocha, Solarized Light and Osaka Jade
 //! can be picked instead.
 
 use egui::{Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Visuals};
@@ -169,7 +169,7 @@ pub const OSAKA_JADE: Palette = Palette {
     thumb_empty: Color32::from_rgb(0x1f, 0x33, 0x2a),
 };
 
-/// ScreenForge dark: the website's dark tokens (ground #15161e, ink, panel, orange accent).
+/// Bastet dark: the website's dark tokens (ground #15161e, ink, panel, orange accent).
 pub const FORGE_DARK: Palette = Palette {
     dark: true,
     bg: Color32::from_rgb(0x15, 0x16, 0x1e),          // --ground
@@ -207,7 +207,7 @@ pub const FORGE_DARK: Palette = Palette {
     thumb_empty: Color32::from_rgb(0x28, 0x2a, 0x36),
 };
 
-/// ScreenForge light: the website's light tokens (ground #ececf1, white panels, red-orange accent).
+/// Bastet light: the website's light tokens (ground #ececf1, white panels, red-orange accent).
 pub const FORGE_LIGHT: Palette = Palette {
     dark: false,
     bg: Color32::from_rgb(0xec, 0xec, 0xf1),          // --ground
@@ -246,7 +246,7 @@ pub const FORGE_LIGHT: Palette = Palette {
 };
 
 static PALETTE: std::sync::RwLock<Palette> = std::sync::RwLock::new(FORGE_DARK);
-/// Palettes used when egui's theme is dark / light (ScreenForge by default).
+/// Palettes used when egui's theme is dark / light (Bastet Studio by default).
 static DARK_PALETTE: std::sync::RwLock<Palette> = std::sync::RwLock::new(FORGE_DARK);
 static LIGHT_PALETTE: std::sync::RwLock<Palette> = std::sync::RwLock::new(FORGE_LIGHT);
 

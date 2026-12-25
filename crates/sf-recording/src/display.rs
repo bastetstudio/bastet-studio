@@ -375,7 +375,7 @@ mod linux {
     pub fn unsupported_reason() -> Option<String> {
         if std::env::var_os("DISPLAY").is_none() {
             return Some(if is_wayland() {
-                "XWayland is not available. ScreenForge needs it on Wayland (it is on by default in GNOME and KDE).".into()
+                "XWayland is not available. Bastet Studio needs it on Wayland (it is on by default in GNOME and KDE).".into()
             } else {
                 "No X11 display found.".into()
             });

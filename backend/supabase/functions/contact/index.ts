@@ -33,7 +33,7 @@ serve(async (req) => {
     method: "POST",
     headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("CONTACT_FROM_EMAIL") ?? "ScreenForge Contact <support@screenforge.studio>",
+      from: Deno.env.get("CONTACT_FROM_EMAIL") ?? "Bastet Studio Contact <support@screenforge.studio>",
       to: [TO],
       reply_to: name ? `${name.replace(/[<>"]/g, "")} <${email}>` : email,
       subject: `[${topic}] ${name || email}`,

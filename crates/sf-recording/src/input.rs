@@ -21,7 +21,7 @@ pub struct EventLine {
     pub active_modifiers: Vec<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub button: Option<&'static str>,
-    /// ScreenForge extension on key events: text caret position (global points) right after
+    /// Bastet Studio extension on key events: text caret position (global points) right after
     /// the key, when the focused app exposes it through Accessibility.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub caret_x: Option<f64>,

@@ -22,20 +22,20 @@ async function sha256(s: string): Promise<string> {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const body = await req.json().catch(() => ({}));
-  if (!isDevice(body.device) || !isDevice(body.claim)) return json({ error: "This ScreenForge build cannot identify the computer." }, 400);
+  if (!isDevice(body.device) || !isDevice(body.claim)) return json({ error: "This Bastet Studio build cannot identify the computer." }, 400);
   try {
     const client = db();
     const { data: row, error } = await client.from("checkout_claims").select("device_id, email, fresh, created_at, claimed_at").eq("claim_hash", await sha256(body.claim)).maybeSingle();
     if (error) throw new Error(error.message);
     if (!row || row.device_id !== body.device) return json({ status: "pending" });
-    if (row.claimed_at || Date.now() - new Date(row.created_at).getTime() > CLAIM_TTL_MS) return json({ error: "This checkout was already used to activate ScreenForge. Sign in with your email instead." }, 410);
+    if (row.claimed_at || Date.now() - new Date(row.created_at).getTime() > CLAIM_TTL_MS) return json({ error: "This checkout was already used to activate Bastet Studio. Sign in with your email instead." }, 410);
     if (!row.fresh) return json({ status: "verify", email: row.email });
     const lic = await currentLicense(client, row.email);
     if (!lic && !(await hasCredits(client, row.email))) return json({ status: "pending" });
     // used up first: a second request racing this one finds it claimed
     const used = await client.from("checkout_claims").update({ claimed_at: new Date().toISOString() }).eq("claim_hash", await sha256(body.claim)).is("claimed_at", null).select("claim_hash");
     if (used.error) throw new Error(used.error.message);
-    if (!used.data?.length) return json({ error: "This checkout was already used to activate ScreenForge." }, 410);
+    if (!used.data?.length) return json({ error: "This checkout was already used to activate Bastet Studio." }, 410);
     if (!lic) {
       await moveLicenseTo(client, row.email.toLowerCase(), body.device);
       return json({ plan: "credits", email: row.email });

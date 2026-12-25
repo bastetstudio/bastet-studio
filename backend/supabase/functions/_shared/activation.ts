@@ -122,10 +122,10 @@ async function emailCode(to: string, code: string) {
     method: "POST",
     headers: { Authorization: `Bearer ${api}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "ScreenForge <licenses@screenforge.dev>",
+      from: Deno.env.get("LICENSE_FROM_EMAIL") ?? "Bastet Studio <licenses@screenforge.dev>",
       to: [to],
-      subject: `${code} is your ScreenForge activation code`,
-      text: `Your code to activate ScreenForge on a computer:\n\n${code}\n\nEnter it in ScreenForge → Export. It expires in 15 minutes.\n\nIf you did not ask for this, ignore this email: nobody can use your license without the code.\n`,
+      subject: `${code} is your Bastet Studio activation code`,
+      text: `Your code to activate Bastet Studio on a computer:\n\n${code}\n\nEnter it in Bastet Studio → Export. It expires in 15 minutes.\n\nIf you did not ask for this, ignore this email: nobody can use your license without the code.\n`,
     }),
   });
   if (!r.ok) throw new Error(`email failed: ${r.status}`);

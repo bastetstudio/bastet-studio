@@ -13,7 +13,7 @@ mod mcp;
 mod record;
 
 #[derive(Parser)]
-#[command(name = "sf", version, about = "ScreenForge – open source screen recorder and editor")]
+#[command(name = "sf", version, about = "Bastet Studio – open source screen recorder and editor")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

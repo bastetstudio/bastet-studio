@@ -9,7 +9,7 @@ function entry(l) {
   // a video entry needs a thumbnail; a link without a poster is listed as a plain page
   if (!l.poster) return `<url>${head}</url>`;
   const title = clean(l.title || "Screen recording").slice(0, 100);
-  const description = clean(l.description || `${title}, recorded and shared with ScreenForge.`).slice(0, 2048);
+  const description = clean(l.description || `${title}, recorded and shared with Bastet Studio.`).slice(0, 2048);
   const secs = Math.round(Number(l.duration_ms) / 1000);
   const published = iso(l.created_at);
   const tags = (Array.isArray(l.tags) ? l.tags : []).filter((t) => typeof t === "string" && t).slice(0, 32);

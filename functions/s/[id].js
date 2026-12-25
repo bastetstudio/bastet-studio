@@ -1,4 +1,4 @@
-// screenforge.studio/s/<id>: the page a ScreenForge share link opens (Cloudflare Pages Function;
+// screenforge.studio/s/<id>: the page a Bastet Studio share link opens (Cloudflare Pages Function;
 // `wrangler pages deploy site` picks up this functions/ folder from the repo root). It asks the
 // `share` Supabase function for the link and renders the player server side, so Slack, X,
 // iMessage and others unfurl the link with its title and poster. The video itself is served
@@ -98,6 +98,7 @@ header,main,footer{width:100%;max-width:1100px;margin:0 auto;padding:0 16px}
 header{display:flex;align-items:center;justify-content:space-between;height:60px}
 .brand{display:flex;align-items:center;gap:8px;color:var(--white);text-decoration:none;font-weight:600}
 .brand img{width:22px;height:22px}
+.wordmark b{color:var(--accent);font-weight:inherit}
 .btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:2px;border:1px solid var(--line);background:var(--ink);color:var(--white);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:none}
 .btn.accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .player{background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
@@ -152,9 +153,9 @@ ${head}<style>${STYLE}</style>
 // the same theme as the rest of screenforge.studio: the choice its toggle stored, else light
 (function(){var t=null;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t})();
 </script></head><body>
-<header><a class="brand" href="/?ref=share"><img src="/favicon.svg" alt="">ScreenForge</a><div class="top"><button type="button" class="mode-toggle" role="switch" aria-checked="false" aria-label="Light theme" title="Switch to dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="knob"></span></button><a class="btn accent" href="/download.html?ref=share">Try ScreenForge</a></div></header>
+<header><a class="brand" href="/?ref=share"><img src="/favicon.svg" alt=""><span class="wordmark"><b>Bastet</b> Studio</span></a><div class="top"><button type="button" class="mode-toggle" role="switch" aria-checked="false" aria-label="Light theme" title="Switch to dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="knob"></span></button><a class="btn accent" href="/download.html?ref=share">Try Bastet Studio</a></div></header>
 ${body}
-<footer>Recorded and shared with <a href="/?ref=share">ScreenForge</a>, the screen recorder with an AI editor.</footer>
+<footer>Recorded and shared with <a href="/?ref=share">Bastet Studio</a>, the screen recorder with an AI editor.</footer>
 <script>
 (function(){var root=document.documentElement,sw=document.querySelector(".mode-toggle");if(!sw)return;
 function paint(){var dark=root.dataset.theme==="dark";sw.setAttribute("aria-checked",String(dark));sw.setAttribute("aria-label",dark?"Dark theme":"Light theme");sw.title=dark?"Switch to light":"Switch to dark"}
@@ -165,7 +166,7 @@ sw.addEventListener("click",function(){var next=root.dataset.theme==="dark"?"lig
 
 function notFound() {
   const body = `<main class="gone"><h1>This video is not available</h1><p class="meta" style="justify-content:center;margin-top:8px">Its video may not be uploaded yet, or the link was deleted or mistyped.</p></main>`;
-  return new Response(page({ title: "Video not available · ScreenForge", head: `<meta name="robots" content="noindex">`, body }), { status: 404, headers: { "strict-transport-security": HSTS, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30" } });
+  return new Response(page({ title: "Video not available · Bastet Studio", head: `<meta name="robots" content="noindex">`, body }), { status: 404, headers: { "strict-transport-security": HSTS, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=30" } });
 }
 
 // Pages Functions are not cached by Cloudflare on their own: the rendered page is kept in the
@@ -203,7 +204,7 @@ async function render(id) {
   const { body: prose, credits } = split(s.description);
   const tags = Array.isArray(s.tags) ? s.tags.filter((t) => typeof t === "string" && t) : [];
   const date = s.created_at ? new Date(s.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
-  const desc = about || `Watch “${title}”${s.duration_ms ? `, a ${duration(s.duration_ms)} video` : ""} recorded and shared with ScreenForge.`;
+  const desc = about || `Watch “${title}”${s.duration_ms ? `, a ${duration(s.duration_ms)} video` : ""} recorded and shared with Bastet Studio.`;
   const uploaded = s.created_at ? new Date(s.created_at).toISOString() : "";
   // what Google reads to list the page as a video result (thumbnail, length, date)
   const ld = {
@@ -220,13 +221,13 @@ async function render(id) {
     ...(s.width ? { width: s.width, height: s.height } : {}),
     ...(tags.length ? { keywords: tags.join(", ") } : {}),
     interactionStatistic: { "@type": "InteractionCounter", interactionType: { "@type": "WatchAction" }, userInteractionCount: Number(s.views) || 0 },
-    publisher: { "@type": "Organization", name: "ScreenForge", url: "https://screenforge.studio/", logo: { "@type": "ImageObject", url: "https://screenforge.studio/favicon-512.png" } },
+    publisher: { "@type": "Organization", name: "Bastet Studio", url: "https://screenforge.studio/", logo: { "@type": "ImageObject", url: "https://screenforge.studio/favicon-512.png" } },
   };
   const og = [
     `<link rel="canonical" href="${esc(s.url)}">`,
     `<meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">`,
     `<meta property="og:type" content="video.other">`,
-    `<meta property="og:site_name" content="ScreenForge">`,
+    `<meta property="og:site_name" content="Bastet Studio">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta name="description" content="${esc(desc)}"><meta property="og:description" content="${esc(desc)}"><meta name="twitter:description" content="${esc(desc)}">`,
     tags.length ? `<meta name="keywords" content="${esc(tags.join(", "))}">` : "",
@@ -283,7 +284,7 @@ document.addEventListener("fullscreenchange",change);document.addEventListener("
 document.getElementById("copy").onclick=function(){var b=this;navigator.clipboard.writeText(${JSON.stringify(s.url)}).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy link"},1500)})};
 try{fetch(${JSON.stringify(`${SUPABASE_URL}/functions/v1/share`)},{method:"POST",keepalive:true,headers:{apikey:${JSON.stringify(SUPABASE_ANON_KEY)},Authorization:"Bearer "+${JSON.stringify(SUPABASE_ANON_KEY)},"Content-Type":"application/json"},body:JSON.stringify({action:"view",id:${JSON.stringify(id)}})})}catch(e){}
 </script>`;
-  return new Response(page({ title: `${title} · ScreenForge`, head: og, body }), {
+  return new Response(page({ title: `${title} · Bastet Studio`, head: og, body }), {
     headers: { "strict-transport-security": HSTS, "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${PAGE_TTL}` },
   });
 }

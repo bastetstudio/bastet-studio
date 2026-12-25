@@ -57,7 +57,7 @@ struct Asset {
     size: u64,
 }
 
-/// How this copy of ScreenForge was installed, which decides the file to fetch and how to put
+/// How this copy of Bastet Studio was installed, which decides the file to fetch and how to put
 /// it in place.
 // each platform builds only its own variants
 #[allow(dead_code)]

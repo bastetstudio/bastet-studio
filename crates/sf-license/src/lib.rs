@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
 
-/// Public key of the ScreenForge license issuer (replace with yours before shipping;
+/// Public key of the Bastet Studio license issuer (replace with yours before shipping;
 /// `sf license keygen` prints a matching pair).
 pub const ISSUER_PUBLIC_KEY_B64: &str = "fq9T9G8fJeZSPJtnjCsgO1V0BzXYds8UxAqAEjir4CM";
 
@@ -84,7 +84,7 @@ fn request_within(name: &str, body: serde_json::Value, secs: u64) -> Result<serd
         // the transport error text repeats itself ("Network Error: Network Error: …"): say
         // what happened, keep the cause short
         Err(ureq::Error::Transport(t)) if t.kind() == ureq::ErrorKind::Io || t.kind() == ureq::ErrorKind::ConnectionFailed || t.kind() == ureq::ErrorKind::Dns => {
-            Err((0, "You appear to be offline: ScreenForge could not reach its server. This works again once you are connected.".into()))
+            Err((0, "You appear to be offline: Bastet Studio could not reach its server. This works again once you are connected.".into()))
         }
         Err(e) => Err((0, format!("The license server did not answer ({}). Try again in a moment.", e.kind()))),
     }
@@ -95,7 +95,7 @@ fn call_function(name: &str, body: serde_json::Value) -> Result<serde_json::Valu
     request(name, body).map_err(|(code, msg)| if code == 404 { "no license".into() } else { msg })
 }
 
-/// Call another ScreenForge backend function (e.g. the `unsplash` proxy).
+/// Call another Bastet Studio backend function (e.g. the `unsplash` proxy).
 pub fn call_backend(name: &str, body: serde_json::Value) -> Result<serde_json::Value, String> {
     call_backend_within(name, body, 15)
 }
@@ -166,7 +166,7 @@ pub enum Activation {
 /// `send_code: false` so it never sends email by itself.
 pub fn activate(email: &str, send_code: bool) -> Result<Activation, String> {
     let email = checked_email(email)?;
-    let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer, so the license cannot be activated.".to_string())?;
+    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer, so the license cannot be activated.".to_string())?;
     let v = call_function("license-activate", serde_json::json!({ "email": email, "device": device, "send": send_code }))?;
     match v.get("status").and_then(|s| s.as_str()) {
         Some("code_sent") => Ok(Activation::CodeSent),
@@ -195,7 +195,7 @@ pub fn confirm_code(email: &str, code: &str) -> Result<Activation, String> {
     if code.len() != 6 {
         return Err("Enter the 6-digit code from the email.".into());
     }
-    let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer.".to_string())?;
+    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer.".to_string())?;
     let v = call_function("license-activate", serde_json::json!({ "email": email, "device": device, "code": code }))?;
     if credits_only(&v, email) {
         return Ok(Activation::Credits);
@@ -234,7 +234,7 @@ pub fn checkout_url(email: &str, plan: &str) -> Result<String, String> {
 /// Checkout, `promo` (optional) is a promotion code; an invalid one is an `Err` with the reason.
 pub fn start_checkout(plan: &str, email: Option<&str>, promo: Option<&str>) -> Result<String, String> {
     use rand::RngCore;
-    let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer.".to_string())?;
+    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer.".to_string())?;
     let mut secret = [0u8; 32];
     rand::rngs::OsRng.fill_bytes(&mut secret);
     let secret = hex(&secret);
@@ -287,7 +287,7 @@ pub enum Claim {
 /// was. The saved secret is removed once it is used up (or refused).
 pub fn claim_checkout() -> Result<Claim, String> {
     let secret = claim_file().and_then(|p| std::fs::read_to_string(p).ok()).map(|s| s.trim().to_string()).filter(|s| s.len() == 64).ok_or("no checkout")?;
-    let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer.".to_string())?;
+    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer.".to_string())?;
     let v = match request("license-claim", serde_json::json!({ "device": device, "claim": secret })) {
         Ok(v) => v,
         Err((410, msg)) => {
@@ -381,7 +381,7 @@ pub fn free_exports_left() -> Result<u32, String> {
 static FREE_EXPORTS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn free_exports_left_locked() -> Result<u32, String> {
-    let device = device_id().ok_or_else(|| "ScreenForge cannot identify this computer.".to_string())?;
+    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer.".to_string())?;
     match ask_allowance(&device) {
         Ok(left) => Ok(left),
         // offline, or the server has a problem
@@ -698,7 +698,7 @@ pub fn sign_out() -> Result<(), String> {
 /// card, invoices).
 pub fn billing_portal_url() -> Result<String, String> {
     let email = load_email().ok_or("Sign in first.")?;
-    let device = device_id().ok_or("ScreenForge cannot identify this computer.")?;
+    let device = device_id().ok_or("Bastet Studio cannot identify this computer.")?;
     // keep the function's own 404 text ("There is no subscription for this email."): the
     // generic call_backend would turn it into "service not available"
     let v = request("billing-portal", serde_json::json!({ "email": email, "device": device })).map_err(|(_, msg)| msg)?;

@@ -164,7 +164,7 @@ serve(async (req) => {
         // a replaced video's old size no longer counts
         const total = (used ?? []).filter((r) => r.id !== existing?.id).reduce((n, r) => n + Number(r.bytes), 0);
         const room = email.startsWith("device:") ? MAX_DEVICE_BYTES : MAX_ACCOUNT_BYTES;
-        if (total + bytes > room) return fail(`Your share links use ${(total / 1024 ** 3).toFixed(1)} GB of ${(room / 1024 ** 3).toFixed(0)} GB. Contact ScreenForge support to remove old links, then try again.`, 413);
+        if (total + bytes > room) return fail(`Your share links use ${(total / 1024 ** 3).toFixed(1)} GB of ${(room / 1024 ** 3).toFixed(0)} GB. Contact Bastet Studio support to remove old links, then try again.`, 413);
         const int = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 && (v as number) < 2 ** 31 ? v as number : null);
         // the export's details: a description (chapters at its end) and tags; an app without
         // them sends none, which leaves what a link had

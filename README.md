@@ -1,4 +1,4 @@
-# ScreenForge
+# Bastet Studio
 
 [![Rust](https://img.shields.io/badge/Rust-100%25-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -12,14 +12,14 @@
 
 **Your AI screen editor. Just ask. It edits.**
 
-ScreenForge is an AI video editor and screen recorder for macOS, Windows and Linux,
+Bastet Studio is an AI video editor and screen recorder for macOS, Windows and Linux,
 written in Rust. Record your screen, your camera or an iPhone, or drop in any MP4, MOV or M4V,
 then tell the agent what you want: "cut the ums and the long pauses", "zoom on my clicks",
 "get this under a minute", "add calm music and a mountain photo behind it". It edits the
 project on the timeline while you watch, and everything it does can be changed or undone by
 hand. Projects are saved as `.screenforge` packages.
 
-![The ScreenForge agent editing a recording from one prompt: cuts, speed, music, an Unsplash wallpaper and narration](docs/demo-agent-editing.gif)
+![The Bastet Studio agent editing a recording from one prompt: cuts, speed, music, an Unsplash wallpaper and narration](docs/demo-agent-editing.gif)
 
 ## AI features
 
@@ -47,7 +47,7 @@ hand. Projects are saved as `.screenforge` packages.
   grading and `.cube` LUTs.
 - **Use your own agent (MCP)**: `sf mcp` lets Claude Code, Codex, Cursor or any MCP client
   record the screen and edit projects with the same tools as the built-in agent, and see the
-  result with `render_frame`. ScreenForge spends no tokens of its own. An open editor picks up
+  result with `render_frame`. Bastet Studio spends no tokens of its own. An open editor picks up
   the edits live. Set up from the toolbar's settings menu (AI agents → Add to Claude Code,
   Cursor or VS Code), the Claude Code plugin (`/plugin marketplace add
   screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- screenforge-cli mcp`
@@ -59,7 +59,7 @@ hand. Projects are saved as `.screenforge` packages.
 
 ## Async video and Loom
 
-- **Share links** (free, no sign-in) make ScreenForge an async video tool: Export uploads the video and lists
+- **Share links** (free, no sign-in) make Bastet Studio an async video tool: Export uploads the video and lists
   the page link, the MP4, Markdown with the poster (GitHub, Notion) and an HTML embed, each with
   a copy button. Exporting again keeps the same link.
 - **Import from Loom**: paste a `loom.com/share/…` link in the New project window (or run
@@ -68,12 +68,12 @@ hand. Projects are saved as `.screenforge` packages.
   Loom's camera bubble is part of its picture, so it comes in with the screen.
 
 Captions, on-device narration and face tracking run locally; the agent runs on Claude and the
-ElevenLabs voices on ElevenLabs, both through the ScreenForge backend (see `site/privacy.html` for what is sent).
+ElevenLabs voices on ElevenLabs, both through the Bastet Studio backend (see `site/privacy.html` for what is sent).
 
 ## Download
 
-**[Download ScreenForge for macOS](https://dl.screenforge.studio/latest/ScreenForge.dmg)**
-(Apple silicon, macOS 14 or later; signed and notarized). Open the DMG, drag ScreenForge to
+**[Download Bastet Studio for macOS](https://dl.screenforge.studio/latest/ScreenForge.dmg)**
+(Apple silicon, macOS 14 or later; signed and notarized). Open the DMG, drag Bastet Studio to
 Applications, and grant Screen Recording and Input Monitoring on first launch. What changed in each
 version is in the [changelog](https://screenforge.studio/changelog/); the website is
 [screenforge.studio](https://screenforge.studio).
@@ -84,7 +84,7 @@ version is in the [changelog](https://screenforge.studio/changelog/); the websit
 ffmpeg is included. Editing and exporting work everywhere; system audio and typing-caret zooms
 are macOS-only.
 
-ScreenForge needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and the
+Bastet Studio needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and the
 desktop's GTK 3, ALSA, PipeWire and X11 libraries. On Debian or Ubuntu:
 
 ```sh
@@ -107,7 +107,7 @@ with the command above.
 
 Recording works on **X11 and Wayland** sessions. On Wayland (GNOME, KDE Plasma and other
 desktops with an xdg-desktop-portal backend) the first recording asks you to pick a screen in
-the system's "Share your screen" dialog; ScreenForge remembers the choice and only asks again
+the system's "Share your screen" dialog; Bastet Studio remembers the choice and only asks again
 when you record on a different monitor. To record a window, pick it in the same dialog's
 Window tab (Wayland does not let apps list other windows). The app's own windows run on
 XWayland. On Wayland the cursor is recorded as part of the video and clicks and keystrokes
@@ -192,7 +192,7 @@ Editor shortcuts: Space play/pause · ←/→ frame · ⇧←/→ second · S sp
 
 ## License
 
-ScreenForge is open source under the [Apache License 2.0](LICENSE) (`Apache-2.0`), © Smartloop Inc.
+Bastet Studio is open source under the [Apache License 2.0](LICENSE) (`Apache-2.0`), © Smartloop Inc.
 Third-party components keep their own licenses (see "Third-party software in the app bundle" below).
 
 Releases 0.1.65 to 0.1.75 were published under other terms: see the `LICENSE` file in each tag.

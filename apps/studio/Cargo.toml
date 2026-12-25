@@ -1,6 +1,6 @@
 [package]
 name = "studio"
-description = "ScreenForge desktop app: recorder, editor, exporter"
+description = "Bastet Studio desktop app: recorder, editor, exporter"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

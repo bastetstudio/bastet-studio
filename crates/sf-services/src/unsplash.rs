@@ -1,4 +1,4 @@
-//! Background → Unsplash: search photos through the ScreenForge backend's `unsplash` proxy
+//! Background → Unsplash: search photos through the Bastet Studio backend's `unsplash` proxy
 //! (the access key stays on the server), show thumbnails, and download the chosen photo into
 //! the project's `assets/` so it renders and exports offline like any image background.
 //!

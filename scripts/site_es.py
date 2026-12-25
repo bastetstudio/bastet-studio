@@ -103,7 +103,7 @@ COMMON = [
 ]
 
 # ── index ───────────────────────────────────────────────────────────────────
-INDEX_TITLE = 'ScreenForge — Grabador de pantalla y editor de vídeo con agentes de IA'
+INDEX_TITLE = 'Bastet Studio — Grabador de pantalla y editor de vídeo con agentes de IA'
 INDEX_DESC = 'Grabador de pantalla y editor de vídeo con agentes de IA. Pide a Claude Code, Cursor o al agente integrado que grabe tu pantalla y la edite. Pruébalo gratis.'
 INDEX_JSONLD = '''<script type="application/ld+json">
 {
@@ -111,11 +111,11 @@ INDEX_JSONLD = '''<script type="application/ld+json">
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "ScreenForge",
+      "name": "Bastet Studio",
       "url": "https://screenforge.studio/es/",
       "inLanguage": "es",
-      "image": "https://screenforge.studio/og.png?v=7",
-      "alternateName": "ScreenForge editor de pantalla con IA",
+      "image": "https://screenforge.studio/og.png?v=8",
+      "alternateName": "Bastet Studio editor de pantalla con IA",
       "applicationSubCategory": "Grabador de pantalla y editor de vídeo",
       "description": "Grabador de pantalla y editor de vídeo con IA para tutoriales, demos de producto, vídeos a cámara y screencasts. Graba tu pantalla, tu webcam y, en Mac, un iPhone o iPad. Un agente de IA edita a partir de peticiones en lenguaje natural: cortes, zooms, velocidad, música y fondos. La narración con voz de IA y los subtítulos se generan en tu ordenador. Edita también tus propios vídeos MP4 y MOV. Una alternativa de código abierto a Screen Studio y CapCut.",
       "keywords": "editor de vídeo con IA, grabador de pantalla con IA, software de screencast, alternativa a Screen Studio, alternativa a CapCut, voz en off con IA, subtítulos automáticos",
@@ -133,9 +133,9 @@ INDEX_JSONLD = '''<script type="application/ld+json">
     },
     {
       "@type": "VideoObject",
-      "name": "El agente de IA de ScreenForge edita una grabación a partir de una sola petición",
+      "name": "El agente de IA de Bastet Studio edita una grabación a partir de una sola petición",
       "inLanguage": "en",
-      "description": "Una sola petición escrita en el panel Agente de la app de ScreenForge: el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo, y cada cambio aparece en la línea de tiempo.",
+      "description": "Una sola petición escrita en el panel Agente de la app de Bastet Studio: el agente corta la espera del principio, acelera la grabación hasta dejarla en menos de 30 segundos, pone un fondo de montañas y añade música de fondo, y cada cambio aparece en la línea de tiempo.",
       "thumbnailUrl": "https://screenforge.studio/app-demo-poster-v1.jpg",
       "contentUrl": "https://screenforge.studio/app-demo-v1.mp4",
       "uploadDate": "2026-11-26",
@@ -161,8 +161,8 @@ INDEX = [
     ('<span class="gr">Backed by', '<span class="gr">Con el apoyo de'),
     ('<span class="note os-note">Free to try · <a href="pricing.html">Pro</a> adds the AI agent · also on <a href="download.html#windows">Windows</a> and <a href="download.html#linux">Linux</a></span>',
      '<span class="note os-note">Pruébalo gratis · <a href="pricing.html">Pro</a> añade el agente de IA · también en <a href="download.html#windows">Windows</a> y <a href="download.html#linux">Linux</a></span>'),
-    ('aria-label="The ScreenForge agent editing a recording from one prompt: it trims the video under a minute, speeds up the waits, adds background music, an Unsplash photo of mountains as the wallpaper, and AI narration with captions"',
-     'aria-label="El agente de ScreenForge edita una grabación con una sola petición: recorta el vídeo a menos de un minuto, acelera las esperas, añade música de fondo, una foto de montañas de Unsplash como fondo y narración de IA con subtítulos"'),
+    ('aria-label="The Bastet Studio agent editing a recording from one prompt: it trims the video under a minute, speeds up the waits, adds background music, an Unsplash photo of mountains as the wallpaper, and AI narration with captions"',
+     'aria-label="El agente de Bastet Studio edita una grabación con una sola petición: recorta el vídeo a menos de un minuto, acelera las esperas, añade música de fondo, una foto de montañas de Unsplash como fondo y narración de IA con subtítulos"'),
     ('<li><div><b>Record</b><span>Your screen, your camera or an iPhone. Talk it through.</span></div></li>', '<li><div><b>Graba</b><span>Tu pantalla, tu cámara o un iPhone. Cuéntalo mientras grabas.</span></div></li>'),
     ('<li><div><b>Edit</b><span>Ask the agent: “cut the ums, zoom on my clicks”. Or edit by hand.</span></div></li>', '<li><div><b>Edita</b><span>Pide al agente: “quita los eh, haz zoom en mis clics”. O edita a mano.</span></div></li>'),
     ('<li><div><b>Export</b><span>MP4 or GIF, up to 4K, ready for YouTube.</span></div></li>', '<li><div><b>Exporta</b><span>MP4 o GIF, hasta 4K, listo para YouTube.</span></div></li>'),
@@ -194,8 +194,8 @@ INDEX = [
      '<p>Pulsa <code>R</code> y habla sobre el vídeo, o escribe un guion y una voz de IA lo lee: seis voces en tu ordenador, ocho voces de estudio en línea, o tu propia voz clonada por ElevenLabs. Limpia una toma o cámbiale la voz, conservando tu ritmo y tu acento.</p>'),
     ('<div class="k">Any video</div>', '<div class="k">Cualquier vídeo</div>'),
     ('<h3>Edit any MP4 or MOV</h3>', '<h3>Edita cualquier MP4 o MOV</h3>'),
-    ('<p>Drop a video on ScreenForge to start a project, or on an open project to add it to the timeline. Screen Studio projects open too.</p>',
-     '<p>Suelta un vídeo sobre ScreenForge para crear un proyecto, o sobre un proyecto abierto para añadirlo a la línea de tiempo. Los proyectos de Screen Studio también se abren.</p>'),
+    ('<p>Drop a video on Bastet Studio to start a project, or on an open project to add it to the timeline. Screen Studio projects open too.</p>',
+     '<p>Suelta un vídeo sobre Bastet Studio para crear un proyecto, o sobre un proyecto abierto para añadirlo a la línea de tiempo. Los proyectos de Screen Studio también se abren.</p>'),
     ('<div class="k">Privacy and framing</div>', '<div class="k">Privacidad y encuadre</div>'),
     ('<h3>Blur, highlight, crop</h3>', '<h3>Difumina, resalta, recorta</h3>'),
     ('<p>Blur passwords and private details or dim everything but the part that matters, timed on the timeline. Crop to the part of the screen you need; zooms and cursor follow.</p>',
@@ -259,8 +259,8 @@ INDEX = [
 ]
 
 # ── pricing ─────────────────────────────────────────────────────────────────
-PRICING_TITLE = 'Precios — ScreenForge: pruébalo gratis y luego Pro con el agente de IA o una licencia de pago único'
-PRICING_DESC = 'Prueba ScreenForge gratis: graba y edita antes de pagar. Pro cuesta 7,99 US$/mes con el agente de edición con IA, 400 créditos al mes y exportación ilimitada; la licencia Creator cuesta 49 US$ una vez. Reembolso en 24 horas de compras sin usar.'
+PRICING_TITLE = 'Precios — Bastet Studio: pruébalo gratis y luego Pro con el agente de IA o una licencia de pago único'
+PRICING_DESC = 'Prueba Bastet Studio gratis: graba y edita antes de pagar. Pro cuesta 7,99 US$/mes con el agente de edición con IA, 400 créditos al mes y exportación ilimitada; la licencia Creator cuesta 49 US$ una vez. Reembolso en 24 horas de compras sin usar.'
 PRICING = [
     ('<div class="eyebrow">Pricing</div>', '<div class="eyebrow">Precios</div>'),
     ('<h1>Pricing that fits <em>how you work.</em></h1>', '<h1>Precios que se ajustan <em>a tu forma de trabajar.</em></h1>'),
@@ -288,8 +288,8 @@ PRICING = [
     ('<li>Unlimited export to MP4, ProRes, GIF and WebM, like Creator</li>', '<li>Exportación ilimitada a MP4, ProRes, GIF y WebM, como Creator</li>'),
     ('<li>Mac, Windows and Linux; every future update included</li>', '<li>Mac, Windows y Linux; todas las actualizaciones futuras incluidas</li>'),
     ('<li>Email support from a person, usually the same day</li>', '<li>Soporte por correo de una persona, normalmente el mismo día</li>', 2),
-    ('<p class="foot">Stripe takes the payment and asks for your email there. The key arrives by email; activate it in ScreenForge with the same email, and the credits show in the agent panel.</p>',
-     '<p class="foot">Stripe gestiona el pago y te pide allí tu correo. La clave llega por correo; actívala en ScreenForge con el mismo correo y los créditos aparecen en el panel del agente.</p>'),
+    ('<p class="foot">Stripe takes the payment and asks for your email there. The key arrives by email; activate it in Bastet Studio with the same email, and the credits show in the agent panel.</p>',
+     '<p class="foot">Stripe gestiona el pago y te pide allí tu correo. La clave llega por correo; actívala en Bastet Studio con el mismo correo y los créditos aparecen en el panel del agente.</p>'),
     ('<div class="fig">US$49<small>once</small><span class="tag">lifetime</span></div>', '<div class="fig">49 US$<small>una vez</small><span class="tag">de por vida</span></div>'),
     ('<div class="per">one payment · the key never expires</div>', '<div class="per">un solo pago · la clave nunca caduca</div>'),
     ('<button class="buy" type="submit">Buy lifetime</button>', '<button class="buy" type="submit">Comprar de por vida</button>'),
@@ -297,12 +297,12 @@ PRICING = [
     ('<li>Verified offline; works without a network</li>', '<li>Verificada sin conexión; funciona sin red</li>'),
     ('<li>Every future update included</li>', '<li>Todas las actualizaciones futuras incluidas</li>'),
     ('<li>One key per email, active on one computer at a time; move it whenever you switch</li>', '<li>Una clave por correo, activa en un ordenador a la vez; muévela cuando cambies</li>'),
-    ('<p class="foot">Stripe takes the payment and asks for your email there. The key arrives by email within a minute; in ScreenForge open Export, enter the same email and press Activate, then type the 6-digit code we email you to confirm the computer.</p>',
-     '<p class="foot">Stripe gestiona el pago y te pide allí tu correo. La clave llega por correo en un minuto; en ScreenForge abre Exportar, escribe el mismo correo y pulsa Activar, luego introduce el código de 6 dígitos que te enviamos para confirmar el ordenador.</p>'),
+    ('<p class="foot">Stripe takes the payment and asks for your email there. The key arrives by email within a minute; in Bastet Studio open Export, enter the same email and press Activate, then type the 6-digit code we email you to confirm the computer.</p>',
+     '<p class="foot">Stripe gestiona el pago y te pide allí tu correo. La clave llega por correo en un minuto; en Bastet Studio abre Exportar, escribe el mismo correo y pulsa Activar, luego introduce el código de 6 dígitos que te enviamos para confirmar el ordenador.</p>'),
     ('<div class="name">Agent credits</div>', '<div class="name">Créditos del agente</div>'),
     ('<p>The AI agent runs on Claude. Each request uses credits for what it costs: one credit is about one cent of Claude usage, and a typical edit takes a few. The same credits pay for narration with ElevenLabs voices: about 8 credits per 1,000 characters, around 7 for a minute of narration (the on-device voices are free). Pro includes 1,000 a month; when they run out, add a pack. Packs never expire and are used after the monthly credits. The agent is part of Pro, so packs top up a Pro subscription.</p>',
      '<p>El agente de IA funciona con Claude. Cada petición consume créditos según lo que cuesta: un crédito equivale a un centavo de uso de Claude, y una edición típica consume unos pocos. Los mismos créditos pagan la narración con voces de ElevenLabs: unos 8 créditos por cada 1.000 caracteres, alrededor de 7 por un minuto de narración (las voces del dispositivo son gratis). Pro incluye 1.000 al mes; cuando se acaban, añade un paquete. Los paquetes no caducan y se usan después de los créditos mensuales. El agente forma parte de Pro, así que los paquetes recargan una suscripción Pro.</p>'),
-    ('<p>Buy packs in ScreenForge, from the credits menu in the agent panel.</p>', '<p>Compra paquetes en ScreenForge, desde el menú de créditos del panel del agente.</p>'),
+    ('<p>Buy packs in Bastet Studio, from the credits menu in the agent panel.</p>', '<p>Compra paquetes en Bastet Studio, desde el menú de créditos del panel del agente.</p>'),
     ('<li>500 credits: US$10</li>', '<li>500 créditos: 10 US$</li>'),
     ('<li>1,250 credits: US$25</li>', '<li>1.250 créditos: 25 US$</li>'),
     ('<li>2,500 credits: US$50</li>', '<li>2.500 créditos: 50 US$</li>'),
@@ -340,8 +340,8 @@ PRICING = [
     ("<p>The license pays for what the source alone doesn't give you: the signed and notarized download that opens without warnings, the CI that builds and tests every release, and the time to keep it all working.</p>",
      '<p>La licencia paga lo que el código por sí solo no te da: la descarga firmada y notarizada que se abre sin avisos, la integración continua que compila y prueba cada versión, y el tiempo para mantenerlo todo funcionando.</p>'),
     ('<h3>Do you have team or studio pricing?</h3>', '<h3>¿Tenéis precios para equipos o estudios?</h3>'),
-    ('<p>Yes. For five seats or more, email <a href="mailto:license@screenforge.studio?subject=ScreenForge%20for%20our%20studio">license@screenforge.studio</a> with how many people record. You get volume pricing, one invoice and a key for each teammate. See <a href="#studios">Studios &amp; teams</a>.</p>',
-     '<p>Sí. Para cinco puestos o más, escribe a <a href="mailto:license@screenforge.studio?subject=ScreenForge%20para%20nuestro%20estudio">license@screenforge.studio</a> indicando cuántas personas graban. Obtienes precio por volumen, una sola factura y una clave para cada persona. Consulta <a href="#studios">Estudios y equipos</a>.</p>'),
+    ('<p>Yes. For five seats or more, email <a href="mailto:license@screenforge.studio?subject=Bastet%20Studio%20for%20our%20studio">license@screenforge.studio</a> with how many people record. You get volume pricing, one invoice and a key for each teammate. See <a href="#studios">Studios &amp; teams</a>.</p>',
+     '<p>Sí. Para cinco puestos o más, escribe a <a href="mailto:license@screenforge.studio?subject=Bastet%20Studio%20para%20nuestro%20estudio">license@screenforge.studio</a> indicando cuántas personas graban. Obtienes precio por volumen, una sola factura y una clave para cada persona. Consulta <a href="#studios">Estudios y equipos</a>.</p>'),
     ('<h3>Do I need an account?</h3>', '<h3>¿Necesito una cuenta?</h3>'),
     ('<p>No. There is nothing to sign up for and nothing to sign in to. The email you pay with is the only identifier, and it exists so the key can reach you.</p>',
      '<p>No. No hay nada en lo que registrarse ni donde iniciar sesión. El correo con el que pagas es el único identificador, y existe para que la clave pueda llegarte.</p>'),
@@ -355,16 +355,16 @@ PRICING = [
 ]
 
 # ── download ────────────────────────────────────────────────────────────────
-DOWNLOAD_TITLE = 'Descargar ScreenForge — editor de vídeo con IA gratis para macOS, Windows y Linux'
-DOWNLOAD_DESC = 'Descarga ScreenForge para macOS, Windows o Linux: grabador de pantalla y cámara gratuito y editor de vídeo con IA para tutoriales, demos de producto y vídeos a cámara.'
+DOWNLOAD_TITLE = 'Descargar Bastet Studio — editor de vídeo con IA gratis para macOS, Windows y Linux'
+DOWNLOAD_DESC = 'Descarga Bastet Studio para macOS, Windows o Linux: grabador de pantalla y cámara gratuito y editor de vídeo con IA para tutoriales, demos de producto y vídeos a cámara.'
 LICENSE_P = 'The app runs without a license. Recording and editing are free; exporting needs a key from the <a href="pricing.html">pricing page</a>.'
 LICENSE_P_ES = 'La app funciona sin licencia. Grabar y editar es gratis; exportar necesita una clave de la <a href="pricing.html">página de precios</a>.'
 DOWNLOAD = [
     ('<div class="eyebrow">Download</div>', '<div class="eyebrow">Descargar</div>'),
     ('role="group" aria-label="Platform"', 'role="group" aria-label="Plataforma"'),
-    ('<h1>Download ScreenForge for <em>macOS.</em></h1>', '<h1>Descarga ScreenForge para <em>macOS.</em></h1>'),
-    ('<h1>Download ScreenForge for <em>Linux.</em></h1>', '<h1>Descarga ScreenForge para <em>Linux.</em></h1>'),
-    ('<h1>Download ScreenForge for <em>Windows.</em></h1>', '<h1>Descarga ScreenForge para <em>Windows.</em></h1>'),
+    ('<h1>Download Bastet Studio for <em>macOS.</em></h1>', '<h1>Descarga Bastet Studio para <em>macOS.</em></h1>'),
+    ('<h1>Download Bastet Studio for <em>Linux.</em></h1>', '<h1>Descarga Bastet Studio para <em>Linux.</em></h1>'),
+    ('<h1>Download Bastet Studio for <em>Windows.</em></h1>', '<h1>Descarga Bastet Studio para <em>Windows.</em></h1>'),
     ('<p class="stamp">Apple silicon · macOS 14 or later · recording and editing are free</p>', '<p class="stamp">Apple silicon · macOS 14 o posterior · grabar y editar es gratis</p>'),
     ('<p class="stamp">x86_64 · ffmpeg included · recording and editing are free</p>', '<p class="stamp">x86_64 · ffmpeg incluido · grabar y editar es gratis</p>'),
     ('<p class="stamp">x86_64 · Windows 10 or later · ffmpeg included · recording and editing are free</p>', '<p class="stamp">x86_64 · Windows 10 o posterior · ffmpeg incluido · grabar y editar es gratis</p>'),
@@ -387,8 +387,8 @@ DOWNLOAD = [
     ('<h2>Install</h2>', '<h2>Instalación</h2>', 3),
     ('<li><b>Step 1</b><strong>Open the DMG</strong>Double-click the file you just downloaded. A window opens with the app and a shortcut to Applications.</li>',
      '<li><b>Paso 1</b><strong>Abre el DMG</strong>Haz doble clic en el archivo que acabas de descargar. Se abre una ventana con la app y un acceso directo a Aplicaciones.</li>'),
-    ('<li><b>Step 2</b><strong>Drag to Applications</strong>Drop ScreenForge on the Applications folder, eject the disk image, launch it from Applications or Spotlight.</li>',
-     '<li><b>Paso 2</b><strong>Arrastra a Aplicaciones</strong>Suelta ScreenForge en la carpeta Aplicaciones, expulsa la imagen de disco y ábrela desde Aplicaciones o Spotlight.</li>'),
+    ('<li><b>Step 2</b><strong>Drag to Applications</strong>Drop Bastet Studio on the Applications folder, eject the disk image, launch it from Applications or Spotlight.</li>',
+     '<li><b>Paso 2</b><strong>Arrastra a Aplicaciones</strong>Suelta Bastet Studio en la carpeta Aplicaciones, expulsa la imagen de disco y ábrela desde Aplicaciones o Spotlight.</li>'),
     ('<li><b>Step 3</b><strong>Grant two permissions</strong>On first launch macOS asks for <i class="hl">Screen Recording</i> and <i class="hl">Input Monitoring</i>. Both live in System Settings → Privacy &amp; Security. Recording needs the first; automatic zooms, which follow your clicks and typing, need the second.</li>',
      '<li><b>Paso 3</b><strong>Concede dos permisos</strong>En el primer arranque macOS pide <i class="hl">Grabación de pantalla</i> y <i class="hl">Monitorización de entrada</i>. Ambos están en Ajustes del Sistema → Privacidad y seguridad. Grabar necesita el primero; los zooms automáticos, que siguen tus clics y tu escritura, necesitan el segundo.</li>'),
     (LICENSE_P, LICENSE_P_ES, 3),
@@ -396,10 +396,10 @@ DOWNLOAD = [
      '<p style="margin-top:28px">¿Usas Windows? <a href="#windows" data-os-link="windows">Descarga la versión para Windows</a>. ¿Linux? <a href="#linux" data-os-link="linux">Descarga la versión para Linux</a>.</p>'),
     ('<li><b>Step 1</b><strong>Install the package</strong>From the folder you downloaded to, run <code>sudo apt install ./screenforge_amd64.deb</code>, or open it in your software center. <i class="hl">ffmpeg</i> comes bundled; nothing else to install.</li>',
      '<li><b>Paso 1</b><strong>Instala el paquete</strong>Desde la carpeta de descarga, ejecuta <code>sudo apt install ./screenforge_amd64.deb</code>, o ábrelo en tu centro de software. <i class="hl">ffmpeg</i> viene incluido; no hay nada más que instalar.</li>'),
-    ('<li><b>Step 2</b><strong>Share your screen</strong>Recording works on <i class="hl">X11</i> and <i class="hl">Wayland</i>. On Wayland (GNOME, KDE Plasma) your first recording opens the system\'s "Share your screen" dialog: pick your screen and click Share. ScreenForge remembers the choice and only asks again for a different monitor. To record a window, pick it on the dialog\'s Window tab. On Wayland the cursor is part of the video and clicks and keystrokes are not recorded, so automatic zooms and cursor effects are not available there yet.</li>',
-     '<li><b>Paso 2</b><strong>Comparte tu pantalla</strong>La grabación funciona en <i class="hl">X11</i> y <i class="hl">Wayland</i>. En Wayland (GNOME, KDE Plasma) la primera grabación abre el diálogo «Compartir pantalla» del sistema: elige tu pantalla y pulsa Compartir. ScreenForge recuerda la elección y solo vuelve a preguntar para otro monitor. Para grabar una ventana, elígela en la pestaña Ventana del diálogo. En Wayland el cursor forma parte del vídeo y los clics y pulsaciones no se registran, así que los zooms automáticos y los efectos de cursor aún no están disponibles ahí.</li>'),
-    ('<li><b>Step 3</b><strong>Launch</strong>Open ScreenForge from your app menu, or run <code>screenforge</code> in a terminal. System audio recording is not available on Linux yet; the microphone works.</li>',
-     '<li><b>Paso 3</b><strong>Ábrela</strong>Abre ScreenForge desde el menú de aplicaciones o ejecuta <code>screenforge</code> en una terminal. La grabación del audio del sistema aún no está disponible en Linux; el micrófono funciona.</li>'),
+    ('<li><b>Step 2</b><strong>Share your screen</strong>Recording works on <i class="hl">X11</i> and <i class="hl">Wayland</i>. On Wayland (GNOME, KDE Plasma) your first recording opens the system\'s "Share your screen" dialog: pick your screen and click Share. Bastet Studio remembers the choice and only asks again for a different monitor. To record a window, pick it on the dialog\'s Window tab. On Wayland the cursor is part of the video and clicks and keystrokes are not recorded, so automatic zooms and cursor effects are not available there yet.</li>',
+     '<li><b>Paso 2</b><strong>Comparte tu pantalla</strong>La grabación funciona en <i class="hl">X11</i> y <i class="hl">Wayland</i>. En Wayland (GNOME, KDE Plasma) la primera grabación abre el diálogo «Compartir pantalla» del sistema: elige tu pantalla y pulsa Compartir. Bastet Studio recuerda la elección y solo vuelve a preguntar para otro monitor. Para grabar una ventana, elígela en la pestaña Ventana del diálogo. En Wayland el cursor forma parte del vídeo y los clics y pulsaciones no se registran, así que los zooms automáticos y los efectos de cursor aún no están disponibles ahí.</li>'),
+    ('<li><b>Step 3</b><strong>Launch</strong>Open Bastet Studio from your app menu, or run <code>screenforge</code> in a terminal. System audio recording is not available on Linux yet; the microphone works.</li>',
+     '<li><b>Paso 3</b><strong>Ábrela</strong>Abre Bastet Studio desde el menú de aplicaciones o ejecuta <code>screenforge</code> en una terminal. La grabación del audio del sistema aún no está disponible en Linux; el micrófono funciona.</li>'),
     ('<span class="c"># Debian / Ubuntu</span>', '<span class="c"># Debian / Ubuntu</span>'),
     ('<span class="c"># other distros</span>', '<span class="c"># otras distribuciones</span>'),
     ('<span class="c"># Wayland: no "Share your screen" dialog? restart the portal</span>', '<span class="c"># Wayland: ¿no aparece el diálogo «Compartir pantalla»? reinicia el portal</span>'),
@@ -409,8 +409,8 @@ DOWNLOAD = [
      '<li><b>Paso 1</b><strong>Ejecuta el instalador</strong>Se instala solo para tu cuenta de usuario, así que no pide permisos de administrador. El instalador está firmado por Smartloop Inc. Si tu navegador o SmartScreen aún avisa de un archivo poco descargado, elige <i class="hl">Conservar</i> y luego <i class="hl">Más información</i> → <i class="hl">Ejecutar de todas formas</i>; el aviso desaparece a medida que el certificado gana reputación. ¿Prefieres no instalar? Descomprime la versión portable donde quieras y ejecuta <code>screenforge.exe</code>.</li>'),
     ('<li><b>Step 2</b><strong>Record</strong>No permissions to grant: the screen is captured through the Desktop Duplication API, and the cursor, clicks and keystrokes are recorded separately so the editor can smooth and zoom them. System audio and the microphone both work.</li>',
      '<li><b>Paso 2</b><strong>Graba</strong>No hay permisos que conceder: la pantalla se captura con la API Desktop Duplication, y el cursor, los clics y las pulsaciones se registran aparte para que el editor pueda suavizarlos y hacer zoom. El audio del sistema y el micrófono funcionan.</li>'),
-    ('<li><b>Step 3</b><strong>Launch</strong>Open ScreenForge from the Start menu. <i class="hl">ffmpeg</i> comes bundled; nothing else to install.</li>',
-     '<li><b>Paso 3</b><strong>Ábrela</strong>Abre ScreenForge desde el menú Inicio. <i class="hl">ffmpeg</i> viene incluido; no hay nada más que instalar.</li>'),
+    ('<li><b>Step 3</b><strong>Launch</strong>Open Bastet Studio from the Start menu. <i class="hl">ffmpeg</i> comes bundled; nothing else to install.</li>',
+     '<li><b>Paso 3</b><strong>Ábrela</strong>Abre Bastet Studio desde el menú Inicio. <i class="hl">ffmpeg</i> viene incluido; no hay nada más que instalar.</li>'),
     ('<p style="margin-top:28px">On a Mac? <a href="#mac" data-os-link="mac">Get the macOS version</a>. On Linux? <a href="#linux" data-os-link="linux">Get the Linux version</a>.</p>',
      '<p style="margin-top:28px">¿Usas Mac? <a href="#mac" data-os-link="mac">Descarga la versión para macOS</a>. ¿Linux? <a href="#linux" data-os-link="linux">Descarga la versión para Linux</a>.</p>'),
     ('<p>Installed from the old <code>zot24/tap</code>? Homebrew moves you to the new tap on its own. To switch in one step, run <code>brew uninstall --cask screenforge</code> and then the command above; your recordings and settings stay where they are.</p>',
@@ -420,16 +420,16 @@ DOWNLOAD = [
 ]
 
 # ── comparison ──────────────────────────────────────────────────────────────
-COMPARISON_TITLE = 'Jam vs Screen Studio vs ScreenForge — ScreenForge'
-COMPARISON_OG_TITLE = 'Jam vs Screen Studio vs ScreenForge'
-COMPARISON_DESC = 'Jam, Screen Studio y ScreenForge comparados en plataformas, motor, funciones de edición, voz en off, música, fondos, IA y precio. Escrito por el autor de ScreenForge, con sus carencias incluidas. Una alternativa a Screen Studio para Windows y Linux.'
+COMPARISON_TITLE = 'Jam vs Screen Studio vs Bastet Studio — Bastet Studio'
+COMPARISON_OG_TITLE = 'Jam vs Screen Studio vs Bastet Studio'
+COMPARISON_DESC = 'Jam, Screen Studio y Bastet Studio comparados en plataformas, motor, funciones de edición, voz en off, música, fondos, IA y precio. Escrito por el autor de Bastet Studio, con sus carencias incluidas. Una alternativa a Screen Studio para Windows y Linux.'
 Y, P, N = '<span class="y">Yes</span>', '<span class="p">', '<span class="n">No</span>'
 COMPARISON = [
     ('<div class="eyebrow">Comparison</div>', '<div class="eyebrow">Comparativa</div>'),
     ('<p class="stamp">Checked 31 October 2026</p>', '<p class="stamp">Revisado el 31 de octubre de 2026</p>'),
     ('<div class="k">The short version</div>', '<div class="k">La versión corta</div>'),
-    ('<p>Three tools that all record your screen, built for three different jobs. <strong>Jam</strong> is a bug reporter for software teams: it attaches console and network logs to a recording. <strong>Screen Studio</strong> is a polished demo recorder for the Mac. <strong>ScreenForge</strong> is an open source recorder and editor with an AI agent that edits the timeline from a prompt, on Mac, Windows and Linux. This page is written by the ScreenForge author, so the gaps are listed too.</p>',
-     '<p>Tres herramientas que graban la pantalla, pensadas para tres trabajos distintos. <strong>Jam</strong> es un reportero de errores para equipos de software: adjunta registros de consola y de red a la grabación. <strong>Screen Studio</strong> es un grabador de demos muy pulido para Mac. <strong>ScreenForge</strong> es un grabador y editor de código abierto con un agente de IA que edita la línea de tiempo a partir de una petición, en Mac, Windows y Linux. Esta página la escribe el autor de ScreenForge, así que también se listan sus carencias.</p>'),
+    ('<p>Three tools that all record your screen, built for three different jobs. <strong>Jam</strong> is a bug reporter for software teams: it attaches console and network logs to a recording. <strong>Screen Studio</strong> is a polished demo recorder for the Mac. <strong>Bastet Studio</strong> is an open source recorder and editor with an AI agent that edits the timeline from a prompt, on Mac, Windows and Linux. This page is written by the Bastet Studio author, so the gaps are listed too.</p>',
+     '<p>Tres herramientas que graban la pantalla, pensadas para tres trabajos distintos. <strong>Jam</strong> es un reportero de errores para equipos de software: adjunta registros de consola y de red a la grabación. <strong>Screen Studio</strong> es un grabador de demos muy pulido para Mac. <strong>Bastet Studio</strong> es un grabador y editor de código abierto con un agente de IA que edita la línea de tiempo a partir de una petición, en Mac, Windows y Linux. Esta página la escribe el autor de Bastet Studio, así que también se listan sus carencias.</p>'),
     ('<div class="key"><span><span class="y">Yes</span> built in</span><span><span class="p">Partly</span> with a caveat</span><span><span class="n">No</span> not offered</span></div>',
      '<div class="key"><span><span class="y">Sí</span> incluido</span><span><span class="p">En parte</span> con matices</span><span><span class="n">No</span> no lo ofrece</span></div>'),
     ('<tr><th>Pick it if</th><td>You file bugs and want console and network logs attached</td><td>You want the most polished Mac demo with the least effort</td><td class="y">You want to make the most of AI, all-in-one and cross-platform</td></tr>',
@@ -500,11 +500,11 @@ COMPARISON = [
      '<div><h3>Elige Jam si</h3><ul><li>Reportas errores y quieres los registros de consola y de red adjuntos automáticamente.</li><li>Tu equipo vive en Jira, Linear o Slack.</li><li>Nunca necesitas pulir el vídeo.</li></ul></div>'),
     ('<div><h3>Pick Screen Studio if</h3><ul><li>You are on a Mac and want the most refined look with the least effort.</li><li>You need camera background cutout, transcript editing or 4K upscaling.</li><li>You want a tool that has been shipping for years.</li></ul></div>',
      '<div><h3>Elige Screen Studio si</h3><ul><li>Usas Mac y quieres el acabado más refinado con el mínimo esfuerzo.</li><li>Necesitas recorte de fondo de cámara, edición por transcripción o escalado a 4K.</li><li>Quieres una herramienta que lleva años publicándose.</li></ul></div>'),
-    ('<div><h3>Pick ScreenForge if</h3><ul><li>You want to make the most of AI: type "cut the pauses, zoom on clicks, add music and narration" and have it done.</li><li>You want one cross-platform app for recording, editing, captions, voice-over, music and export, on Mac, Windows and Linux.</li><li>You want open source and local-first, and are fine with a beta.</li></ul></div>',
-     '<div><h3>Elige ScreenForge si</h3><ul><li>Quieres sacar el máximo partido a la IA: escribe «quita las pausas, haz zoom en los clics, añade música y narración» y queda hecho.</li><li>Quieres una sola app multiplataforma para grabar, editar, subtítulos, voz en off, música y exportación, en Mac, Windows y Linux.</li><li>Quieres código abierto y local primero, y te vale una beta.</li></ul></div>'),
+    ('<div><h3>Pick Bastet Studio if</h3><ul><li>You want to make the most of AI: type "cut the pauses, zoom on clicks, add music and narration" and have it done.</li><li>You want one cross-platform app for recording, editing, captions, voice-over, music and export, on Mac, Windows and Linux.</li><li>You want open source and local-first, and are fine with a beta.</li></ul></div>',
+     '<div><h3>Elige Bastet Studio si</h3><ul><li>Quieres sacar el máximo partido a la IA: escribe «quita las pausas, haz zoom en los clics, añade música y narración» y queda hecho.</li><li>Quieres una sola app multiplataforma para grabar, editar, subtítulos, voz en off, música y exportación, en Mac, Windows y Linux.</li><li>Quieres código abierto y local primero, y te vale una beta.</li></ul></div>'),
     ('<h2>Sources</h2>', '<h2>Fuentes</h2>'),
-    ('<p><a href="https://jam.dev/pricing">jam.dev/pricing</a>, <a href="https://jam.dev/mac">jam.dev/mac</a>, <a href="https://screen.studio/">screen.studio</a>, <a href="https://screen.studio/guides/screen-capture-kit-issues">Screen Studio\'s ScreenCaptureKit guide</a>, and the ScreenForge <a href="/changelog/">release notes</a>. Screen Studio\'s price comes from third-party listings because its pricing page did not load; check before quoting. No speed benchmarks were run for this table. Spotted a mistake? Email <a href="mailto:license@screenforge.studio">license@screenforge.studio</a> and it will be fixed.</p>',
-     '<p><a href="https://jam.dev/pricing">jam.dev/pricing</a>, <a href="https://jam.dev/mac">jam.dev/mac</a>, <a href="https://screen.studio/">screen.studio</a>, <a href="https://screen.studio/guides/screen-capture-kit-issues">la guía de ScreenCaptureKit de Screen Studio</a> y las <a href="/changelog/">notas de versión</a> de ScreenForge. El precio de Screen Studio procede de listados de terceros porque su página de precios no cargó; compruébalo antes de citarlo. No se hicieron pruebas de velocidad para esta tabla. ¿Has visto un error? Escribe a <a href="mailto:license@screenforge.studio">license@screenforge.studio</a> y se corregirá.</p>'),
+    ('<p><a href="https://jam.dev/pricing">jam.dev/pricing</a>, <a href="https://jam.dev/mac">jam.dev/mac</a>, <a href="https://screen.studio/">screen.studio</a>, <a href="https://screen.studio/guides/screen-capture-kit-issues">Screen Studio\'s ScreenCaptureKit guide</a>, and the Bastet Studio <a href="/changelog/">release notes</a>. Screen Studio\'s price comes from third-party listings because its pricing page did not load; check before quoting. No speed benchmarks were run for this table. Spotted a mistake? Email <a href="mailto:license@screenforge.studio">license@screenforge.studio</a> and it will be fixed.</p>',
+     '<p><a href="https://jam.dev/pricing">jam.dev/pricing</a>, <a href="https://jam.dev/mac">jam.dev/mac</a>, <a href="https://screen.studio/">screen.studio</a>, <a href="https://screen.studio/guides/screen-capture-kit-issues">la guía de ScreenCaptureKit de Screen Studio</a> y las <a href="/changelog/">notas de versión</a> de Bastet Studio. El precio de Screen Studio procede de listados de terceros porque su página de precios no cargó; compruébalo antes de citarlo. No se hicieron pruebas de velocidad para esta tabla. ¿Has visto un error? Escribe a <a href="mailto:license@screenforge.studio">license@screenforge.studio</a> y se corregirá.</p>'),
 ]
 
 META = {

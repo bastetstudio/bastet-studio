@@ -74,14 +74,14 @@ impl Inputs {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Appearance {
-    /// ScreenForge dark: the website's dark colours (the default).
+    /// Bastet dark: the website's dark colours (the default).
     #[default]
     #[serde(rename = "screenforge")]
     ScreenForge,
-    /// ScreenForge light: the website's light colours.
+    /// Bastet light: the website's light colours.
     #[serde(rename = "screenforge-light")]
     ScreenForgeLight,
-    /// ScreenForge light or dark, with the system.
+    /// Bastet light or dark, with the system.
     System,
     /// Solarized Light.
     Light,
@@ -95,8 +95,8 @@ pub enum Appearance {
 impl Appearance {
     /// Every choice with its name, in menu order.
     pub const ALL: [(Appearance, &'static str); 6] = [
-        (Appearance::ScreenForge, "ScreenForge Dark"),
-        (Appearance::ScreenForgeLight, "ScreenForge Light"),
+        (Appearance::ScreenForge, "Bastet Dark"),
+        (Appearance::ScreenForgeLight, "Bastet Light"),
         (Appearance::System, "Match system"),
         (Appearance::Dark, "Catppuccin Mocha"),
         (Appearance::Light, "Solarized Light"),
@@ -258,7 +258,7 @@ impl Picker {
         let fonts = [egui::TextStyle::Body.resolve(ui.style()), egui::TextStyle::Button.resolve(ui.style()), egui::TextStyle::Small.resolve(ui.style()), FontId::proportional(11.0), FontId::proportional(12.0), FontId::proportional(13.0)];
         let mut texts: Vec<String> = [
             "Don't record camera", "Don't record microphone", "Don't record system audio", "Record system audio from all apps",
-            "Recording countdown", "None", "3 seconds", "5 seconds", "10 seconds", "Appearance", "Match system", "Light", "Dark", "Osaka Jade", "Quit ScreenForge",
+            "Recording countdown", "None", "3 seconds", "5 seconds", "10 seconds", "Appearance", "Match system", "Light", "Dark", "Osaka Jade", "Quit Bastet Studio",
         ]
         .map(String::from)
         .to_vec();
@@ -452,7 +452,7 @@ impl Picker {
                 menu_section(ui, "AI agents", false);
                 self.agents.check();
                 self.agents.poll(ui.ctx());
-                const WHAT: &str = "Your agent can record the screen and edit projects with ScreenForge's tools (an MCP server on this computer; ScreenForge spends no AI tokens of its own)";
+                const WHAT: &str = "Your agent can record the screen and edit projects with Bastet Studio's tools (an MCP server on this computer; Bastet Studio spends no AI tokens of its own)";
                 match self.agents.claude.clone() {
                     Claude::Connected => {
                         crate::widgets::menu_item(ui, true, "Connected to Claude Code").on_hover_text(format!("{WHAT}. Ask Claude Code to record or edit a video; restart sessions that were already open."));
@@ -502,7 +502,7 @@ impl Picker {
                     }
                 }
                 crate::update::State::Checking => menu_note(ui, "Checking…"),
-                crate::update::State::UpToDate => menu_note(ui, "ScreenForge is up to date"),
+                crate::update::State::UpToDate => menu_note(ui, "Bastet Studio is up to date"),
                 crate::update::State::Failed(_) => menu_note(ui, "Could not reach GitHub"),
                 crate::update::State::Idle => {}
             }
@@ -513,7 +513,7 @@ impl Picker {
                 action = Some(PickerAction::SetCheckUpdates(!prefs.check_updates));
             }
             menu_rule(ui);
-            if crate::widgets::menu_item(ui, false, "Quit ScreenForge").clicked() {
+            if crate::widgets::menu_item(ui, false, "Quit Bastet Studio").clicked() {
                 action = Some(PickerAction::Quit);
             }
         });

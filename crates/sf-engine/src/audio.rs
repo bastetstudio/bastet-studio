@@ -1,7 +1,7 @@
 //! Audio timeline: which part of which recorded track plays at an output time.
 //!
 //! Linked mode (default, like Screen Studio): audio follows the video slices. Detached mode
-//! (ScreenForge extension `sfAudioClips`): clips are placed independently.
+//! (Bastet Studio extension `sfAudioClips`): clips are placed independently.
 
 use sf_project::audio_clips::{AudioTrack, SceneAudioExt};
 use sf_project::v4::{AudioConfig, Scene};

@@ -1,6 +1,6 @@
-//! ScreenForge extension: background music as clips on the shared audio lanes.
+//! Bastet Studio extension: background music as clips on the shared audio lanes.
 //!
-//! Screen Studio plays the background track looped under the whole video. ScreenForge can
+//! Screen Studio plays the background track looped under the whole video. Bastet Studio can
 //! place it as clips (`sfMusicClips` in the scene's unknown-field map, ignored by Screen
 //! Studio): each plays the track from `file_offset_ms`, looping when the clip is longer than
 //! the track, at its own place on the output timeline and on its own lane. Without the key the

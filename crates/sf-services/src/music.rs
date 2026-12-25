@@ -1,4 +1,4 @@
-//! Audio → Find music: search Creative Commons tracks on Jamendo through the ScreenForge
+//! Audio → Find music: search Creative Commons tracks on Jamendo through the Bastet Studio
 //! backend's `jamendo` proxy, or import an audio file from a link. Either way the file is
 //! downloaded into the project's `assets/` so it plays and exports offline like a track added
 //! with "Add background audio…".
@@ -304,7 +304,7 @@ impl Library {
             self.set_favorite(&t.clone(), true);
             return Ok(t.name.clone());
         }
-        let dir = Self::own_dir().ok_or("ScreenForge has no folder to keep favourites in")?;
+        let dir = Self::own_dir().ok_or("Bastet Studio has no folder to keep favourites in")?;
         let track = keep_own(assets_dir, file_name, &dir, own)?;
         let name = track.name.clone();
         self.favorites.insert(0, track);
@@ -385,7 +385,7 @@ pub fn download_link(link: &str, assets_dir: &Path, progress: &AtomicU32, repain
         return Err(if head.contains("<html") || head.contains("<!doctype") {
             "That link opens a web page, not an audio file. Use the page's download link instead.".into()
         } else {
-            "That file is not audio ScreenForge can play (MP3, M4A, AAC, WAV, OGG, FLAC or AIFF).".into()
+            "That file is not audio Bastet Studio can play (MP3, M4A, AAC, WAV, OGG, FLAC or AIFF).".into()
         });
     };
     std::fs::create_dir_all(assets_dir).map_err(|e| e.to_string())?;
@@ -445,7 +445,7 @@ fn keep_own(assets_dir: &Path, file_name: &str, dir: &Path, id: String) -> Resul
 /// Put favourite `track` of the user's own into `assets_dir` (once; a different file of the
 /// same name is kept beside it); returns its file name there.
 pub fn place_own(track: &Track, assets_dir: &Path) -> Result<String, String> {
-    let dir = Library::own_dir().ok_or("ScreenForge has no folder of favourites")?;
+    let dir = Library::own_dir().ok_or("Bastet Studio has no folder of favourites")?;
     place_own_from(track, &dir, assets_dir)
 }
 
@@ -495,7 +495,7 @@ fn normalise_link(link: &str) -> Result<String, String> {
 /// when the server sends the length, calling `repaint`. Returns the body and the
 /// Content-Disposition header.
 pub fn fetch(url: &str, max: u64, progress: &AtomicU32, repaint: &dyn Fn()) -> Result<(Vec<u8>, Option<String>), String> {
-    let resp = ureq::get(url).set("User-Agent", "ScreenForge").timeout(std::time::Duration::from_secs(180)).call().map_err(|e| match e {
+    let resp = ureq::get(url).set("User-Agent", "Bastet Studio").timeout(std::time::Duration::from_secs(180)).call().map_err(|e| match e {
         ureq::Error::Status(code, _) => format!("download failed: the server answered {code}"),
         e => format!("download failed: {e}"),
     })?;

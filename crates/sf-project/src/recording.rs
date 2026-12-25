@@ -135,7 +135,7 @@ impl Recorder {
 /// Key of [`Part`]s in the screen recorder's `configuration`.
 pub const PARTS_KEY: &str = "sfParts";
 
-/// ScreenForge extension: one part of a recording joined from recordings of different shapes
+/// Bastet Studio extension: one part of a recording joined from recordings of different shapes
 /// (a project dropped on another). The video is a frame big enough for every part; each part's
 /// picture sits in its own `rect01` of it (fractions of the frame, its crop included) from
 /// `start_ms` of source time until the next part starts. The project's crop applies inside it.
@@ -225,7 +225,7 @@ pub struct InputEvent {
     pub character: Option<String>,
     pub key_code: Option<u32>,
     pub is_a_repeat: Option<bool>,
-    /// ScreenForge extension on key events: text caret position (global points) after the key.
+    /// Bastet Studio extension on key events: text caret position (global points) after the key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caret_x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

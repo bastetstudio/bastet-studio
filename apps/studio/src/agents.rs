@@ -1,4 +1,4 @@
-//! Settings → AI agents: connect ScreenForge's MCP server (`sf mcp`, shipped next to the app's
+//! Settings → AI agents: connect Bastet Studio's MCP server (`sf mcp`, shipped next to the app's
 //! executable) to the user's own agent. Claude Code is set up by running its CLI; Cursor and
 //! VS Code by their install links; anything else from the copied command.
 
@@ -69,7 +69,7 @@ pub enum Claude {
     /// Not looked at yet.
     Unknown,
     Working,
-    /// ScreenForge is one of Claude Code's MCP servers.
+    /// Bastet Studio is one of Claude Code's MCP servers.
     Connected,
     NotConnected,
     /// Claude Code is not installed (or not where it could be found).
@@ -104,7 +104,7 @@ impl Agents {
         }
     }
 
-    /// Ask Claude Code whether ScreenForge is connected (once).
+    /// Ask Claude Code whether Bastet Studio is connected (once).
     pub fn check(&mut self) {
         if self.claude != Claude::Unknown {
             return;
@@ -115,7 +115,7 @@ impl Agents {
         });
     }
 
-    /// Add ScreenForge to Claude Code for every project (user scope).
+    /// Add Bastet Studio to Claude Code for every project (user scope).
     pub fn add(&mut self, sf: PathBuf) {
         self.run(move |claude| {
             let out = match Command::new(claude).args(["mcp", "add", "--scope", "user", NAME, "--"]).arg(&sf).arg("mcp").stdin(std::process::Stdio::null()).output() {

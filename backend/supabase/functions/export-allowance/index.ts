@@ -15,7 +15,7 @@ import { signAllowance } from "../_shared/license.ts";
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const body = await req.json().catch(() => ({}));
-  if (!isDevice(body.device)) return json({ error: "This ScreenForge build cannot identify the computer." }, 400);
+  if (!isDevice(body.device)) return json({ error: "This Bastet Studio build cannot identify the computer." }, 400);
   try {
     const client = db();
     const free = (await loadCatalog(client)).pricing.freeExports;

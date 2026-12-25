@@ -1,6 +1,6 @@
 # Architecture
 
-ScreenForge saves projects as `.screenforge` packages. They share their layout with
+Bastet Studio saves projects as `.screenforge` packages. They share their layout with
 `.screenstudio` packages, so Screen Studio projects can be imported: opening one copies it into
 `~/ScreenForge Projects` as a `.screenforge` package and leaves the original untouched. The
 implementation is native Rust: no Electron, no WebCodecs, no TypeGPU.

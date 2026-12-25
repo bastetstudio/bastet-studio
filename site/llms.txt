@@ -1,16 +1,16 @@
-# ScreenForge
+# Bastet Studio
 
-> ScreenForge is an agentic AI screen recorder and video editor for macOS, Windows and Linux, free to try. Your own AI agent (Claude Code, Cursor, VS Code, Codex or any MCP client) or the agent built into the app records your screen and edits the recording from a plain-language request: cuts, zooms, speed, captions, music, backgrounds and voice-over. It also records a webcam or (on a Mac) an iPhone or iPad, edits any MP4 or MOV, and leaves everything open to fine-tuning by hand on the timeline.
+> Bastet Studio is an agentic AI screen recorder and video editor for macOS, Windows and Linux, free to try. Your own AI agent (Claude Code, Cursor, VS Code, Codex or any MCP client) or the agent built into the app records your screen and edits the recording from a plain-language request: cuts, zooms, speed, captions, music, backgrounds and voice-over. It also records a webcam or (on a Mac) an iPhone or iPad, edits any MP4 or MOV, and leaves everything open to fine-tuning by hand on the timeline.
 
-ScreenForge is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. It is free to try: record, edit and export twice before you pay.
+Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. It is free to try: record, edit and export twice before you pay.
 
 ## Pages
 
-- [Home](https://screenforge.studio/): what ScreenForge does, with a demo of the AI agent editing a screencast from one prompt
+- [Home](https://screenforge.studio/): what Bastet Studio does, with a demo of the AI agent editing a screencast from one prompt
 - [Download](https://screenforge.studio/download): installers for macOS 14 or later, Windows 10 or later, and Linux (.deb and tar.gz)
 - [Pricing](https://screenforge.studio/pricing): free trial; ElevenLabs voices and share links are free; Pro at US$7.99/month with the AI editing agent and 400 credits a month; Creator license at US$49 once. Includes the FAQ
-- [Comparison](https://screenforge.studio/comparison): Jam vs Screen Studio vs ScreenForge, a Screen Studio alternative for Windows and Linux
-- [AI agents](https://screenforge.studio/agents): connect Claude Code, Cursor, VS Code or any MCP client to ScreenForge's MCP server to record the screen and edit videos from your own agent; Claude Code plugin at github.com/screenforgestudio/screenforge-plugins
+- [Comparison](https://screenforge.studio/comparison): Jam vs Screen Studio vs Bastet Studio, a Screen Studio alternative for Windows and Linux
+- [AI agents](https://screenforge.studio/agents): connect Claude Code, Cursor, VS Code or any MCP client to Bastet Studio's MCP server to record the screen and edit videos from your own agent; Claude Code plugin at github.com/screenforgestudio/screenforge-plugins
 - [Changelog](https://screenforge.studio/changelog/): every version and what changed, with an Atom feed at /changelog/feed.xml
 - [Privacy policy](https://screenforge.studio/privacy): what stays on your computer and when the app goes online
 - [Spanish site](https://screenforge.studio/es/)

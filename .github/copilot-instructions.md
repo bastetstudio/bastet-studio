@@ -1,6 +1,6 @@
-# Copilot instructions for ScreenForge
+# Copilot instructions for Bastet Studio
 
-ScreenForge is an open-source screen recorder and editor for macOS and Linux in Rust (egui + wgpu + ffmpeg),
+Bastet Studio is an open-source screen recorder and editor for macOS and Linux in Rust (egui + wgpu + ffmpeg),
 that saves `.screenforge` project packages and imports `.screenstudio` ones. Read `docs/ARCHITECTURE.md` and
 `docs/STATUS.md` before proposing changes.
 

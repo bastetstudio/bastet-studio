@@ -16,7 +16,7 @@ PAGES = [
     ('index.html', '', 'Home'),
     ('download.html', 'download', 'Download'),
     ('pricing.html', 'pricing', 'Pricing'),
-    ('comparison.html', 'comparison', 'Comparison: Jam vs Screen Studio vs ScreenForge'),
+    ('comparison.html', 'comparison', 'Comparison: Jam vs Screen Studio vs Bastet Studio'),
     ('agents.html', 'agents', 'AI agents (MCP server)'),
     ('privacy.html', 'privacy', 'Privacy policy'),
     ('terms.html', 'terms', 'Terms'),

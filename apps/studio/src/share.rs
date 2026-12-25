@@ -148,7 +148,7 @@ impl ShareJob {
     }
 }
 
-/// May this computer make share links? Every computer ScreenForge can identify may: a link
+/// May this computer make share links? Every computer Bastet Studio can identify may: a link
 /// belongs to the export's computer, with or without a license.
 pub fn allowed() -> bool {
     sf_license::device_id().is_some()

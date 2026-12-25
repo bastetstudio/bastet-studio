@@ -1,4 +1,4 @@
-//! Menu bar (status bar) icon shown while ScreenForge runs, like Screen Studio's.
+//! Menu bar (status bar) icon shown while Bastet Studio runs, like Screen Studio's.
 //! Shows the elapsed time while recording; the menu opens the picker, a project, or quits.
 //!
 //! macOS: the icon is built from raw RGBA through `NSBitmapImageRep` (no PNG decoding through
@@ -28,7 +28,7 @@ impl Tray {
         let menu = Menu::new();
         let record = MenuItem::new("New Recording…", true, None);
         let open = MenuItem::new("Open Project…", true, None);
-        let quit = MenuItem::new("Quit ScreenForge", true, None);
+        let quit = MenuItem::new("Quit Bastet Studio", true, None);
         let ids = [record.id().clone(), open.id().clone(), quit.id().clone()];
         menu.append_items(&[&record, &open, &PredefinedMenuItem::separator(), &quit]).ok()?;
         #[cfg(target_os = "macos")]
@@ -53,8 +53,8 @@ impl Tray {
             #[cfg(target_os = "windows")]
             {
                 let tip = match title.as_deref() {
-                    Some(t) => format!("ScreenForge {t}"),
-                    None => "ScreenForge".to_string(),
+                    Some(t) => format!("Bastet Studio {t}"),
+                    None => "Bastet Studio".to_string(),
                 };
                 let _ = self.item.set_tooltip(Some(tip));
             }
@@ -86,7 +86,7 @@ mod windows_tray {
         let img = image::load_from_memory(include_bytes!("../assets/icon-tile-256.png")).ok()?.resize_exact(32, 32, image::imageops::FilterType::Lanczos3).to_rgba8();
         let (w, h) = img.dimensions();
         let icon = Icon::from_rgba(img.into_raw(), w, h).ok()?;
-        TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("ScreenForge").with_icon(icon).build().ok()
+        TrayIconBuilder::new().with_menu(Box::new(menu.clone())).with_tooltip("Bastet Studio").with_icon(icon).build().ok()
     }
 }
 

@@ -670,7 +670,7 @@ impl ExportDialog {
     fn share_ui(&mut self, ui: &mut egui::Ui) {
         widgets::title(ui, "Share link");
         if !crate::share::allowed() {
-            widgets::hint(ui, "ScreenForge cannot identify this computer, so it cannot make share links here.");
+            widgets::hint(ui, "Bastet Studio cannot identify this computer, so it cannot make share links here.");
             ui.add_space(4.0);
             ui.separator();
             return;
