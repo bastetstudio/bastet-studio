@@ -22,7 +22,7 @@ struct Params {
     color: vec4<f32>,
     grad_start: vec2<f32>,   // mode 2: gradient start; mode 3: shadow offset; mode 5: clip uv min
     grad_end: vec2<f32>,     // mode 2: gradient end;                          mode 5: clip uv max
-    rotation: f32,           // radians, clockwise, around pivot
+    rotation: f32,           // radians, clockwise, around pivot (modes 3, 4 and 8)
     mirror: u32,
     stop_count: u32,
     grade: u32,              // mode 1: 1 = run the camera grade below
@@ -70,7 +70,7 @@ fn vs_main(@builtin(vertex_index) vi: u32) -> VsOut {
     let size = P.dst.zw + vec2<f32>(pad * 2.0, pad * 2.0);
     let local = origin + c * size;           // unrotated pixel position
     var world = local;
-    if (P.mode == 4u && P.rotation != 0.0) {
+    if (P.rotation != 0.0) {
         world = P.pivot + rot(local - P.pivot, P.rotation);
     }
     let ndc = vec2<f32>(world.x / P.out_size.x * 2.0 - 1.0, 1.0 - world.y / P.out_size.y * 2.0);

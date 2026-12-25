@@ -149,7 +149,7 @@ jobs:
           body_path: target/notes.md
           generate_release_notes: ${{ steps.notes.outputs.handwritten != 'true' }}
           draft: ${{ inputs.draft == true }}
-          name: ScreenForge ${{ github.ref_name }}
+          name: Bastet Studio ${{ github.ref_name }}
 
   linux:
     name: Build Linux packages

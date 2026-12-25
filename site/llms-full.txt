@@ -294,7 +294,7 @@ Download .dmg finding the latest release…
 Prefer Homebrew? It installs the app, keeps it updated with `brew upgrade`, and puts `screenforge-cli` on your PATH for AI agents.
 
 ```
-$ brew install bastetstudio/tap/screenforge
+$ brew install bastetstudio/tap/bastet-studio
 ```
 
 Installed from the old `zot24/tap`? Homebrew moves you to the new tap on its own. To switch in one step, run `brew uninstall --cask screenforge` and then the command above; your recordings and settings stay where they are.
@@ -321,7 +321,7 @@ Download .deb Download .tar.gz Debian / Ubuntu: .deb · other distros: .tar.gz
 
 ```
 $ sudo apt install ./screenforge_amd64.deb   # Debian / Ubuntu
-$ brew install bastetstudio/tap/screenforge   # Homebrew on Linux
+$ brew install bastetstudio/tap/bastet-studio   # Homebrew on Linux
 $ tar xzf ScreenForge-linux-x86_64.tar.gz && ./ScreenForge/screenforge   # other distros
 $ systemctl --user restart xdg-desktop-portal   # Wayland: no "Share your screen" dialog? restart the portal
 ```
@@ -599,7 +599,7 @@ Then install the plugin:
 With Homebrew (macOS and Linux), the tool is on your PATH as `screenforge-cli`:
 
 ```
-$ brew install bastetstudio/tap/screenforge
+$ brew install bastetstudio/tap/bastet-studio
 ```
 
 To add only the server, without the skill, run this in a terminal. On macOS, with the app in Applications:

@@ -25,7 +25,7 @@ fn anim_kinds() -> Vec<&'static str> {
 }
 
 pub fn definitions() -> Vec<Value> {
-    let anim = json!({ "type": "string", "enum": anim_kinds() });
+    let anim = json!({ "type": "string", "enum": anim_kinds(), "description": "roll-…: across the frame turning like a wheel; wipe-…: uncovered from one side, as a line being drawn or a bar filling" });
     let position = json!({ "type": "object", "description": "0–1 of the video; x is the left edge, centre or right edge by align, y the vertical centre", "properties": { "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["x", "y"] });
     let rect = json!({ "type": "object", "description": "custom placement, fractions of the video (top-left x, y); it may run past the frame's edges (negative x or y, width or height up to 2) to bleed off it", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" } }, "required": ["x", "y", "width", "height"] });
     let title_props = json!({
@@ -67,6 +67,7 @@ pub fn definitions() -> Vec<Value> {
         "duration_ms": { "type": "number", "description": "Default 3000" },
         "shadow": { "type": "boolean", "description": "A soft shadow under the letters" },
         "anim_in": anim, "anim_out": anim,
+        "anim_ms": { "type": "number", "description": "Length of both animations, 100–2000 ms (default 450)" },
         "pinned": { "type": "boolean", "description": "Default true: stays with its moment of the recording when earlier footage is cut. false: fixed time in the final video" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
         "order": order,
@@ -79,6 +80,7 @@ pub fn definitions() -> Vec<Value> {
         "duration_ms": { "type": "number", "description": "Default 4000, or the video's length" },
         "shadow": { "type": "number", "description": "Drop shadow, 0–1" },
         "anim_in": anim, "anim_out": anim,
+        "anim_ms": { "type": "number", "description": "Length of both animations, 100–2000 ms (default 450)" },
         "pinned": { "type": "boolean", "description": "Default true, as for titles" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
         "order": order,
@@ -90,7 +92,7 @@ pub fn definitions() -> Vec<Value> {
         "duration_ms": { "type": "number" },
         "shadow": { "type": ["boolean", "number"], "description": "Titles: true/false; overlays: 0–1" },
         "anim_in": anim, "anim_out": anim,
-        "anim_ms": { "type": "number", "description": "Length of both animations, 100–2000 ms" },
+        "anim_ms": { "type": "number", "description": "Length of both animations, 100–2000 ms (default 450)" },
         "pinned": { "type": "boolean" },
         "group": { "type": "string", "description": "A name shared by clips that belong together (the parts of a card): in the editor they are moved and deleted as one until the user ungroups them. Empty takes the clip out of its group" },
         "hidden": { "type": "boolean", "description": "Hide or show the whole lane the clip is on" },

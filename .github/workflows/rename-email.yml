@@ -1,0 +1,43 @@
+name: Rename email (one time)
+
+# The "ScreenForge is now Bastet Studio" email (backend/README.md, "The rename email"), run here
+# because the announce token is only kept as a secret. The backend sends it once ever.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'install: put both email designs in Resend. test: send to one address. count: how many would get it. send: email every license holder'
+        type: choice
+        options: [count, install, test, send]
+        default: count
+      test_to:
+        description: 'Address for the test'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency: rename-email
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_ANNOUNCE_TOKEN: ${{ secrets.RELEASE_ANNOUNCE_TOKEN }}
+      STEP: ${{ inputs.step }}
+      TEST_TO: ${{ inputs.test_to }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          case "$STEP" in
+            install)
+              python3 scripts/announce-release.py --install-template
+              python3 scripts/announce-release.py --install-rebrand ;;
+            test)
+              [ -n "$TEST_TO" ] || { echo "test_to is needed"; exit 1; }
+              echo "::add-mask::$TEST_TO"
+              python3 scripts/announce-release.py --rebrand --test-to "$TEST_TO" ;;
+            count) python3 scripts/announce-release.py --rebrand ;;
+            send) python3 scripts/announce-release.py --rebrand --send ;;
+          esac

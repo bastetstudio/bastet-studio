@@ -140,7 +140,8 @@ pub struct Link {
 #[serde(rename_all = "camelCase")]
 pub struct ClipAnim {
     /// `fade` | `blur` | `words` (titles: each word blurs in after the previous one) | `rise` |
-    /// `zoom` | `slide-left` | `slide-right` | `slide-up` | `slide-down`.
+    /// `zoom` | `slide-left` | `slide-right` | `slide-up` | `slide-down` | `roll-left` | `roll-right`
+    /// (across the frame, turning like a wheel) | `wipe-left` | `wipe-right` (uncovered from one side).
     pub kind: String,
     #[serde(default = "anim_ms")]
     pub duration_ms: f64,
@@ -152,7 +153,7 @@ fn anim_ms() -> f64 {
 
 impl ClipAnim {
     pub const DEFAULT_MS: f64 = 450.0;
-    pub const KINDS: [&'static str; 9] = ["fade", "blur", "words", "rise", "zoom", "slide-left", "slide-right", "slide-up", "slide-down"];
+    pub const KINDS: [&'static str; 13] = ["fade", "blur", "words", "rise", "zoom", "slide-left", "slide-right", "slide-up", "slide-down", "roll-left", "roll-right", "wipe-left", "wipe-right"];
 
     pub fn new(kind: &str) -> Self {
         ClipAnim { kind: kind.into(), duration_ms: Self::DEFAULT_MS }

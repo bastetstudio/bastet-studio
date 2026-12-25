@@ -639,7 +639,7 @@ fn pick<'a>(ui: &mut egui::Ui, title: &str, choices: &[(&'a str, &str)], cur: &s
     widgets::segmented(ui, i, &labels).map(|i| choices[i].0)
 }
 
-const ANIMS: [(&str, &str); 10] = [("none", "None"), ("fade", "Fade"), ("blur", "Blur"), ("words", "Words"), ("rise", "Rise"), ("zoom", "Zoom"), ("slide-left", "Slide left"), ("slide-right", "Slide right"), ("slide-up", "Slide up"), ("slide-down", "Slide down")];
+const ANIMS: [(&str, &str); 14] = [("none", "None"), ("fade", "Fade"), ("blur", "Blur"), ("words", "Words"), ("rise", "Rise"), ("zoom", "Zoom"), ("slide-left", "Slide left"), ("slide-right", "Slide right"), ("slide-up", "Slide up"), ("slide-down", "Slide down"), ("roll-left", "Roll left"), ("roll-right", "Roll right"), ("wipe-left", "Wipe left"), ("wipe-right", "Wipe right")];
 
 fn anim_combo(ui: &mut egui::Ui, salt: &str, cur: &Option<ClipAnim>, title: bool) -> Option<Option<ClipAnim>> {
     let kind = cur.as_ref().map(|a| a.kind.as_str()).unwrap_or("none");

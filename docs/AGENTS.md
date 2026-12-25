@@ -27,7 +27,7 @@ From easiest to most manual:
   /plugin install screenforge@screenforge
   ```
 
-- **Homebrew** (`brew install bastetstudio/tap/screenforge`) and the Linux `.deb` put the tool on
+- **Homebrew** (`brew install bastetstudio/tap/bastet-studio`) and the Linux `.deb` put the tool on
   your PATH as `bs`. `screenforge` runs the same commands, and `screenforge-cli`, its name in
   versions up to 0.1.75, still works:
 

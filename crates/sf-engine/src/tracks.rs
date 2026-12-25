@@ -15,6 +15,10 @@ pub const HOLD_LEAD_MS: f64 = 250.0;
 pub const MAX_TRANSITION_MS: f64 = 2000.0;
 /// Of the `words` entrance, the share each word takes to settle (the rest is the stagger).
 const WORD_SETTLE: f64 = 0.45;
+/// How far a `roll-…` clip travels, as a fraction of the video's width, and how many times it
+/// turns on the way.
+const ROLL_DISTANCE: f32 = 0.7;
+const ROLL_TURNS: f32 = 2.0;
 
 /// Start of `clip` on the edited timeline: from its link when it has one (`None` while that
 /// moment of the recording is cut), else its stored start.
@@ -44,12 +48,16 @@ pub struct AnimState {
     pub dx01: f32,
     pub dy01: f32,
     pub scale: f32,
+    /// Turned clockwise around its centre, in radians.
+    pub rotation: f32,
+    /// The part of its width that shows, from and to (0 = left edge, 1 = right edge).
+    pub visible01: (f32, f32),
     /// Progress of a `words` entrance (0..1), `None` otherwise; see [`word_progress`].
     pub words01: Option<f32>,
 }
 
 impl AnimState {
-    pub const SETTLED: AnimState = AnimState { opacity: 1.0, blur01: 0.0, dx01: 0.0, dy01: 0.0, scale: 1.0, words01: None };
+    pub const SETTLED: AnimState = AnimState { opacity: 1.0, blur01: 0.0, dx01: 0.0, dy01: 0.0, scale: 1.0, rotation: 0.0, visible01: (0.0, 1.0), words01: None };
 }
 
 fn ease_out(k: f64) -> f64 {
@@ -79,6 +87,20 @@ fn apply(s: &mut AnimState, kind: &str, e: f64, entering: bool) {
         "slide-right" => s.dx01 -= rest * 0.3 * dir,
         "slide-up" => s.dy01 += rest * 0.3 * dir,
         "slide-down" => s.dy01 -= rest * 0.3 * dir,
+        // like a wheel: moving left it turns anticlockwise, moving right clockwise
+        "roll-left" | "roll-right" => {
+            let side = if kind == "roll-left" { dir } else { -dir };
+            s.dx01 += rest * ROLL_DISTANCE * side;
+            s.rotation += rest * ROLL_TURNS * std::f32::consts::TAU * side;
+        }
+        // the edge travels the way the name says, uncovering on the way in, covering on the way out
+        "wipe-left" | "wipe-right" => {
+            if (kind == "wipe-right") == entering {
+                s.visible01.1 = s.visible01.1.min(e as f32);
+            } else {
+                s.visible01.0 = s.visible01.0.max(rest);
+            }
+        }
         _ => {}
     }
 }
@@ -357,6 +379,27 @@ mod tests {
         c.anim_out = Some(ClipAnim::new("slide-left"));
         assert!(anim_state(&c, 0.0, 10.0).unwrap().dx01 > 0.2);
         assert!(anim_state(&c, 0.0, 1990.0).unwrap().dx01 < -0.2);
+
+        // a roll comes in the same way, turning against its direction, and ends upright
+        c.anim_in = Some(ClipAnim::new("roll-left"));
+        c.anim_out = Some(ClipAnim::new("roll-left"));
+        let (a, b) = (anim_state(&c, 0.0, 10.0).unwrap(), anim_state(&c, 0.0, 100.0).unwrap());
+        assert!(a.dx01 > b.dx01 && a.rotation > b.rotation && b.rotation > 0.0);
+        assert_eq!(anim_state(&c, 0.0, 1000.0).unwrap(), AnimState::SETTLED);
+        let out = anim_state(&c, 0.0, 1990.0).unwrap();
+        assert!(out.dx01 < -0.2 && out.rotation < 0.0);
+        c.anim_in = Some(ClipAnim::new("roll-right"));
+        let a = anim_state(&c, 0.0, 10.0).unwrap();
+        assert!(a.dx01 < -0.2 && a.rotation < 0.0);
+
+        // a wipe uncovers from the left, then covers from the left again
+        c.anim_in = Some(ClipAnim::new("wipe-right"));
+        c.anim_out = Some(ClipAnim::new("wipe-right"));
+        let a = anim_state(&c, 0.0, 100.0).unwrap();
+        assert!(a.visible01.0 == 0.0 && a.visible01.1 > 0.0 && a.visible01.1 < 1.0 && a.opacity == 1.0);
+        let out = anim_state(&c, 0.0, 1900.0).unwrap();
+        assert!(out.visible01.1 == 1.0 && out.visible01.0 > 0.0);
+        assert_eq!(anim_state(&c, 0.0, 1000.0).unwrap(), AnimState::SETTLED);
     }
 
     #[test]
