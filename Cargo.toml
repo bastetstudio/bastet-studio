@@ -22,7 +22,7 @@ members = [
 [workspace.package]
 version = "0.1.75"
 edition = "2021"
-license = "BUSL-1.1"
+license = "Apache-2.0"
 repository = "https://github.com/screenforgestudio/screenforge"
 rust-version = "1.85"
 
