@@ -115,6 +115,6 @@ Done. The site is live at https://$PAGES_HOST${ZONE_ID:+ and, once the certifica
 (usually a few minutes), at https://$DOMAIN and https://www.$DOMAIN}.
 
 For automatic deploys on push, add these repository secrets on GitHub:
-  gh secret set CLOUDFLARE_API_TOKEN  -R screenforgestudio/screenforge
-  gh secret set CLOUDFLARE_ACCOUNT_ID -R screenforgestudio/screenforge --body "$ACCOUNT_ID"
+  gh secret set CLOUDFLARE_API_TOKEN  -R bastetstudio/bastet-studio
+  gh secret set CLOUDFLARE_ACCOUNT_ID -R bastetstudio/bastet-studio --body "$ACCOUNT_ID"
 MSG

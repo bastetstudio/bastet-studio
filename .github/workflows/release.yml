@@ -187,7 +187,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    # The OIDC token's subject is repo:screenforgestudio/screenforge:environment:release, which is what the
+    # The OIDC token's subject is repo:bastetstudio/bastet-studio:environment:release, which is what the
     # federated credential on the github-smartloop-signing app registration matches.
     environment: release
     permissions:
@@ -332,10 +332,10 @@ jobs:
           cp macos/* linux/* windows/* dl/
           ./scripts/publish-dl.sh "${{ github.ref_name }}" dl
       - name: Tell the Homebrew tap to pull this build
-        # The cask in screenforgestudio/homebrew-tap downloads from dl.screenforge.studio.
+        # The cask in bastetstudio/homebrew-tap downloads from dl.screenforge.studio.
         # This pushes the new version and the sha256 of the files just uploaded.
         # HOMEBREW_TAP_TOKEN is a fine-grained token with Contents read/write on
-        # screenforgestudio/homebrew-tap only (the org does not allow deploy keys).
+        # bastetstudio/homebrew-tap only (the org does not allow deploy keys).
         if: ${{ inputs.draft != true }}
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

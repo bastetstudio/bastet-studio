@@ -2,11 +2,11 @@
 
 [![Rust](https://img.shields.io/badge/Rust-100%25-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/github/v/tag/screenforgestudio/screenforge?sort=semver&label=Version&color=bd93f9)](https://github.com/screenforgestudio/screenforge/releases/latest)
+[![Version](https://img.shields.io/github/v/tag/bastetstudio/bastet-studio?sort=semver&label=Version&color=bd93f9)](https://github.com/bastetstudio/bastet-studio/releases/latest)
 [![Download for macOS](https://img.shields.io/badge/Download-macOS%20.dmg-bd93f9?logo=apple&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge.dmg)
-[![CI](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml/badge.svg)](https://github.com/screenforgestudio/screenforge/actions/workflows/ci.yml)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/screenforgestudio/screenforge/releases/latest)
-[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/screenforgestudio/screenforge/releases/latest)
+[![CI](https://github.com/bastetstudio/bastet-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/bastetstudio/bastet-studio/actions/workflows/ci.yml)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20Apple%20silicon-000?logo=apple&logoColor=white)](https://github.com/bastetstudio/bastet-studio/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-x86__64%20X11%20%7C%20Wayland-fcc624?logo=linux&logoColor=black)](https://github.com/bastetstudio/bastet-studio/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-10%2B%20x86__64-0078d4?logo=windows&logoColor=white)](https://dl.screenforge.studio/latest/ScreenForge-windows-x86_64-setup.exe)
 [![Status](https://img.shields.io/badge/Status-beta-ffe16b)](docs/STATUS.md)
 
@@ -50,7 +50,7 @@ hand. Projects are saved as `.screenforge` packages.
   result with `render_frame`. Bastet Studio spends no tokens of its own. An open editor picks up
   the edits live. Set up from the toolbar's settings menu (AI agents → Add to Claude Code,
   Cursor or VS Code), the Claude Code plugin (`/plugin marketplace add
-  screenforgestudio/screenforge-plugins`), or `claude mcp add screenforge -- bs mcp`
+  bastetstudio/bastet-plugins`), or `claude mcp add screenforge -- bs mcp`
   after a Homebrew install; see [docs/AGENTS.md](docs/AGENTS.md).
 - **Details for publishing**: every export writes a title, a description (ending with the
   chapters) and tags beside the video (`Demo.details.txt`) and shows them to copy. With the agent
@@ -98,10 +98,10 @@ Windows 10 version 2004 or later; ffmpeg is included. Recording uses the Desktop
 cursor, clicks, keystrokes and system audio (WASAPI loopback) like the macOS build. The
 download is signed by Smartloop Inc. via Azure Trusted Signing; if SmartScreen still asks, choose "More info" → "Run anyway".
 
-**Homebrew (macOS and Linux):** `brew install screenforgestudio/tap/screenforge` installs the same builds
+**Homebrew (macOS and Linux):** `brew install bastetstudio/tap/screenforge` installs the same builds
 (the app into /Applications on a Mac, a `screenforge` command on Linux), and `brew upgrade`
 picks up new releases a few hours after they are published. The tap moved from `zot24/tap` to
-[screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap); Homebrew moves
+[bastetstudio/homebrew-tap](https://github.com/bastetstudio/homebrew-tap); Homebrew moves
 existing installs over on its own, or run `brew uninstall --cask screenforge` and install again
 with the command above.
 
@@ -207,7 +207,7 @@ staples, makes the DMG and creates the GitHub Release, all from this Mac. No App
 involved (Developer ID distribution). `scripts/setup-release.sh --ci` additionally exports the
 certificate and sets the secrets for `.github/workflows/release.yml`, if releases should run on
 Actions instead. After publishing a build, the workflow pushes the new version and checksums to
-the cask in [screenforgestudio/homebrew-tap](https://github.com/screenforgestudio/homebrew-tap)
+the cask in [bastetstudio/homebrew-tap](https://github.com/bastetstudio/homebrew-tap)
 (`scripts/bump-homebrew-tap.sh`), which needs the `HOMEBREW_TAP_TOKEN` secret: a fine-grained
 personal access token limited to that repo with Contents read and write (the org does not allow
 deploy keys). The tap also runs `brew bump` daily as a fallback.

@@ -14,11 +14,11 @@ From easiest to most manual:
   Code* open those editors' install prompts. *Copy MCP command* is for any other agent.
 - **Claude Code plugin**: it connects the server and adds a skill that teaches the agent how to
   record and edit. The source is in `integrations/claude-plugins` (published as
-  `screenforgestudio/screenforge-plugins`). In Claude Code, run these one at a time: first add the
+  `bastetstudio/bastet-plugins`). In Claude Code, run these one at a time: first add the
   marketplace,
 
   ```
-  /plugin marketplace add screenforgestudio/screenforge-plugins
+  /plugin marketplace add bastetstudio/bastet-plugins
   ```
 
   then install the plugin:
@@ -27,7 +27,7 @@ From easiest to most manual:
   /plugin install screenforge@screenforge
   ```
 
-- **Homebrew** (`brew install screenforgestudio/tap/screenforge`) and the Linux `.deb` put the tool on
+- **Homebrew** (`brew install bastetstudio/tap/screenforge`) and the Linux `.deb` put the tool on
   your PATH as `bs`. `screenforge` runs the same commands, and `screenforge-cli`, its name in
   versions up to 0.1.75, still works:
 

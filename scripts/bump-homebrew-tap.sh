@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Point screenforgestudio/homebrew-tap's ScreenForge cask at the build just published to
+# Point bastetstudio/homebrew-tap's ScreenForge cask at the build just published to
 # https://dl.screenforge.studio. Called from .github/workflows/release.yml after
 # scripts/publish-dl.sh.
 #
@@ -7,7 +7,7 @@
 #
 # The cask URLs are already versioned (dl.screenforge.studio/v#{version}/...), so
 # this only bumps the version and the two sha256 lines. Needs HOMEBREW_TAP_TOKEN: a
-# fine-grained personal access token limited to screenforgestudio/homebrew-tap with
+# fine-grained personal access token limited to bastetstudio/homebrew-tap with
 # Contents: read and write (the org does not allow deploy keys).
 set -euo pipefail
 
@@ -35,7 +35,7 @@ export GIT_CONFIG_COUNT=1
 export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
 export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
 
-git clone --depth 1 https://github.com/screenforgestudio/homebrew-tap.git "$WORKDIR"
+git clone --depth 1 https://github.com/bastetstudio/homebrew-tap.git "$WORKDIR"
 CASK="$WORKDIR/Casks/screenforge.rb"
 CUR=$(sed -nE 's/^  version "(.*)"/\1/p' "$CASK")
 if [ "$VER" = "$CUR" ]; then

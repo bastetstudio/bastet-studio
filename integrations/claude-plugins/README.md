@@ -7,7 +7,7 @@ agent how to record and edit. Everything runs on your computer, and Bastet Studi
 tokens of its own.
 
 You need Bastet Studio 0.1.66 or later, installed on macOS from
-[bastet.studio](https://bastet.studio) or with `brew install screenforgestudio/tap/screenforge`
+[bastet.studio](https://bastet.studio) or with `brew install bastetstudio/tap/screenforge`
 (macOS and Linux).
 
 ## Claude Code
@@ -15,7 +15,7 @@ You need Bastet Studio 0.1.66 or later, installed on macOS from
 Run these in Claude Code one at a time. First add the marketplace:
 
 ```
-/plugin marketplace add screenforgestudio/screenforge-plugins
+/plugin marketplace add bastetstudio/bastet-plugins
 ```
 
 Then install the plugin:
@@ -34,8 +34,8 @@ claude mcp add screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mc
 ## Codex and Copilot CLI
 
 ```sh
-codex plugin marketplace add screenforgestudio/screenforge-plugins
-copilot plugin marketplace add screenforgestudio/screenforge-plugins
+codex plugin marketplace add bastetstudio/bastet-plugins
+copilot plugin marketplace add bastetstudio/bastet-plugins
 ```
 
 ## Cursor, VS Code and others

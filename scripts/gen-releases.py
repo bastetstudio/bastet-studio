@@ -30,7 +30,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_partials  # noqa: E402  the shared footer
 
-REPO = os.environ.get("REPO", "screenforgestudio/screenforge")
+# on GitHub Actions, whatever the repository is called there
+REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY") or "bastetstudio/bastet-studio"
 SITE = "https://bastet.studio"
 # where the files are served from (scripts/publish-dl.sh), whatever the repo's visibility
 DL = "https://dl.screenforge.studio"
