@@ -868,7 +868,7 @@ fn transitions_blend_the_last_frame_after_a_cut() {
 fn narration_on_a_closing_card_has_its_captions_on_it() {
     let Some(gpu) = gpu() else { return };
     let f = fixture(false);
-    let items = vec![TranscriptItem::new(0, 0.0, 400.0, "Try"), TranscriptItem::new(1, 400.0, 900.0, "it.")];
+    let items = vec![TranscriptItem::new(0, 0.0, 400.0, "Captions are"), TranscriptItem::new(1, 400.0, 900.0, "working here.")];
     let gen = Generator { kind: "whisper".into(), model: None, language: Some("en".into()), prompt: None, extra: Default::default() };
     TranscriptFile::voice_over("take.wav", gen, items).save(&f.project).unwrap();
     let mut pkg = ProjectPackage::open(&f.project).unwrap();
@@ -887,8 +887,9 @@ fn narration_on_a_closing_card_has_its_captions_on_it() {
         let (_, _, off) = render_with(&mut session, &mut comp, at, |c| c.enable_transcript = false);
         band_diff(&on, &off, w, h, 0.75, 1.0)
     };
-    assert!(caption(2700.0) > 3.0, "the caption shows while the take plays");
-    assert!(caption(2200.0) < 0.1, "not before it");
+    let (during, before) = (caption(2700.0), caption(2200.0));
+    assert!(during > 3.0, "the caption shows while the take plays: {during}");
+    assert!(before < 0.1, "not before it: {before}");
 }
 
 #[test]
