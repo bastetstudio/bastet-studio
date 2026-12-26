@@ -107,9 +107,7 @@ pub fn write_back(project: &mut Project, timeline: &Timeline, occ: &[AudioClip])
         // a voice-over is anchored to a source frame: re-anchor only when it really moved
         let moved = spans.iter().find(|s| s.id == v.id).is_none_or(|s| (s.output_start_ms - o.output_start_ms).abs() > 0.5);
         if moved {
-            if let Some(src) = timeline.output_to_source(o.output_start_ms) {
-                v.source_start_ms = src;
-            }
+            crate::audio::VoiceAnchor::at_output(&scene.slices, timeline, o.output_start_ms).apply(v);
         }
     }
     if !music.is_empty() {

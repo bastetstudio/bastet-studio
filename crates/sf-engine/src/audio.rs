@@ -4,7 +4,7 @@
 //! (Bastet Studio extension `sfAudioClips`): clips are placed independently.
 
 use sf_project::audio_clips::{AudioTrack, SceneAudioExt};
-use sf_project::v4::{AudioConfig, Scene};
+use sf_project::v4::{AudioConfig, CardAnchor, Scene, Slice, VoiceOver};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AudioSpan {
@@ -135,6 +135,49 @@ impl VoiceOverSpan {
     }
 }
 
+/// Where a voice-over starts, as it is stored: the recording time, and the title card when it
+/// starts on one.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct VoiceAnchor {
+    pub source_ms: f64,
+    pub card: Option<CardAnchor>,
+}
+
+impl VoiceAnchor {
+    /// The anchor of output time `t`.
+    pub fn at_output(slices: &[Slice], timeline: &crate::timeline::Timeline, t: f64) -> Self {
+        let card = timeline.span_at_output(t).filter(|s| s.card).and_then(|span| {
+            let offset_ms = (t - span.output_start_ms).clamp(0.0, span.output_duration_ms());
+            slices.get(span.index).map(|s| CardAnchor { id: s.id.clone(), offset_ms })
+        });
+        VoiceAnchor { source_ms: timeline.output_to_source(t).unwrap_or(0.0), card }
+    }
+
+    /// The anchor a take is stored with.
+    pub fn of(take: &VoiceOver) -> Self {
+        VoiceAnchor { source_ms: take.source_start_ms, card: take.card.clone() }
+    }
+
+    /// Move `take` here.
+    pub fn apply(self, take: &mut VoiceOver) {
+        take.source_start_ms = self.source_ms;
+        take.card = self.card;
+    }
+
+    /// Where it plays on the output timeline; `None` while that moment is cut (or the card is
+    /// gone).
+    pub fn output_ms(&self, slices: &[Slice], timeline: &crate::timeline::Timeline) -> Option<f64> {
+        if let Some(card) = &self.card {
+            let i = slices.iter().position(|s| s.id == card.id && s.is_card())?;
+            let span = timeline.spans().get(i)?;
+            return Some(span.output_start_ms + card.offset_ms.clamp(0.0, span.output_duration_ms()));
+        }
+        // a take saved on a card before cards were remembered: when no recording plays at its
+        // moment, the card holding that moment is where it was put
+        timeline.source_to_output(self.source_ms).or_else(|| timeline.spans().iter().find(|s| s.card && (s.source_start_ms - self.source_ms).abs() < 0.5).map(|s| s.output_start_ms))
+    }
+}
+
 /// Voice-overs of a scene on the output timeline, in start order. One whose start frame was
 /// cut away is left out (like a zoom over a cut part); the end is clipped to the video.
 pub fn voice_over_spans(scene: &Scene, timeline: &crate::timeline::Timeline) -> Vec<VoiceOverSpan> {
@@ -144,7 +187,7 @@ pub fn voice_over_spans(scene: &Scene, timeline: &crate::timeline::Timeline) -> 
         .iter()
         .filter(|v| !v.file_name.is_empty() && v.voiceover_duration_ms > 0.0)
         .filter_map(|v| {
-            let start = timeline.source_to_output(v.source_start_ms)?;
+            let start = VoiceAnchor::of(v).output_ms(&scene.slices, timeline)?;
             let ts = if v.time_scale > 0.0 { v.time_scale } else { 1.0 };
             Some(VoiceOverSpan {
                 id: v.id.clone(),
@@ -176,14 +219,14 @@ pub fn split_voice_over(scene: &mut Scene, timeline: &crate::timeline::Timeline,
     if local < MIN_VOICE_OVER_MS || span.output_end_ms - output_ms < MIN_VOICE_OVER_MS {
         return None;
     }
-    let source_ms = timeline.output_to_source(output_ms)?;
+    let anchor = VoiceAnchor::at_output(&scene.slices, timeline, output_ms);
     let i = scene.voice_overs.iter().position(|v| v.id == id)?;
     let left = &mut scene.voice_overs[i];
     let mut right = left.clone();
     let total = left.voiceover_duration_ms;
     left.voiceover_duration_ms = local;
     right.id = sf_project::ids::new_id();
-    right.source_start_ms = source_ms;
+    anchor.apply(&mut right);
     right.file_offset_ms = left.file_offset_ms + local;
     right.voiceover_duration_ms = total - local;
     let new_id = right.id.clone();
@@ -221,6 +264,56 @@ mod voice_over_tests {
         assert_eq!(spans.len(), 1);
         assert_eq!(spans[0].file_name, "long.wav");
         assert!((spans[0].output_end_ms - 10_000.0).abs() < 1e-6);
+    }
+
+    /// 0–5 s of a recording whose end is trimmed off, then a closing title card of 4 s.
+    fn closing_card() -> Vec<Slice> {
+        vec![Slice::new(0.0, 5_000.0), Slice::card(5_000.0, 4_000.0)]
+    }
+
+    fn put(s: &mut Scene, at: f64, ms: f64) {
+        let mut v = VoiceOver::microphone(0.0, ms, "a.wav");
+        VoiceAnchor::at_output(&s.slices, &Timeline::from_scene(s), at).apply(&mut v);
+        s.voice_overs.push(v);
+    }
+
+    #[test]
+    fn a_take_on_a_closing_card_plays_where_it_was_put() {
+        let mut s = scene(closing_card(), vec![]);
+        put(&mut s, 5_750.0, 2_000.0);
+        let spans = voice_over_spans(&s, &Timeline::from_scene(&s));
+        assert_eq!((spans[0].output_start_ms, spans[0].output_end_ms), (5_750.0, 7_750.0));
+        // it follows its card when the recording before it is cut, and goes with the card
+        s.slices[0].source_end_ms = 3_000.0;
+        assert_eq!(voice_over_spans(&s, &Timeline::from_scene(&s))[0].output_start_ms, 3_750.0);
+        s.slices.pop();
+        assert!(voice_over_spans(&s, &Timeline::from_scene(&s)).is_empty());
+    }
+
+    #[test]
+    fn a_take_on_a_card_between_clips_does_not_slide_past_it() {
+        let mut s = scene(vec![Slice::new(0.0, 5_000.0), Slice::card(5_000.0, 4_000.0), Slice::new(5_000.0, 9_000.0)], vec![]);
+        put(&mut s, 6_000.0, 1_000.0);
+        put(&mut s, 9_500.0, 1_000.0);
+        let spans = voice_over_spans(&s, &Timeline::from_scene(&s));
+        assert_eq!(spans.iter().map(|v| v.output_start_ms).collect::<Vec<_>>(), [6_000.0, 9_500.0]);
+        assert!(s.voice_overs[1].card.is_none(), "a take on the recording has no card");
+    }
+
+    #[test]
+    fn a_take_saved_on_a_closing_card_by_an_older_version_is_heard() {
+        let s = scene(closing_card(), vec![VoiceOver::microphone(5_000.0, 1_000.0, "a.wav")]);
+        assert_eq!(voice_over_spans(&s, &Timeline::from_scene(&s))[0].output_start_ms, 5_000.0);
+    }
+
+    #[test]
+    fn a_take_split_on_a_card_stays_on_it() {
+        let mut s = scene(closing_card(), vec![]);
+        put(&mut s, 5_500.0, 3_000.0);
+        let (tl, id) = (Timeline::from_scene(&s), s.voice_overs[0].id.clone());
+        split_voice_over(&mut s, &tl, &id, 7_000.0).unwrap();
+        let spans = voice_over_spans(&s, &tl);
+        assert_eq!((spans[1].output_start_ms, spans[1].output_end_ms), (7_000.0, 8_500.0));
     }
 
     #[test]

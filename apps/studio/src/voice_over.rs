@@ -133,7 +133,7 @@ pub struct Take {
 
 pub struct VoiceRecorder {
     /// Source time the voice-over is anchored to (the frame under the playhead at the start).
-    pub source_start_ms: f64,
+    pub at: sf_engine::audio::VoiceAnchor,
     pub device_name: String,
     started: Instant,
     rate: u32,
@@ -146,7 +146,7 @@ pub struct VoiceRecorder {
 impl VoiceRecorder {
     /// Open microphone `mic` from [`microphones`] (the system default when `None` or no longer
     /// there) and start capturing; `device_name` is what the status line calls it.
-    pub fn start(source_start_ms: f64, mic: Option<&AudioDevice>, device_name: String) -> Result<VoiceRecorder> {
+    pub fn start(at: sf_engine::audio::VoiceAnchor, mic: Option<&AudioDevice>, device_name: String) -> Result<VoiceRecorder> {
         let host = cpal::default_host();
         // Linux: a `pw:` id opens the default PCM pointed at that PipeWire source; the guard
         // clears the target again when this function returns, after the stream is open
@@ -179,7 +179,7 @@ impl VoiceRecorder {
             f => anyhow::bail!("unsupported microphone sample format {f:?}"),
         };
         stream.play()?;
-        Ok(VoiceRecorder { source_start_ms, device_name, started: Instant::now(), rate, capture, level, _stream: stream })
+        Ok(VoiceRecorder { at, device_name, started: Instant::now(), rate, capture, level, _stream: stream })
     }
 
     pub fn elapsed_ms(&self) -> f64 {

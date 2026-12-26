@@ -200,7 +200,7 @@ impl MyVoiceJob {
         // the meter lets go of the microphone before the recording opens it
         self.meter = None;
         self.rec_error = None;
-        match crate::voice_over::VoiceRecorder::start(0.0, mic, name) {
+        match crate::voice_over::VoiceRecorder::start(Default::default(), mic, name) {
             Ok(r) => self.rec = Some(r),
             Err(e) => self.rec_error = Some(format!("Could not start the microphone: {e}")),
         }

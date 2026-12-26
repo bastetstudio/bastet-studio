@@ -591,7 +591,8 @@ impl Session {
         self.visuals.push_layers(&self.gpu, &package, &active, output_ms, out.width, out.height, self.decode_max_width, &mut layers);
 
         // ── captions and shortcut labels, above everything ──
-        self.captions.push_layer(&self.pkg, &self.gpu, source_ms, out.width, out.height, &mut layers);
+        let caption_ms = self.timeline.output_to_caption(output_ms).unwrap_or(source_ms);
+        self.captions.push_layer(&self.pkg, &self.gpu, caption_ms, out.width, out.height, &mut layers);
         self.shortcuts.push_layer(&self.pkg, &self.gpu, source_ms, out.width, out.height, &mut layers);
 
         let mut desc = FrameDesc::new(out.width, out.height, self.background_layer(), layers);

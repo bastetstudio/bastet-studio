@@ -616,14 +616,14 @@ impl Editor {
         if self.playhead_ms >= self.duration_ms() - 500.0 {
             self.seek(0.0);
         }
-        let src = self.session.timeline.output_to_source(self.playhead_ms).unwrap_or(0.0);
+        let at = self.voice_anchor(self.playhead_ms);
         let name = match &self.voice_mic {
             Some(m) => m.name.clone(),
             None => crate::voice_over::default_label(self.voice_mics.get_or_insert_with(crate::voice_over::microphones)),
         };
         // the bar's level meter lets go of the microphone before the take opens it
         self.voice_meter = None;
-        match crate::voice_over::VoiceRecorder::start(src, self.voice_mic.as_ref(), name) {
+        match crate::voice_over::VoiceRecorder::start(at, self.voice_mic.as_ref(), name) {
             Ok(rec) => {
                 self.voice_hud = true;
                 self.set_status(format!("Recording voice-over from {}", rec.device_name));
@@ -658,17 +658,23 @@ impl Editor {
         self.voice_mics = Some(crate::voice_over::microphones());
     }
 
+    /// Where a voice-over put at output time `t` is anchored.
+    pub fn voice_anchor(&self, t: f64) -> sf_engine::audio::VoiceAnchor {
+        sf_engine::audio::VoiceAnchor::at_output(&self.session.pkg.project.scenes[0].slices, &self.session.timeline, t)
+    }
+
     /// Stop the voice-over recording and place the take on the timeline.
     pub fn stop_voice_over(&mut self) {
         let Some(rec) = self.voice_rec.take() else { return };
         self.pause();
         self.audio.set_volume(1.0);
-        let (start, device) = (rec.source_start_ms, rec.device_name.clone());
+        let (start, device) = (rec.at.clone(), rec.device_name.clone());
         let dir = self.session.pkg.path.join(sf_project::v4::VoiceOver::DIR);
         match rec.finish(&dir) {
             Ok(Some(take)) => {
                 let (silent, clipped) = (take.silent, take.clipped);
-                let vo = sf_project::v4::VoiceOver::microphone(start, take.duration_ms, take.file_name);
+                let mut vo = sf_project::v4::VoiceOver::microphone(start.source_ms, take.duration_ms, take.file_name);
+                start.apply(&mut vo);
                 let id = vo.id.clone();
                 self.edit(move |p| p.scenes[0].voice_overs.push(vo));
                 self.audio.load_voice_overs(&self.session);

@@ -943,8 +943,21 @@ pub struct VoiceOver {
     /// audio mode and followed by a limiter; 0 = off.
     #[serde(default, rename = "sfBoostDb", skip_serializing_if = "is_zero")]
     pub boost_db: f64,
+    /// Bastet Studio extension: the title card the take starts on. A card has no recording time
+    /// of its own, so `source_start_ms` alone cannot say where on it the take plays.
+    #[serde(default, rename = "sfCard", skip_serializing_if = "Option::is_none")]
+    pub card: Option<CardAnchor>,
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+/// A place on a title card: the card (a slice's id) and how far into it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CardAnchor {
+    pub id: String,
+    #[serde(default)]
+    pub offset_ms: f64,
 }
 
 fn is_zero(v: &f64) -> bool {
@@ -975,6 +988,7 @@ impl VoiceOver {
             file_offset_ms: 0.0,
             layer: 0,
             boost_db: 0.0,
+            card: None,
             extra: Extra::new(),
         }
     }

@@ -9,6 +9,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use sf_engine::audio::VoiceAnchor;
 use sf_tts::clone::is_my_voice;
 use sf_tts::Progress;
 
@@ -21,9 +22,9 @@ pub struct Made {
     pub text: String,
     pub voice: String,
     /// The take this replaces (same place, new reading), or `None` for a new take at
-    /// `source_ms`.
+    /// `at`.
     pub replaces: Option<String>,
-    pub source_ms: f64,
+    pub at: VoiceAnchor,
 }
 
 /// One take to read.
@@ -35,7 +36,7 @@ pub struct TakeRequest {
     /// The narration's language for an ElevenLabs voice (`None`: English).
     pub language: Option<String>,
     pub replaces: Option<String>,
-    pub source_ms: f64,
+    pub at: VoiceAnchor,
 }
 
 enum Msg {
@@ -187,7 +188,7 @@ impl NarrationJob {
                     return Err("cancelled".into());
                 }
                 let spoken = speak_into(&project, &t.text, &t.voice, t.speed, t.language.as_deref())?;
-                made.push(Made { file_name: spoken.file_name, duration_ms: spoken.duration_ms, text: t.text, voice: t.voice, replaces: t.replaces, source_ms: t.source_ms });
+                made.push(Made { file_name: spoken.file_name, duration_ms: spoken.duration_ms, text: t.text, voice: t.voice, replaces: t.replaces, at: t.at });
             }
             Ok(Finished::Takes(made))
         });
@@ -251,7 +252,8 @@ pub fn place(project: &mut sf_project::Project, made: Vec<Made>) -> Vec<String> 
     let list = &mut project.scenes[0].voice_overs;
     let mut ids = vec![];
     for m in made {
-        let vo = VoiceOver::spoken(m.source_ms, m.duration_ms, m.file_name, &m.text, &m.voice);
+        let mut vo = VoiceOver::spoken(m.at.source_ms, m.duration_ms, m.file_name, &m.text, &m.voice);
+        m.at.apply(&mut vo);
         match m.replaces.and_then(|id| list.iter_mut().find(|v| v.id == id)) {
             Some(old) => {
                 old.file_name = vo.file_name;
@@ -321,7 +323,7 @@ mod tests {
     use sf_project::v4::{Slice, VoiceOver};
 
     fn made(file: &str, replaces: Option<&str>) -> Made {
-        Made { file_name: file.into(), duration_ms: 900.0, text: "Hello there".into(), voice: "am_michael".into(), replaces: replaces.map(str::to_string), source_ms: 420.0 }
+        Made { file_name: file.into(), duration_ms: 900.0, text: "Hello there".into(), voice: "am_michael".into(), replaces: replaces.map(str::to_string), at: VoiceAnchor { source_ms: 420.0, card: None } }
     }
 
     #[test]
@@ -342,7 +344,7 @@ mod tests {
         p.scenes[0].voice_overs.iter_mut().find(|v| v.id == id).unwrap().boost_db = 6.0;
         let mut again = made("n2.wav", Some(&id));
         again.voice = "af_heart".into();
-        again.source_ms = 0.0;
+        again.at.source_ms = 0.0;
         assert_eq!(place(&mut p, vec![again]), vec![id.clone()]);
         let t = p.scenes[0].voice_overs.iter().find(|v| v.id == id).unwrap();
         assert_eq!((t.file_name.as_str(), t.source_start_ms, t.boost_db, t.spoken_voice()), ("n2.wav", 420.0, 6.0, Some("af_heart")));

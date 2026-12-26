@@ -1113,8 +1113,8 @@ fn voice_over_item_ui(ed: &mut Editor, ui: &mut egui::Ui) {
             ed.split_voice_over(&id, t);
         }
         if ui.button("Move to playhead").clicked() {
-            let src = ed.session.timeline.output_to_source(ed.playhead_ms).unwrap_or(0.0);
-            ed.edit_voice_over(&id, move |v| v.source_start_ms = src);
+            let at = ed.voice_anchor(ed.playhead_ms);
+            ed.edit_voice_over(&id, move |v| at.clone().apply(v));
         }
         if ui.button("Delete").clicked() {
             ed.delete_selected();
@@ -1217,7 +1217,7 @@ fn spoken_take_ui(ed: &mut Editor, ui: &mut egui::Ui, id: &str) {
     let Some(take) = ed.session.pkg.project.scenes[0].voice_overs.iter().find(|v| v.id == id) else { return };
     let Some(voice) = take.spoken_voice().map(str::to_string) else { return };
     let text = take.source.get("text").and_then(|t| t.as_str()).unwrap_or_default().to_string();
-    let source_ms = take.source_start_ms;
+    let at = sf_engine::audio::VoiceAnchor::of(take);
     ui.add_space(8.0);
     widgets::title(ui, "AI voice");
     let busy = ed.narration.working().is_some();
@@ -1244,7 +1244,7 @@ fn spoken_take_ui(ed: &mut Editor, ui: &mut egui::Ui, id: &str) {
         });
     }
     if let Some((voice, text)) = read {
-        let req = crate::narration::TakeRequest { text, voice, speed, language, replaces: Some(id.to_string()), source_ms };
+        let req = crate::narration::TakeRequest { text, voice, speed, language, replaces: Some(id.to_string()), at };
         ed.narration.read(ed.path.clone(), vec![req]);
     }
     // a download it waits for shows under Narration → Voice model
@@ -1952,8 +1952,8 @@ fn narration_ui(ed: &mut Editor, ui: &mut egui::Ui) {
     ui.add_enabled_ui(can, |ui| {
         let tip = "Read the script into a voice-over take starting at the playhead";
         if widgets::accent_button(ui, &format!("Add at {}", crate::editor::fmt_clock(at))).on_hover_text(tip).clicked() {
-            let source_ms = ed.session.timeline.output_to_source(at).unwrap_or(0.0);
-            let req = crate::narration::TakeRequest { text: ed.narration.draft.trim().to_string(), voice: voice.clone(), speed, language: language.clone(), replaces: None, source_ms };
+            let at = ed.voice_anchor(at);
+            let req = crate::narration::TakeRequest { text: ed.narration.draft.trim().to_string(), voice: voice.clone(), speed, language: language.clone(), replaces: None, at };
             ed.narration.read(ed.path.clone(), vec![req]);
         }
     });
@@ -1962,10 +1962,10 @@ fn narration_ui(ed: &mut Editor, ui: &mut egui::Ui) {
     }
 
     // ── takes already read ──
-    let takes: Vec<(String, String, String, f64)> = ed.session.pkg.project.scenes[0]
+    let takes: Vec<(String, String, String, sf_engine::audio::VoiceAnchor)> = ed.session.pkg.project.scenes[0]
         .voice_overs
         .iter()
-        .filter_map(|v| Some((v.id.clone(), v.spoken_voice()?.to_string(), v.source.get("text")?.as_str()?.to_string(), v.source_start_ms)))
+        .filter_map(|v| Some((v.id.clone(), v.spoken_voice()?.to_string(), v.source.get("text")?.as_str()?.to_string(), sf_engine::audio::VoiceAnchor::of(v))))
         .collect();
     if !takes.is_empty() {
         widgets::title(ui, "Narration takes");
@@ -1981,7 +1981,7 @@ fn narration_ui(ed: &mut Editor, ui: &mut egui::Ui) {
         });
         ui.add_enabled_ui(work.is_none(), |ui| {
             if widgets::secondary_button(ui, &format!("Read all with {name}")).on_hover_text("Read every narration take again with this voice and speed, in the same places").clicked() {
-                let reqs = takes.into_iter().map(|(id, _, text, source_ms)| crate::narration::TakeRequest { text, voice: voice.clone(), speed, language: language.clone(), replaces: Some(id), source_ms }).collect();
+                let reqs = takes.into_iter().map(|(id, _, text, at)| crate::narration::TakeRequest { text, voice: voice.clone(), speed, language: language.clone(), replaces: Some(id), at }).collect();
                 ed.narration.read(ed.path.clone(), reqs);
             }
         });

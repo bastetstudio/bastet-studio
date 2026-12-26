@@ -726,7 +726,7 @@ impl Workspace {
         let mut pauses = vec![];
         let mut prev_end: Option<f64> = None;
         for w in &self.words {
-            let (Some(a), Some(b)) = (tl.source_to_output(w.start_ms), tl.source_to_output((w.end_ms - 0.5).max(w.start_ms)).map(|b| b + 0.5)) else { continue };
+            let (Some(a), Some(b)) = (tl.caption_to_output(w.start_ms).map(|(_, t)| t), tl.caption_to_output((w.end_ms - 0.5).max(w.start_ms)).map(|(_, b)| b + 0.5)) else { continue };
             if b < from || a > to {
                 continue;
             }
