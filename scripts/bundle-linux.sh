@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Linux packages: target/ScreenForge-<version>-linux-x86_64.tar.gz (portable folder) and
-# target/screenforge_<version>_amd64.deb (installs to /opt/screenforge with a `screenforge`
+# Linux packages: target/bastet-studio-<version>-linux-x86_64.tar.gz (portable folder) and
+# target/bastet-studio_<version>_amd64.deb (installs to /opt/screenforge with a `screenforge`
 # command, desktop entry and icon). Both carry a static ffmpeg + ffprobe next to the executable
 # (scripts/fetch-ffmpeg.sh picks a build that includes the X11 grabber), so neither needs the
 # distro's ffmpeg.
@@ -53,7 +53,7 @@ session at the login screen; GNOME 49 and later have none, so install an X11 des
 Xfce (sudo apt install xfce4 xserver-xorg) and log in to "Xfce Session".
 Editing and exporting existing projects work everywhere.
 TXT
-TAR="target/ScreenForge-$VERSION-linux-$ARCH.tar.gz"
+TAR="target/bastet-studio-$VERSION-linux-$ARCH.tar.gz"
 tar -C target/linux -czf "$TAR" ScreenForge
 
 # .deb
@@ -82,9 +82,9 @@ Description: Screen recorder and timeline editor
  backgrounds, music and a separate audio track. Projects are saved as
  .screenforge packages; Screen Studio projects can be imported.
 CTRL
-DEB="target/screenforge_${VERSION}_${ARCH_DEB}.deb"
+DEB="target/bastet-studio_${VERSION}_${ARCH_DEB}.deb"
 dpkg-deb -Zxz --root-owner-group --build "$ROOT" "$DEB" >/dev/null
-# stable names so releases/latest/download/... always points at the newest build
+# fixed names: the app's updater and dl.screenforge.studio/latest/ look for exactly these
 cp "$TAR" target/ScreenForge-linux-x86_64.tar.gz
 cp "$DEB" target/screenforge_amd64.deb
 echo "$TAR"

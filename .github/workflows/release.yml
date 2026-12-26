@@ -106,11 +106,10 @@ jobs:
           xcrun stapler staple "${{ steps.dmg.outputs.path }}"
           xcrun stapler staple target/ScreenForge.app
           spctl -a -t open --context context:primary-signature -v "${{ steps.dmg.outputs.path }}" || true
-      - name: Zip app and add stable-named copies (dl.screenforge.studio/latest/ScreenForge.dmg)
+      - name: Zip app and add the fixed-name copies the updater and dl.screenforge.studio/latest/ use
         run: |
-          cd target
-          ditto -c -k --keepParent ScreenForge.app ScreenForge-macOS.zip
-          cp ScreenForge-*.dmg ScreenForge.dmg
+          ditto -c -k --keepParent target/ScreenForge.app target/ScreenForge-macOS.zip
+          cp "${{ steps.dmg.outputs.path }}" target/ScreenForge.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -178,8 +177,10 @@ jobs:
         with:
           name: linux
           path: |
-            target/screenforge_*.deb
-            target/ScreenForge-*linux*.tar.gz
+            target/bastet-studio_*.deb
+            target/screenforge_amd64.deb
+            target/bastet-studio-*-linux-*.tar.gz
+            target/ScreenForge-linux-x86_64.tar.gz
 
   windows:
     name: Build Windows package
@@ -283,9 +284,9 @@ jobs:
         with:
           name: windows
           path: |
-            target/ScreenForge-*-windows-*.zip
+            target/bastet-studio-*-windows-*.zip
             target/ScreenForge-windows-x86_64.zip
-            target/ScreenForge-*-windows-*-setup.exe
+            target/bastet-studio-*-windows-*-setup.exe
             target/ScreenForge-windows-x86_64-setup.exe
 
   linux-publish:

@@ -17,8 +17,8 @@ VER=${TAG#v}
 [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be vX.Y.Z, got $TAG" >&2; exit 1; }
 : "${HOMEBREW_TAP_TOKEN:?HOMEBREW_TAP_TOKEN is not set}"
 
-MAC_FILE="$DIR/ScreenForge-$VER.dmg"
-LINUX_FILE="$DIR/ScreenForge-$VER-linux-x86_64.tar.gz"
+MAC_FILE="$DIR/bastet-studio-$VER-macos-arm64.dmg"
+LINUX_FILE="$DIR/bastet-studio-$VER-linux-x86_64.tar.gz"
 [ -f "$MAC_FILE" ] || { echo "missing $MAC_FILE" >&2; exit 1; }
 [ -f "$LINUX_FILE" ] || { echo "missing $LINUX_FILE" >&2; exit 1; }
 
@@ -52,6 +52,9 @@ if ! grep -q 'MacOS/bs"' "$CASK"; then
   perl -0pi -e 's|\n    # `sf` is also the Salesforce CLI[^\n]*||; s|\n    binary "#\{appdir\}/ScreenForge.app/Contents/MacOS/sf", target: "screenforge-cli"\n|\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs"\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs", target: "screenforge"\n    binary "#{appdir}/ScreenForge.app/Contents/MacOS/bs", target: "screenforge-cli"\n|; s|\n    binary "ScreenForge/sf", target: "screenforge-cli"\n|\n    binary "ScreenForge/bs"\n    binary "ScreenForge/bs", target: "screenforge-cli"\n|' "$CASK"
   [ "$(grep -cE '^    binary ".*/bs"' "$CASK")" = 5 ] || { echo "could not link bs in the cask" >&2; exit 1; }
 fi
+# Releases up to 0.1.76 had ScreenForge in the file names. Changed once; later bumps leave it.
+perl -pi -e 's|/ScreenForge-#\{version\}\.dmg"|/bastet-studio-#{version}-macos-arm64.dmg"|; s|/ScreenForge-#\{version\}-linux-|/bastet-studio-#{version}-linux-|' "$CASK"
+[ "$(grep -cF -e '/v#{version}/bastet-studio-#{version}-macos-arm64.dmg"' -e '/v#{version}/bastet-studio-#{version}-linux-x86_64.tar.gz"' "$CASK")" = 2 ] || { echo "unexpected download addresses in the cask" >&2; exit 1; }
 perl -pi -e "s/^  version \".*\"/  version \"$VER\"/; s/(arm: +)\"[0-9a-f]{64}\"/\${1}\"$MAC\"/; s/(x86_64_linux: +)\"[0-9a-f]{64}\"/\${1}\"$LINUX\"/" "$CASK"
 grep -q "version \"$VER\"" "$CASK"
 grep -q "$MAC" "$CASK"

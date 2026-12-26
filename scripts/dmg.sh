@@ -1,9 +1,9 @@
 #!/bin/sh
-# Create target/ScreenForge-<version>.dmg from target/ScreenForge.app (run scripts/bundle.sh first).
+# Create target/bastet-studio-<version>-macos-<arch>.dmg from target/ScreenForge.app (run scripts/bundle.sh first).
 set -e
 cd "$(dirname "$0")/.."
 VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
-OUT="target/ScreenForge-$VERSION.dmg"
+OUT="target/bastet-studio-$VERSION-macos-$(uname -m).dmg"   # the build is for this Mac's chip
 STAGE=target/dmg-stage
 rm -rf "$STAGE" "$OUT"; mkdir -p "$STAGE"
 cp -R target/ScreenForge.app "$STAGE/"

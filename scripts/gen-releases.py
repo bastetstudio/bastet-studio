@@ -149,8 +149,14 @@ STYLE = """<style>
 </style>
 """
 
-# the release files worth offering, by platform (versioned names)
-DOWNLOADS = [("macOS", re.compile(r"^ScreenForge-[\d.]+\.dmg$")), ("Windows installer", re.compile(r"^ScreenForge-[\d.]+-windows-.*-setup\.exe$")), ("Windows .zip", re.compile(r"^ScreenForge-[\d.]+-windows-.*\.zip$")), ("Linux .deb", re.compile(r"^screenforge_[\d.]+_.*\.deb$")), ("Linux .tar.gz", re.compile(r"^ScreenForge-[\d.]+-linux-.*\.tar\.gz$"))]
+# the release files worth offering, by platform (versioned names; ScreenForge up to 0.1.76)
+DOWNLOADS = [
+    ("macOS", re.compile(r"^(ScreenForge-[\d.]+|bastet-studio-[\d.]+-macos-.*)\.dmg$")),
+    ("Windows installer", re.compile(r"^(ScreenForge|bastet-studio)-[\d.]+-windows-.*-setup\.exe$")),
+    ("Windows .zip", re.compile(r"^(ScreenForge|bastet-studio)-[\d.]+-windows-.*\.zip$")),
+    ("Linux .deb", re.compile(r"^(screenforge|bastet-studio)_[\d.]+_.*\.deb$")),
+    ("Linux .tar.gz", re.compile(r"^(ScreenForge|bastet-studio)-[\d.]+-linux-.*\.tar\.gz$")),
+]
 
 
 def downloads(r):

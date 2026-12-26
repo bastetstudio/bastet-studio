@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Windows packages:
-#   target/ScreenForge-<version>-windows-x86_64-setup.exe   installer (Inno Setup: per-user, Start
+#   target/bastet-studio-<version>-windows-x86_64-setup.exe installer (Inno Setup: per-user, Start
 #                                                          menu, uninstaller, .screenforge association)
-#   target/ScreenForge-<version>-windows-x86_64.zip         portable folder
+#   target/bastet-studio-<version>-windows-x86_64.zip       portable folder
 # Both carry screenforge.exe, a static ffmpeg + ffprobe (scripts/fetch-ffmpeg.sh) and the bundled
 # assets. Runs under Git Bash / MSYS on Windows (and on the GitHub windows runners, which ship
 # Inno Setup). Without ISCC on the machine only the zip is built.
@@ -38,14 +38,14 @@ cursor, clicks and keystrokes are recorded separately so the editor can smooth a
 Windows SmartScreen may warn about an unsigned download: choose "More info" → "Run anyway".
 TXT
 
-ZIP="target/ScreenForge-$VERSION-windows-$ARCH.zip"
+ZIP="target/bastet-studio-$VERSION-windows-$ARCH.zip"
 rm -f "$ZIP"
 if command -v 7z >/dev/null 2>&1; then
   (cd target/windows && 7z a -tzip -mx=7 "../../$ZIP" ScreenForge >/dev/null)
 else
   powershell.exe -NoProfile -Command "Compress-Archive -Path 'target/windows/ScreenForge' -DestinationPath '$ZIP' -CompressionLevel Optimal -Force"
 fi
-# stable name so releases/latest/download/... always points at the newest build
+# fixed names: the app's updater and dl.screenforge.studio/latest/ look for exactly these
 cp "$ZIP" "target/ScreenForge-windows-$ARCH.zip"
 echo "$ZIP"
 
@@ -55,7 +55,7 @@ for c in "$ISCC" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "$LOCALAPPDATA/P
   [ -n "$c" ] && [ -x "$c" ] && ISCC=$c && break
 done
 if [ -n "$ISCC" ] && [ -x "$ISCC" ]; then
-  SETUP="target/ScreenForge-$VERSION-windows-$ARCH-setup.exe"
+  SETUP="target/bastet-studio-$VERSION-windows-$ARCH-setup.exe"
   SIGNARGS=()
   if [ -n "${SF_SIGNTOOL:-}" ]; then
     # The signtool command line lives in the .iss (SignTool= directive, same invocation as

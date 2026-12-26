@@ -7,7 +7,10 @@
 # Layout of the bucket:
 #   v0.1.64/<file>          every file of the release, as built; only the newest DL_KEEP
 #                           (default 3) versions are kept, older ones are deleted
-#   latest/<stable name>    ScreenForge.dmg, ScreenForge-macOS.zip, ... (copies of the newest)
+#   latest/<fixed name>     ScreenForge.dmg, ScreenForge-macOS.zip, ... (copies of the newest)
+#                           The fixed names keep the product's first name: installed copies look
+#                           for them when they update, and links point at them. A browser saves
+#                           them under the versioned name (Content-Disposition).
 #   latest.json             the newest release, in the shape of GitHub's releases/latest API
 #                           (tag_name, html_url, published_at, assets[name,size,digest,
 #                           browser_download_url]); read by the app's updater and download.html
@@ -39,21 +42,39 @@ shopt -s nullglob
 files=("$DIR"/*)
 [ ${#files[@]} -gt 0 ] || { echo "no files in $DIR" >&2; exit 1; }
 
+# the name a browser saves a fixed-name file under; empty for the versioned files
+VER=${TAG#v}
+saved_name() {
+  case "$1" in
+    ScreenForge.dmg) echo "bastet-studio-$VER-macos-arm64.dmg" ;;
+    ScreenForge-macOS.zip) echo "bastet-studio-$VER-macos-arm64.zip" ;;
+    ScreenForge-linux-x86_64.tar.gz) echo "bastet-studio-$VER-linux-x86_64.tar.gz" ;;
+    screenforge_amd64.deb) echo "bastet-studio_${VER}_amd64.deb" ;;
+    ScreenForge-windows-x86_64-setup.exe) echo "bastet-studio-$VER-windows-x86_64-setup.exe" ;;
+    ScreenForge-windows-x86_64.zip) echo "bastet-studio-$VER-windows-x86_64.zip" ;;
+  esac
+}
+# upload <file> <key> <cache-control>
+upload() {
+  local saved args=()
+  saved=$(saved_name "$(basename "$1")")
+  [ -z "$saved" ] || args=(--content-disposition "attachment; filename=\"$saved\"")
+  "${S3[@]}" cp "$1" "s3://$BUCKET/$2" --cache-control "$3" ${args[@]+"${args[@]}"} --only-show-errors
+  echo "uploaded $2"
+}
+
 for f in "${files[@]}"; do
-  "${S3[@]}" cp "$f" "s3://$BUCKET/$TAG/$(basename "$f")" --cache-control "$FOREVER" --only-show-errors
-  echo "uploaded $TAG/$(basename "$f")"
+  upload "$f" "$TAG/$(basename "$f")" "$FOREVER"
 done
 
 [ "$LATEST" = 1 ] || exit 0
 
-# the stable names (no version in them) are the ones latest/ and the updater use
-stable='^(ScreenForge\.dmg|ScreenForge-macOS\.zip|ScreenForge-linux-x86_64\.tar\.gz|screenforge_amd64\.deb|ScreenForge-windows-x86_64(-setup\.exe|\.zip))$'
+# the fixed names (no version in them) also go to latest/
 assets=()
 for f in "${files[@]}"; do
   name=$(basename "$f")
-  if [[ $name =~ $stable ]]; then
-    "${S3[@]}" cp "$f" "s3://$BUCKET/latest/$name" --cache-control "$FRESH" --only-show-errors
-    echo "uploaded latest/$name"
+  if [ -n "$(saved_name "$name")" ]; then
+    upload "$f" "latest/$name" "$FRESH"
   fi
   size=$(wc -c < "$f" | tr -d ' ')
   sum=$( (command -v sha256sum >/dev/null && sha256sum "$f" || shasum -a 256 "$f") | cut -d' ' -f1)
