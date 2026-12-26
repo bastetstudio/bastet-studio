@@ -865,6 +865,33 @@ fn transitions_blend_the_last_frame_after_a_cut() {
 }
 
 #[test]
+fn narration_on_a_closing_card_has_its_captions_on_it() {
+    let Some(gpu) = gpu() else { return };
+    let f = fixture(false);
+    let items = vec![TranscriptItem::new(0, 0.0, 400.0, "Try"), TranscriptItem::new(1, 400.0, 900.0, "it.")];
+    let gen = Generator { kind: "whisper".into(), model: None, language: Some("en".into()), prompt: None, extra: Default::default() };
+    TranscriptFile::voice_over("take.wav", gen, items).save(&f.project).unwrap();
+    let mut pkg = ProjectPackage::open(&f.project).unwrap();
+    let scene = &mut pkg.project.scenes[0];
+    // the end trimmed off, then a closing card with a take 0.5 s into it
+    scene.slices = vec![Slice::new(0.0, 2000.0), Slice::card(2000.0, 2000.0)];
+    let mut take = sf_project::v4::VoiceOver::microphone(0.0, 1000.0, "take.wav");
+    sf_engine::audio::VoiceAnchor::at_output(&scene.slices, &sf_engine::timeline::Timeline::from_slices(&scene.slices), 2500.0).apply(&mut take);
+    scene.voice_overs.push(take);
+    pkg.save().unwrap();
+
+    let mut session = Session::open(&f.project, gpu.clone()).unwrap();
+    let mut comp = Compositor::new(gpu);
+    let mut caption = |at: f64| {
+        let (w, h, on) = render_with(&mut session, &mut comp, at, |c| c.enable_transcript = true);
+        let (_, _, off) = render_with(&mut session, &mut comp, at, |c| c.enable_transcript = false);
+        band_diff(&on, &off, w, h, 0.75, 1.0)
+    };
+    assert!(caption(2700.0) > 3.0, "the caption shows while the take plays");
+    assert!(caption(2200.0) < 0.1, "not before it");
+}
+
+#[test]
 fn title_cards_show_only_their_fill_then_hand_over_to_the_recording() {
     let Some(gpu) = gpu() else { return };
     let f = fixture(false);
