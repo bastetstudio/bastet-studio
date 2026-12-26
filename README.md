@@ -79,7 +79,7 @@ version is in the [changelog](https://bastet.studio/changelog/); the website is
 [bastet.studio](https://bastet.studio).
 
 **Linux (x86_64):** [.deb](https://dl.screenforge.studio/latest/screenforge_amd64.deb)
-(`sudo apt install ./screenforge_amd64.deb`) or a portable
+(`sudo apt install ./bastet-studio_*_amd64.deb`) or a portable
 [.tar.gz](https://dl.screenforge.studio/latest/ScreenForge-linux-x86_64.tar.gz).
 ffmpeg is included. Editing and exporting work everywhere; system audio and typing-caret zooms
 are macOS-only.

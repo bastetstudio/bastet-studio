@@ -315,14 +315,14 @@ Download .deb Download .tar.gz Debian / Ubuntu: .deb · other distros: .tar.gz
 
 ## Install
 
-- Step 1Install the packageFrom the folder you downloaded to, run `sudo apt install ./screenforge_amd64.deb`, or open it in your software center. ffmpeg comes bundled; nothing else to install.
+- Step 1Install the packageFrom the folder you downloaded to, run `sudo apt install ./bastet-studio_*_amd64.deb`, or open it in your software center. ffmpeg comes bundled; nothing else to install.
 - Step 2Share your screenRecording works on X11 and Wayland. On Wayland (GNOME, KDE Plasma) your first recording opens the system's "Share your screen" dialog: pick your screen and click Share. Bastet Studio remembers the choice and only asks again for a different monitor. To record a window, pick it on the dialog's Window tab. On Wayland the cursor is part of the video and clicks and keystrokes are not recorded, so automatic zooms and cursor effects are not available there yet.
 - Step 3LaunchOpen Bastet Studio from your app menu, or run `screenforge` in a terminal. System audio recording is not available on Linux yet; the microphone works.
 
 ```
-$ sudo apt install ./screenforge_amd64.deb   # Debian / Ubuntu
+$ sudo apt install ./bastet-studio_*_amd64.deb   # Debian / Ubuntu
 $ brew install bastetstudio/tap/bastet-studio   # Homebrew on Linux
-$ tar xzf ScreenForge-linux-x86_64.tar.gz && ./ScreenForge/screenforge   # other distros
+$ tar xzf bastet-studio-*-linux-x86_64.tar.gz && ./ScreenForge/screenforge   # other distros
 $ systemctl --user restart xdg-desktop-portal   # Wayland: no "Share your screen" dialog? restart the portal
 ```
 

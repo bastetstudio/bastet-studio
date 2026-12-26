@@ -46,7 +46,7 @@ echo "→ DMG + zip"
 DMG=$(VERSION="$VERSION" ./scripts/dmg.sh)
 xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait >/dev/null
 xcrun stapler staple "$DMG"
-ZIP="target/ScreenForge-$VERSION-macOS.zip"
+ZIP="target/bastet-studio-$VERSION-macos-$(uname -m).zip"
 ditto -c -k --keepParent target/ScreenForge.app "$ZIP"
 # stable names so https://github.com/<repo>/releases/latest/download/ScreenForge.dmg always works
 cp "$DMG" target/ScreenForge.dmg && cp "$ZIP" target/ScreenForge-macOS.zip
@@ -54,5 +54,5 @@ cp "$DMG" target/ScreenForge.dmg && cp "$ZIP" target/ScreenForge-macOS.zip
 echo "→ Tag + GitHub release v$VERSION"
 git tag -f "v$VERSION" && git push -q origin main "v$VERSION"
 NOTES=$(git log --format='- %s' "$(git describe --tags --abbrev=0 "v$VERSION^" 2>/dev/null || git rev-list --max-parents=0 HEAD)..v$VERSION" | grep -v "^- Release " | head -40)
-gh release create "v$VERSION" "$DMG" "$ZIP" target/ScreenForge.dmg target/ScreenForge-macOS.zip -R "$REPO" $DRAFT --title "ScreenForge $VERSION" --notes "$NOTES"
+gh release create "v$VERSION" "$DMG" "$ZIP" target/ScreenForge.dmg target/ScreenForge-macOS.zip -R "$REPO" $DRAFT --title "Bastet Studio v$VERSION" --notes "$NOTES"
 echo "  https://github.com/$REPO/releases/tag/v$VERSION"
