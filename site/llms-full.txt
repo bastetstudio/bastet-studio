@@ -118,7 +118,7 @@ Set the recording on a wallpaper, your desktop's own, a gradient or an Unsplash 
 
 Already work with Claude Code or Cursor? The same tools are open to your own agent: it can record your screen and edit the result. Everything runs on your computer, and editing with your own agent uses none of Bastet Studio’s AI credits.
 
-Recorded, edited and exported by Claude Code through Bastet Studio, while it rebuilt this page. Nobody touched the timeline. Watch the full 47-second version
+A real Claude Code session, sped up: one request and a script in, a narrated 50-second video out, made with Bastet Studio. Nobody touched the timeline. Watch the finished video (music: “Electronic Progressive Piano” by Sevennotes, CC BY 3.0)
 
 Record
 
@@ -142,7 +142,7 @@ Templates
 
 ### Nothing to record? Still a video
 
-Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; Bastet Studio lays them out, narrates and captions them.
+Explainers, how-tos and announcements start from a template. Your agent writes the hook and the beats; Bastet Studio lays them out, narrates and captions them. Open the examples
 
 Works with Claude Code, Cursor, VS Code, Codex and any MCP client, on macOS and Linux today. Set up your agent
 
