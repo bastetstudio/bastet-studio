@@ -6,7 +6,7 @@ ships with the [Bastet Studio](https://bastet.studio) app, and adds a skill that
 agent how to record and edit. Everything runs on your computer, and Bastet Studio spends no AI
 tokens of its own.
 
-You need Bastet Studio 0.1.66 or later, installed on macOS from
+You need Bastet Studio 0.1.76 or later, installed on macOS from
 [bastet.studio](https://bastet.studio) or with `brew install bastetstudio/tap/bastet-studio`
 (macOS and Linux).
 
@@ -27,8 +27,8 @@ Then install the plugin:
 Or the server alone, without the skill:
 
 ```sh
-claude mcp add screenforge -- screenforge-cli mcp     # Homebrew or .deb
-claude mcp add screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mcp
+claude mcp add screenforge -- bs mcp     # Homebrew or .deb
+claude mcp add screenforge -- /Applications/ScreenForge.app/Contents/MacOS/bs mcp
 ```
 
 ## Codex and Copilot CLI
@@ -44,7 +44,7 @@ The Bastet Studio app sets these up for you: open Settings → AI agents. Any ot
 start the server as a local stdio command:
 
 ```json
-{ "mcpServers": { "screenforge": { "command": "/Applications/ScreenForge.app/Contents/MacOS/sf", "args": ["mcp"] } } }
+{ "mcpServers": { "screenforge": { "command": "/Applications/ScreenForge.app/Contents/MacOS/bs", "args": ["mcp"] } } }
 ```
 
 ## Try

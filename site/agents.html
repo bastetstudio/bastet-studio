@@ -539,19 +539,19 @@ gtag('config', 'G-ZYRJDJ736V');
 <pre><code>/plugin marketplace add bastetstudio/bastet-plugins</code></pre>
   <p>Then install the plugin:</p>
 <pre><code>/plugin install screenforge@screenforge</code></pre>
-  <p id="brew">With Homebrew (macOS and Linux), the tool is on your PATH as <code>screenforge-cli</code>:</p>
+  <p id="brew">With Homebrew (macOS and Linux), the tool is on your PATH as <code>bs</code>:</p>
 <pre><code><span class="p">$ </span>brew install bastetstudio/tap/bastet-studio</code></pre>
   <p>To add only the server, without the skill, run this in a terminal. On macOS, with the app in Applications:</p>
-<pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mcp</code></pre>
+<pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/bs mcp</code></pre>
   <p>With Homebrew or Linux .deb:</p>
-<pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- screenforge-cli mcp</code></pre>
+<pre><code><span class="p">$ </span>claude mcp add --scope user screenforge -- bs mcp</code></pre>
   <p>The plugin’s source is on <a href="https://github.com/bastetstudio/bastet-plugins" rel="noopener">GitHub</a>.</p>
 
   <h2><span class="n">02</span>Cursor and VS Code</h2>
   <p>These buttons open the editor’s install prompt for a Mac with Bastet Studio in Applications. On Linux, or with the app somewhere else, use the gear menu’s <i class="hl">AI agents</i> section, which fills in the right path.</p>
   <div class="cta">
-    <a class="go" href="cursor://anysphere.cursor-deeplink/mcp/install?name=screenforge&amp;config=eyJjb21tYW5kIjoiL0FwcGxpY2F0aW9ucy9TY3JlZW5Gb3JnZS5hcHAvQ29udGVudHMvTWFjT1Mvc2YiLCJhcmdzIjpbIm1jcCJdfQ%3D%3D">Add to Cursor</a>
-    <a class="alt" href="vscode:mcp/install?%7B%22name%22%3A%22screenforge%22%2C%22command%22%3A%22%2FApplications%2FScreenForge.app%2FContents%2FMacOS%2Fsf%22%2C%22args%22%3A%5B%22mcp%22%5D%7D">Add to VS Code</a>
+    <a class="go" href="cursor://anysphere.cursor-deeplink/mcp/install?name=screenforge&amp;config=eyJjb21tYW5kIjoiL0FwcGxpY2F0aW9ucy9TY3JlZW5Gb3JnZS5hcHAvQ29udGVudHMvTWFjT1MvYnMiLCJhcmdzIjpbIm1jcCJdfQ%3D%3D">Add to Cursor</a>
+    <a class="alt" href="vscode:mcp/install?%7B%22name%22%3A%22screenforge%22%2C%22command%22%3A%22%2FApplications%2FScreenForge.app%2FContents%2FMacOS%2Fbs%22%2C%22args%22%3A%5B%22mcp%22%5D%7D">Add to VS Code</a>
   </div>
 
   <h2><span class="n">03</span>Any other MCP client</h2>
@@ -559,12 +559,12 @@ gtag('config', 'G-ZYRJDJ736V');
 <pre><code>{
   "mcpServers": {
     "screenforge": {
-      "command": "/Applications/ScreenForge.app/Contents/MacOS/sf",
+      "command": "/Applications/ScreenForge.app/Contents/MacOS/bs",
       "args": ["mcp"]
     }
   }
 }</code></pre>
-  <p>On Linux, the command is <code>screenforge-cli</code> after installing the .deb, or <code>sf</code> in the folder you unpacked.</p>
+  <p>On Linux, the command is <code>bs</code> after installing the .deb, or the <code>bs</code> file in the folder you unpacked.</p>
 
   <h2><span class="n">04</span>What your agent can do</h2>
   <ul>

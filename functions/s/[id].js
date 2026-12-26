@@ -196,6 +196,8 @@ async function render(id) {
     if (r.status === 404) return notFound();
     if (!r.ok) return new Response("This video could not be loaded. Try again in a moment.", { status: 502, headers: { "strict-transport-security": HSTS } });
     s = await r.json();
+    // links made before the rename name the old domain; every page here gives the new one
+    s.url = `https://bastet.studio/s/${id}`;
   } catch {
     return new Response("This video could not be loaded. Try again in a moment.", { status: 502, headers: { "strict-transport-security": HSTS } });
   }
