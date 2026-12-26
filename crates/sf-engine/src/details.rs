@@ -60,7 +60,7 @@ impl Details {
 /// The words said between `start` and `end` of the edited timeline, in order, as plain text.
 /// `words` are in source time; words in cut parts are left out.
 pub fn transcript_text(words: &[Word], timeline: &Timeline, start: f64, end: f64) -> String {
-    let mut placed: Vec<(f64, &str)> = words.iter().filter_map(|w| timeline.source_to_output(w.start_ms).filter(|t| *t >= start && *t < end).map(|t| (t, w.text.trim()))).filter(|(_, t)| !t.is_empty()).collect();
+    let mut placed: Vec<(f64, &str)> = words.iter().filter_map(|w| timeline.caption_to_output(w.start_ms).map(|(_, t)| t).filter(|t| *t >= start && *t < end).map(|t| (t, w.text.trim()))).filter(|(_, t)| !t.is_empty()).collect();
     placed.sort_by(|a, b| a.0.total_cmp(&b.0));
     placed.iter().map(|(_, t)| *t).collect::<Vec<_>>().join(" ")
 }

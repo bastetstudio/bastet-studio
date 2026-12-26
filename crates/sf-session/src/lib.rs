@@ -591,7 +591,8 @@ impl Session {
         self.visuals.push_layers(&self.gpu, &package, &active, output_ms, out.width, out.height, self.decode_max_width, &mut layers);
 
         // ── captions and shortcut labels, above everything ──
-        self.captions.push_layer(&self.pkg, &self.gpu, source_ms, out.width, out.height, &mut layers);
+        let caption_ms = self.timeline.output_to_caption(output_ms).unwrap_or(source_ms);
+        self.captions.push_layer(&self.pkg, &self.gpu, caption_ms, out.width, out.height, &mut layers);
         self.shortcuts.push_layer(&self.pkg, &self.gpu, source_ms, out.width, out.height, &mut layers);
 
         let mut desc = FrameDesc::new(out.width, out.height, self.background_layer(), layers);
@@ -599,8 +600,8 @@ impl Session {
         Ok(desc)
     }
 
-    /// A frame of the title card `index`: its background and the titles over it, no
-    /// recording, camera, cursor or captions.
+    /// A frame of the title card `index`: its background, the titles over it and the
+    /// captions of narration said on it; no recording, camera or cursor.
     fn card_frame(&mut self, output_ms: f64, index: usize, out: OutputSize) -> FrameDesc {
         // the clip after the card starts like after a seek (springs snap into place)
         self.last_output_ms = None;
@@ -614,6 +615,9 @@ impl Session {
         let mut layers = vec![];
         let package = self.pkg.path.clone();
         self.visuals.push_layers(&self.gpu, &package, &active, output_ms, out.width, out.height, self.decode_max_width, &mut layers);
+        if let Some(caption_ms) = self.timeline.output_to_caption(output_ms) {
+            self.captions.push_layer(&self.pkg, &self.gpu, caption_ms, out.width, out.height, &mut layers);
+        }
         let mut desc = FrameDesc::new(out.width, out.height, background, layers);
         self.add_transition(&mut desc, output_ms);
         desc

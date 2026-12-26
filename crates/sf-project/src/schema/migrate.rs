@@ -360,6 +360,7 @@ fn migrate_voice_over(v: &Value) -> Option<v4::VoiceOver> {
         file_offset_ms: 0.0,
         boost_db: 0.0,
         layer: 0,
+        card: None,
         extra: Extra::new(),
     })
 }

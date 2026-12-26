@@ -3,6 +3,7 @@
 //! [`crate::tools`].
 
 use serde_json::{json, Value};
+use sf_engine::audio::VoiceAnchor;
 use sf_engine::timeline::Timeline;
 use sf_project::schema::common::Rect;
 use sf_project::v4::{Layout, Mask};
@@ -475,7 +476,7 @@ impl Workspace {
         }
         if let Some(v) = scene.voice_overs.iter_mut().find(|v| v.id == id) {
             if let Some(s) = start {
-                v.source_start_ms = tl.output_to_source(s.clamp(0.0, tl.duration_ms())).ok_or("start is outside the video")?;
+                VoiceAnchor::at_output(&scene.slices, &tl, s.clamp(0.0, tl.duration_ms())).apply(v);
             }
             if let Some(vol) = volume {
                 v.volume = vol;
@@ -635,7 +636,7 @@ impl Workspace {
         let take = self.project.scenes[0].voice_overs.iter().find(|v| v.id == id).ok_or_else(|| format!("no voice-over {id}"))?;
         let old_voice = take.spoken_voice().ok_or("that take was recorded with a microphone, not read by an AI voice; only narration takes can be read again")?.to_string();
         let old_text = take.source.get("text").and_then(Value::as_str).unwrap_or_default().to_string();
-        let source = take.source_start_ms;
+        let anchor = VoiceAnchor::of(take);
         let text = input.get("text").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
         let asked_voice = input.get("voice").and_then(Value::as_str);
         let speed = opt_num(input, "speed")?;
@@ -658,14 +659,17 @@ impl Workspace {
             return Err("this take has no text to read; give `text`".into());
         }
         let spoken = self.host.as_deref().ok_or("not available here (no editor)")?.speak(&text, &voice, speed, language.as_deref())?;
-        let fresh = sf_project::v4::VoiceOver::spoken(source, spoken.duration_ms, spoken.file_name, &text, &voice);
+        let fresh = sf_project::v4::VoiceOver::spoken(anchor.source_ms, spoken.duration_ms, spoken.file_name, &text, &voice);
         let take = self.project.scenes[0].voice_overs.iter_mut().find(|v| v.id == id).ok_or_else(|| format!("no voice-over {id}"))?;
         take.file_name = fresh.file_name;
         take.voiceover_duration_ms = fresh.voiceover_duration_ms;
         take.file_offset_ms = 0.0;
         take.source = fresh.source;
         let tl = self.timeline();
-        let start = tl.source_to_output(source).unwrap_or(0.0);
+        let Some(start) = anchor.output_ms(&self.project.scenes[0].slices, &tl) else {
+            let result = json!({ "id": id, "voice": voice, "language": language.as_deref().unwrap_or("en"), "note": "This take starts on a part that is cut, so it is not heard; move it with update_audio start_ms." });
+            return Ok(Outcome::edit(result, "Narration read again (its place is cut)"));
+        };
         let end = start + spoken.duration_ms;
         let mut result = json!({ "id": id, "startMs": start.round(), "endMs": end.round(), "voice": voice, "language": language.as_deref().unwrap_or("en") });
         if end > tl.duration_ms() {
@@ -690,9 +694,10 @@ impl Workspace {
         if t < 0.0 || t >= tl.duration_ms() {
             return Err(format!("{} is not on the timeline (it is {} long)", clock(t), clock(tl.duration_ms())));
         }
-        let source = tl.output_to_source(t).ok_or_else(|| format!("{} is not on the timeline", clock(t)))?;
+        let anchor = VoiceAnchor::at_output(&self.project.scenes[0].slices, &tl, t);
         let spoken = self.host.as_deref().ok_or("not available here (no editor)")?.speak(text, voice, speed, language.as_deref())?;
-        let vo = sf_project::v4::VoiceOver::spoken(source, spoken.duration_ms, spoken.file_name, text, voice);
+        let mut vo = sf_project::v4::VoiceOver::spoken(anchor.source_ms, spoken.duration_ms, spoken.file_name, text, voice);
+        anchor.apply(&mut vo);
         let id = vo.id.clone();
         self.project.scenes[0].voice_overs.push(vo);
         let end = t + spoken.duration_ms;
@@ -962,6 +967,25 @@ mod tests {
         assert_eq!(v["audio"]["music"]["parts"][0]["id"], "music");
         w.run("set_music", &json!({ "track": null })).unwrap();
         assert!(w.project.config.audio.background_audio_file_name.is_none());
+    }
+
+    #[test]
+    fn narration_on_a_closing_card_stays_there_when_read_again() {
+        let mut w = ws();
+        w.host = Some(std::sync::Arc::new(Voice));
+        // the end is trimmed off, then a closing title card
+        w.run("cut", &json!({ "ranges": [{ "start_ms": 6000, "end_ms": 8000 }] })).unwrap();
+        let clips = w.project.scenes[0].slices.len();
+        w.run("add_title_card", &json!({ "index": clips, "content": "Bye", "duration_ms": 4000 })).unwrap();
+        let id = id(&w.run("add_narration", &json!({ "text": "Try it", "start_ms": 6250, "voice": "af_heart" })).unwrap(), "id");
+        let o = w.run("update_narration", &json!({ "id": id, "text": "Try it now" })).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&o.result).unwrap()["startMs"], 6250.0);
+        let starts = |w: &Workspace| sf_engine::audio::voice_over_spans(&w.project.scenes[0], &w.timeline()).iter().map(|v| v.output_start_ms).collect::<Vec<_>>();
+        assert_eq!(starts(&w), [6250.0]);
+        w.run("update_audio", &json!({ "id": id, "start_ms": 7000 })).unwrap();
+        assert_eq!(starts(&w), [7000.0]);
+        w.run("update_audio", &json!({ "id": id, "start_ms": 1000 })).unwrap();
+        assert_eq!(starts(&w), [1000.0]);
     }
 
     #[test]

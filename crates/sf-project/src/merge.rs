@@ -76,8 +76,10 @@ pub fn append_scene(a: &mut Scene, b: &Scene, at: &Appended, voice_overs: &HashM
         a.set_audio_clips(Some(clips));
     }
 
+    let mut slice_ids: HashMap<String, String> = HashMap::new();
     for mut s in b_slices {
-        s.id = new_id();
+        let id = new_id();
+        slice_ids.insert(std::mem::replace(&mut s.id, id.clone()), id);
         s.source_start_ms += src;
         s.source_end_ms += src;
         a.slices.push(s);
@@ -98,6 +100,11 @@ pub fn append_scene(a: &mut Scene, b: &Scene, at: &Appended, voice_overs: &HashM
         }
         if let Some(n) = v.source.get("sfOriginal").and_then(|o| o.as_str()).and_then(|o| voice_overs.get(o)) {
             v.source["sfOriginal"] = n.clone().into();
+        }
+        if let Some(card) = &mut v.card {
+            if let Some(id) = slice_ids.get(&card.id) {
+                card.id = id.clone();
+            }
         }
         a.voice_overs.push(v);
     }
@@ -344,6 +351,21 @@ mod tests {
         append_scene(&mut a, &b, &at(1_000.0, 1_000.0), &names);
         let v = &a.voice_overs[0];
         assert_eq!((v.source_start_ms, v.file_name.as_str(), v.recorded_file()), (1_200.0, "voiceover-1-clean-2.wav", "voiceover-1-2.wav"));
+    }
+
+    #[test]
+    fn a_voice_over_on_a_title_card_follows_it() {
+        let mut a = Scene::recording("A", 0);
+        a.slices = vec![Slice::new(0.0, 1_000.0)];
+        let mut b = Scene::recording("B", 0);
+        b.slices = vec![Slice::new(0.0, 1_000.0), Slice::card(1_000.0, 3_000.0)];
+        let mut v = VoiceOver::microphone(1_000.0, 500.0, "a.wav");
+        v.card = Some(crate::v4::CardAnchor { id: b.slices[1].id.clone(), offset_ms: 700.0 });
+        b.voice_overs.push(v);
+        append_scene(&mut a, &b, &at(1_000.0, 1_000.0), &HashMap::new());
+        let card = a.voice_overs[0].card.clone().unwrap();
+        assert_eq!((card.id, card.offset_ms), (a.slices[2].id.clone(), 700.0));
+        assert_ne!(a.slices[2].id, b.slices[1].id);
     }
 
     #[test]

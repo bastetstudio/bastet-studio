@@ -51,6 +51,10 @@ impl SliceSpan {
     }
 }
 
+/// Caption times from here on are on a title card (see [`Timeline::output_to_caption`]); far
+/// past the end of any recording.
+pub const CARD_CLOCK_MS: f64 = 1e12;
+
 #[derive(Debug, Clone, Default)]
 pub struct Timeline {
     spans: Vec<SliceSpan>,
@@ -108,6 +112,25 @@ impl Timeline {
     /// Output time for a source time, or `None` if that part of the source is cut.
     pub fn source_to_output(&self, t: f64) -> Option<f64> {
         self.spans.iter().find(|s| s.contains_source(t)).map(|s| s.source_to_output(t))
+    }
+
+    /// The clock captions run on at output time `t`: the recording's time, or on a title card,
+    /// where that stands still, [`CARD_CLOCK_MS`] plus the output time.
+    pub fn output_to_caption(&self, t: f64) -> Option<f64> {
+        match self.span_at_output(t)? {
+            span if span.card => Some(CARD_CLOCK_MS + t.clamp(span.output_start_ms, span.output_end_ms)),
+            _ => self.output_to_source(t),
+        }
+    }
+
+    /// Inverse of [`Self::output_to_caption`]: the span and output time of a caption time, or
+    /// `None` if it is cut.
+    pub fn caption_to_output(&self, t: f64) -> Option<(usize, f64)> {
+        if t >= CARD_CLOCK_MS {
+            let out = t - CARD_CLOCK_MS;
+            return self.spans.iter().find(|s| s.card && s.contains_output(out)).map(|s| (s.index, out));
+        }
+        self.spans.iter().find(|s| s.contains_source(t)).map(|s| (s.index, s.source_to_output(t)))
     }
 
     /// Playback speed at output time `t` (1 / timeScale).

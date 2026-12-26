@@ -235,9 +235,8 @@ fn cues<'a>(lines: &'a [CaptionLine], timeline: &Timeline) -> Vec<(f64, f64, Vec
     for line in lines {
         let mut cue: Option<(f64, f64, Vec<&str>, usize)> = None;
         for w in &line.words {
-            let Some(start) = timeline.source_to_output(w.start_ms) else { continue };
-            let end = timeline.source_to_output(w.end_ms.min(line.end_ms)).unwrap_or(start);
-            let span = timeline.spans().iter().position(|s| s.contains_source(w.start_ms)).unwrap_or(0);
+            let Some((span, start)) = timeline.caption_to_output(w.start_ms) else { continue };
+            let end = timeline.caption_to_output(w.end_ms.min(line.end_ms)).map_or(start, |(_, t)| t);
             match &mut cue {
                 Some(c) if c.3 == span => {
                     c.1 = c.1.max(end);
@@ -253,7 +252,7 @@ fn cues<'a>(lines: &'a [CaptionLine], timeline: &Timeline) -> Vec<(f64, f64, Vec
         }
         if let Some(c) = cue {
             // keep the hold after the last word when it is still inside the same slice
-            let hold_end = timeline.source_to_output(line.end_ms - 1.0).filter(|e| *e >= c.1).unwrap_or(c.1);
+            let hold_end = timeline.caption_to_output(line.end_ms - 1.0).map(|(_, t)| t).filter(|e| *e >= c.1).unwrap_or(c.1);
             cues.push((c.0, hold_end, c.2));
         }
     }

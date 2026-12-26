@@ -1169,11 +1169,10 @@ impl TimelineWidget {
         let project = &mut ed.session.pkg.project;
         match kind {
             Kind::Voice => {
+                let at = start.map(|s| sf_engine::audio::VoiceAnchor::at_output(&project.scenes[0].slices, &view, s));
                 if let Some(v) = project.scenes[0].voice_overs.iter_mut().find(|v| v.id == id) {
-                    if let Some(s) = start {
-                        if let Some(src) = view.output_to_source(s) {
-                            v.source_start_ms = src;
-                        }
+                    if let Some(at) = at {
+                        at.apply(v);
                     }
                     if let Some(o) = offset {
                         v.file_offset_ms = o;
@@ -1619,8 +1618,8 @@ fn voice_over_menu(ed: &mut Editor, ui: &mut egui::Ui, id: &str, at_ms: f64) {
         }
     });
     if ui.button("Move to playhead").clicked() {
-        let src = ed.session.timeline.output_to_source(ed.playhead_ms).unwrap_or(0.0);
-        ed.edit_voice_over(id, move |v| v.source_start_ms = src);
+        let at = ed.voice_anchor(ed.playhead_ms);
+        ed.edit_voice_over(id, move |v| at.clone().apply(v));
         ui.close();
     }
     ui.separator();

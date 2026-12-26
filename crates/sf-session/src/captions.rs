@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use sf_engine::captions::{self, CaptionLine, CaptionStyle, Growth, Word};
-use sf_engine::timeline::Timeline;
+use sf_engine::timeline::{Timeline, CARD_CLOCK_MS};
 use sf_project::schema::common::Rect;
 use sf_project::transcript::TranscriptFile;
 use sf_project::ProjectPackage;
@@ -28,16 +28,19 @@ pub struct Captions {
     cached: Option<(String, Arc<Texture>)>,
 }
 
-/// Words of a voice-over file (times in the file) that `span` plays, moved to source time:
+/// Words of a voice-over file (times in the file) that `span` plays, moved to caption time
+/// (source time, or a title card's own clock, see [`Timeline::output_to_caption`]):
 /// the take plays at normal speed from its output start, so a word's output time is its
 /// place in the file past the take's offset.
 fn voice_over_words(words: &[Word], span: &sf_engine::audio::VoiceOverSpan, timeline: &Timeline) -> Vec<Word> {
-    let to_source = |file_ms: f64| timeline.output_to_source((span.output_start_ms + file_ms - span.file_offset_ms).min(span.output_end_ms));
+    let to_caption = |file_ms: f64| timeline.output_to_caption((span.output_start_ms + file_ms - span.file_offset_ms).min(span.output_end_ms));
     words
         .iter()
         .filter(|w| w.start_ms >= span.file_offset_ms && span.file_ms_at(span.output_end_ms) > w.start_ms)
         .filter_map(|w| {
-            let (start, end) = (to_source(w.start_ms)?, to_source(w.end_ms)?);
+            let (start, end) = (to_caption(w.start_ms)?, to_caption(w.end_ms)?);
+            // a word said across the edge of a title card stays on the clock it starts on
+            let end = if (start >= CARD_CLOCK_MS) == (end >= CARD_CLOCK_MS) { end } else { start + w.end_ms - w.start_ms };
             Some(Word { start_ms: start, end_ms: end.max(start), text: w.text.clone() })
         })
         .collect()
@@ -103,8 +106,8 @@ impl Captions {
         captions::to_vtt(&self.lines, timeline)
     }
 
-    /// Push the caption sprite for `source_ms` onto `layers` (output size `w`×`h` px).
-    pub fn push_layer(&mut self, pkg: &ProjectPackage, gpu: &Gpu, source_ms: f64, w: u32, h: u32, layers: &mut Vec<Layer>) {
+    /// Push the caption sprite for `caption_ms` (see [`Timeline::output_to_caption`]) onto `layers` (output size `w`×`h` px).
+    pub fn push_layer(&mut self, pkg: &ProjectPackage, gpu: &Gpu, caption_ms: f64, w: u32, h: u32, layers: &mut Vec<Layer>) {
         let cfg = &pkg.project.config.captions;
         if !cfg.enable_transcript || self.lines.is_empty() {
             return;
@@ -112,7 +115,7 @@ impl Captions {
         let highlight = cfg.is_highlight();
         self.group(highlight, false);
         let style = CaptionStyle::from_config(&cfg.words_reveal, &cfg.word_entrance, &cfg.line_growth);
-        let Some(frame) = captions::frame_at(&self.lines, source_ms, style) else { return };
+        let Some(frame) = captions::frame_at(&self.lines, caption_ms, style) else { return };
         let text = CaptionText {
             words: frame
                 .words
@@ -177,5 +180,18 @@ mod tests {
         let words = [word(200.0, 600.0, "left"), word(1_500.0, 1_900.0, "heard"), word(3_500.0, 3_800.0, "trimmed")];
         let out = super::voice_over_words(&words, &span, &tl);
         assert_eq!(out, vec![word(22_500.0, 22_900.0, "heard")]);
+    }
+
+    #[test]
+    fn a_take_on_a_title_card_has_its_captions_there() {
+        // 0–5 s of the recording, then a closing card of 4 s
+        let tl = Timeline::from_slices(&[Slice::new(0.0, 5_000.0), Slice::card(5_000.0, 4_000.0)]);
+        let span = VoiceOverSpan { id: "v".into(), file_name: "a.wav".into(), output_start_ms: 5_500.0, output_end_ms: 7_500.0, file_offset_ms: 0.0, volume: 1.0, muted: false, layer: 0, boost_db: 0.0 };
+        let words = super::voice_over_words(&[word(0.0, 400.0, "Try"), word(500.0, 900.0, "it.")], &span, &tl);
+        let lines = sf_engine::captions::build_lines(&words);
+        let shown = |t: f64| sf_engine::captions::frame_at(&lines, tl.output_to_caption(t).unwrap(), sf_engine::captions::CaptionStyle::from_config("line-by-line", "appear", "left-anchored")).map(|f| f.words.iter().filter(|w| w.active).map(|w| w.text.clone()).collect::<String>());
+        assert_eq!((shown(4_900.0), shown(5_600.0), shown(6_100.0)), (None, Some("Try".into()), Some("it.".into())));
+        assert!(sf_engine::captions::to_srt(&lines, &tl).starts_with("1\n00:00:05,500 --> "));
+        assert_eq!(sf_engine::details::transcript_text(&words, &tl, 0.0, 9_000.0), "Try it.");
     }
 }
