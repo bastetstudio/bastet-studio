@@ -291,7 +291,7 @@ Download .dmg finding the latest release…
 - Step 2Drag to ApplicationsDrop Bastet Studio on the Applications folder, eject the disk image, launch it from Applications or Spotlight.
 - Step 3Grant two permissionsOn first launch macOS asks for Screen Recording and Input Monitoring. Both live in System Settings → Privacy & Security. Recording needs the first; automatic zooms, which follow your clicks and typing, need the second.
 
-Prefer Homebrew? It installs the app, keeps it updated with `brew upgrade`, and puts `screenforge-cli` on your PATH for AI agents.
+Prefer Homebrew? It installs the app, keeps it updated with `brew upgrade`, and puts `bs` on your PATH for AI agents.
 
 ```
 $ brew install bastetstudio/tap/bastet-studio
@@ -596,7 +596,7 @@ Then install the plugin:
 /plugin install screenforge@screenforge
 ```
 
-With Homebrew (macOS and Linux), the tool is on your PATH as `screenforge-cli`:
+With Homebrew (macOS and Linux), the tool is on your PATH as `bs`:
 
 ```
 $ brew install bastetstudio/tap/bastet-studio
@@ -605,13 +605,13 @@ $ brew install bastetstudio/tap/bastet-studio
 To add only the server, without the skill, run this in a terminal. On macOS, with the app in Applications:
 
 ```
-$ claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/sf mcp
+$ claude mcp add --scope user screenforge -- /Applications/ScreenForge.app/Contents/MacOS/bs mcp
 ```
 
 With Homebrew or Linux .deb:
 
 ```
-$ claude mcp add --scope user screenforge -- screenforge-cli mcp
+$ claude mcp add --scope user screenforge -- bs mcp
 ```
 
 The plugin’s source is on GitHub.
@@ -630,14 +630,14 @@ Add Bastet Studio as a local stdio server. On macOS:
 {
   "mcpServers": {
     "screenforge": {
-      "command": "/Applications/ScreenForge.app/Contents/MacOS/sf",
+      "command": "/Applications/ScreenForge.app/Contents/MacOS/bs",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-On Linux, the command is `screenforge-cli` after installing the .deb, or `sf` in the folder you unpacked.
+On Linux, the command is `bs` after installing the .deb, or the `bs` file in the folder you unpacked.
 
 ## 04What your agent can do
 
