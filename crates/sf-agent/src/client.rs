@@ -13,7 +13,7 @@ pub use sf_catalog::Model;
 /// under the HTTP timeout at this size).
 pub const MAX_TOKENS: u32 = 16_000;
 
-/// The panel's first choice: the catalog's default model, the best value for editing.
+/// The panel's first choice: the catalog's default model, the most capable one.
 pub const AUTO: &str = "auto";
 pub const DEFAULT_MODEL: &str = AUTO;
 
@@ -30,7 +30,7 @@ pub fn model(id: &str) -> Option<Model> {
     current().offered().find(|m| m.id == id).cloned()
 }
 
-/// Label for a model id ("Claude Opus 5.5"), or the id itself.
+/// Label for a model id ("Claude Opus 5.6"), or the id itself.
 pub fn label(id: &str) -> String {
     current().model(id).map_or_else(|| id.to_string(), |m| m.label.clone())
 }
@@ -45,7 +45,7 @@ pub fn auto_model() -> Model {
     current().default_model().clone()
 }
 
-/// How fast `id` uses credits next to Auto's model, by output price: Opus 2.0, Haiku 0.05.
+/// How fast `id` uses credits next to Auto's model, by output price: Sonnet 0.5, Haiku 0.025.
 pub fn credit_rate(id: &str) -> f64 {
     let c = current();
     c.model(id).map_or(1.0, |m| m.output / c.default_model().output)
@@ -85,22 +85,22 @@ impl Settings {
         std::fs::write(path, serde_json::to_string_pretty(self)?)
     }
 
-    /// The chosen model: Auto, or one from [`models`] (anything else, such as a model no
-    /// longer offered, is Auto).
-    pub fn choice(&self) -> &str {
+    /// The chosen model: Auto, or one from [`models`]. For a model no longer offered, the one
+    /// offered now from its family (`claude-opus-…`); anything else is Auto.
+    pub fn choice(&self) -> String {
         let m = self.model.trim();
-        if model(m).is_some() {
-            m
-        } else {
-            AUTO
+        if let Some(m) = model(m) {
+            return m.id;
         }
+        let family = m.splitn(3, '-').take(2).collect::<Vec<_>>().join("-") + "-";
+        models().into_iter().find(|o| m.starts_with("claude-") && o.id.starts_with(&family)).map_or_else(|| AUTO.to_string(), |o| o.id)
     }
 
     /// The model to call: the chosen one, or the catalog's default for Auto.
     pub fn pick(&self) -> String {
         match self.choice() {
-            AUTO => auto_model().id,
-            id => id.to_string(),
+            c if c == AUTO => auto_model().id,
+            id => id,
         }
     }
 }
@@ -195,11 +195,11 @@ mod tests {
 
     #[test]
     fn usage_is_priced_by_the_answering_model() {
-        let resp = json!({ "model": "claude-sonnet-5-5", "usage": { "input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 0 } });
+        let resp = json!({ "model": "claude-sonnet-5-6", "usage": { "input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 0 } });
         let u = Usage::from_response(&resp);
-        assert!((u.cost_usd - (2.0 + 1.0 + 0.20)).abs() < 1e-9);
+        assert!((u.cost_usd - (2.0 + 1.0 + 0.10)).abs() < 1e-9);
         // a reply from a fallback model is priced at that model's rates
-        let fallback = Usage::from_response(&json!({ "model": "claude-opus-5-5", "usage": { "output_tokens": 1_000_000 } }));
+        let fallback = Usage::from_response(&json!({ "model": "claude-opus-5-6", "usage": { "output_tokens": 1_000_000 } }));
         assert!((fallback.cost_usd - 20.0).abs() < 1e-9);
         assert!(model("claude-fable-5-1").is_none(), "Fable is never asked for");
         assert!(models().iter().all(|m| m.id != "claude-fable-5-1"));
@@ -223,15 +223,17 @@ mod tests {
     }
 
     #[test]
-    fn auto_is_sonnet_and_bigger_models_burn_credits_faster() {
-        assert_eq!(Settings::default().pick(), "claude-sonnet-5-5");
-        assert_eq!(Settings { model: "claude-opus-5-5".into() }.pick(), "claude-opus-5-5");
+    fn auto_is_opus_and_smaller_models_burn_credits_slower() {
+        assert_eq!(Settings::default().pick(), "claude-opus-5-6");
+        assert_eq!(Settings { model: "claude-opus-5-6".into() }.pick(), "claude-opus-5-6");
         assert_eq!(Settings { model: "claude-haiku-5-5".into() }.pick(), "claude-haiku-5-5");
-        assert_eq!((credit_rate("claude-sonnet-5-5"), credit_rate("claude-opus-5-5")), (1.0, 2.0));
+        // chosen before it was taken off the menu
+        assert_eq!(Settings { model: "claude-opus-5-5".into() }.pick(), "claude-opus-5-6");
+        assert_eq!((credit_rate("claude-sonnet-5-6"), credit_rate("claude-opus-5-6")), (0.5, 1.0));
         assert!(credit_rate("claude-haiku-5-5") < 0.1);
         // the same tokens cost twice the credits on Opus
         let usage = |m: &str| Usage::from_response(&json!({ "model": m, "usage": { "input_tokens": 10_000, "output_tokens": 2_000 } })).cost_usd;
-        assert!((usage("claude-opus-5-5") - 2.0 * usage("claude-sonnet-5-5")).abs() < 1e-12);
-        assert_eq!(label("claude-opus-5-5"), "Claude Opus 5.5");
+        assert!((usage("claude-opus-5-6") - 2.0 * usage("claude-sonnet-5-6")).abs() < 1e-12);
+        assert_eq!(label("claude-opus-5-6"), "Claude Opus 5.6");
     }
 }

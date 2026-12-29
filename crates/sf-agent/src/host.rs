@@ -57,6 +57,11 @@ pub trait Host: Send + Sync {
         let _ = svg;
         Err("drawing SVG artwork is not available here".into())
     }
+    /// Open web page `url` in a browser and take pictures of it.
+    fn webpage(&self, url: &str) -> Result<Webpage, String> {
+        let _ = url;
+        Err("web pages cannot be opened here".into())
+    }
     /// Read `text` aloud with AI voice `voice` (a [`VOICES`] id, or one of the options'
     /// `cloudVoices`) at `speed`, in `language` (an ISO 639-1 code for ElevenLabs; `None`:
     /// English), saved in the project's voice-over folder with its words for captions.
@@ -64,6 +69,17 @@ pub trait Host: Send + Sync {
         let _ = (text, voice, speed, language);
         Err("AI voices are not available here".into())
     }
+}
+
+/// A web page as it looks.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Webpage {
+    /// A PNG of its first screenful.
+    pub path: String,
+    /// Its colours (`#rrggbb`), most used first, then the vivid ones.
+    pub colors: Vec<String>,
+    /// JPEGs from the top down.
+    pub images: Vec<Vec<u8>>,
 }
 
 /// A take read by an AI voice: its file in the voice-over folder and its length.

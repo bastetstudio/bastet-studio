@@ -57,6 +57,14 @@ export function merge(rows: Row[], settings: Row[]): Catalog {
   return { revision: BASE.revision, defaultModel, models: all, pricing: { ...BASE.pricing, ...setting("pricing") } };
 }
 
+/** The model that answers a request for `id`: itself, or when it was taken off the menu, the one
+ * offered now from its family (claude-opus-…). Apps that still ask for the old one keep working. */
+export function answering(catalog: Catalog, id: string): Model | undefined {
+  const family = id.match(/^claude-[a-z]+-/)?.[0];
+  return catalog.models.find((m) => m.offered && m.id === id) ??
+    (family && catalog.models.some((m) => m.id === id) ? catalog.models.find((m) => m.offered && m.id.startsWith(family)) : undefined);
+}
+
 let cached: { at: number; catalog: Catalog } | null = null;
 
 /** The catalog now (kept for a minute per instance). Without the tables, the last one or the base. */

@@ -442,7 +442,7 @@ To ask about a team license, reach out to support@bastet.studio with your studio
 
 ### What does the AI agent cost?
 
-What Claude charges for it, in credits: a short edit takes a few credits, an Auto edit of a long video more. The agent uses Claude Sonnet 5.5 unless you pick another model: Opus 5.5 uses credits twice as fast, Haiku 5.5 about 20 times slower. Pro includes 400 credits a month, enough for daily editing; packs top it up and never expire. The agent panel shows your balance and what each conversation used.
+What Claude charges for it, in credits: a short edit takes a few credits, an Auto edit of a long video more. The agent uses Claude Opus 5.6, the most capable, unless you pick another model: Sonnet 5.6 uses half the credits, Haiku 5.5 about 40 times fewer. Pro includes 400 credits a month, enough for daily editing; packs top it up and never expire. The agent panel shows your balance and what each conversation used.
 
 ### What do the ElevenLabs voices cost?
 

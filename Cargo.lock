@@ -5381,6 +5381,7 @@ name = "studio"
 version = "0.1.77"
 dependencies = [
  "anyhow",
+ "arboard",
  "base64 0.22.1",
  "chrono",
  "cpal",

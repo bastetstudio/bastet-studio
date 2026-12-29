@@ -98,6 +98,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("⌘= ⌘-", "Zoom the timeline"),
     ("⌘1 … ⌘0", "Open a sidebar page"),
     ("⌘L", "Open the agent"),
+    ("⌘⇧L", "Speak to the agent"),
     ("⌘\\", "Show or hide the sidebar"),
 ];
 
@@ -1031,6 +1032,15 @@ impl Editor {
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         // the export dialog is modal: its own keys (Esc) are handled in ExportDialog::poll
+        // ⌘⇧L works while typing too: the message field has the focus when speaking starts and ends
+        // (and comes before ⌘L, which ignores an extra Shift)
+        let busy = self.voice_rec.is_some() || self.export.open || self.export.is_busy();
+        if !busy && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::L)) {
+            self.section = Section::Agent;
+            self.sidebar_open = true;
+            self.agent.focus_input = true;
+            self.agent.toggle_voice = true;
+        }
         // only typing in a text field (agent message, title, search) holds the keys back: a
         // clicked button or slider also takes focus, and must not swallow Space and the rest
         if ctx.egui_wants_keyboard_input() || self.export.open || self.export.is_busy() {

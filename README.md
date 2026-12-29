@@ -29,7 +29,7 @@ hand. Projects are saved as `.screenforge` packages.
   and every sidebar setting. It reads the transcript, finds typing, clicks and idle stretches in
   the input log, measures motion in the video itself (so imported and iPhone videos work too)
   and looks at frames to check what is on screen. A whole answer is one undo; editing by hand
-  stops the agent and keeps your edit. Models: Sonnet 5.5 (default), Opus 5.5 or Haiku 5.5.
+  stops the agent and keeps your edit. Models: Opus 5.6 (default), Sonnet 5.6 or Haiku 5.5.
 - **AI voice narration**: type a script and Kokoro-82M reads it into a voice-over take, on your
   computer (six voices, adjustable speed), or pick one of eight studio-quality ElevenLabs voices,
   read online and free for everyone. The agent can write and place narration too, and
@@ -188,7 +188,7 @@ The app needs Screen Recording and Input Monitoring permissions (System Settings
 Privacy & Security) for the process that runs it (your terminal when using `cargo run`).
 
 Editor shortcuts: Space play/pause · ←/→ frame · ⇧←/→ second · S split · ⌫ delete clip ·
-⌘Z/⌘⇧Z undo/redo · ⌘L agent · ⌘S save · ⌘E export · ⌘+wheel zoom timeline.
+⌘Z/⌘⇧Z undo/redo · ⌘L agent · ⌘⇧L speak to the agent · ⌘S save · ⌘E export · ⌘+wheel zoom timeline.
 
 ## License
 

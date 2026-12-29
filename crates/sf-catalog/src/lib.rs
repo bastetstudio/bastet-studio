@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn the_bundled_catalog_is_complete() {
         let c = Catalog::bundled();
-        assert_eq!(c.default_model().label, "Claude Sonnet 5.5");
+        assert_eq!(c.default_model().label, "Claude Opus 5.6");
         assert!(c.offered().count() >= 3);
         assert!(c.offered().all(|m| !m.hint.is_empty()), "the menu says what each model is for");
         assert!(c.models.windows(2).all(|w| w[0].sort <= w[1].sort));
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn a_new_model_needs_no_code() {
         let mut v = serde_json::to_value(Catalog::bundled()).unwrap();
-        v["models"].as_array_mut().unwrap().push(json!({ "id": "claude-next", "label": "Claude Next", "hint": "New", "input": 3, "output": 15, "cacheRead": 0.3, "offered": true, "sort": 5 }));
+        v["models"].as_array_mut().unwrap().push(json!({ "id": "claude-next", "label": "Claude Next", "hint": "New", "input": 3, "output": 15, "cacheRead": 0.3, "offered": true, "sort": 1 }));
         let c = Catalog::parse(&v).unwrap();
         assert_eq!(c.offered().next().unwrap().id, "claude-next");
     }

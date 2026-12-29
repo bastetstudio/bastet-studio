@@ -12,6 +12,7 @@
 
 pub mod activity;
 pub mod agent;
+pub mod attach;
 mod chapters;
 pub mod details;
 pub mod client;
@@ -23,6 +24,7 @@ pub mod quick;
 pub mod tools;
 
 pub use agent::{run_turn, Conversation, Event};
+pub use attach::Attachment;
 pub use client::{Route, Settings, Usage};
 pub use host::{Action, Host};
 pub use tools::Workspace;

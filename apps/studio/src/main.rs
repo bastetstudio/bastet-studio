@@ -12,6 +12,7 @@ mod camera_bubble;
 mod captions;
 mod chapters;
 mod crop;
+mod dictation;
 mod editor;
 mod enhance;
 mod layers;

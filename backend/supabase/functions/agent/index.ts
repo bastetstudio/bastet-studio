@@ -12,7 +12,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.0";
-import { Catalog, loadCatalog } from "../_shared/catalog.ts";
+import { answering, Catalog, loadCatalog } from "../_shared/catalog.ts";
 import { MONTHLY_CREDITS, Payer, payerFor, remaining, summary, TRIAL_CREDITS } from "../_shared/credits.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -30,6 +30,9 @@ const outOfCredits = (p: Payer, pro: string) =>
 // The models the app offers and their prices come from the catalog (_shared/catalog.ts).
 // Credits are charged at each model's price, so Opus uses them twice as fast as Sonnet.
 const MAX_TOKENS = 16000;
+// Claude opens web pages the user links to (app versions that ask for it). It costs only its
+// tokens. `direct`: no code execution with it.
+const WEB_FETCH = { type: "web_fetch_20260318", name: "web_fetch", allowed_callers: ["direct"], max_uses: 5, max_content_tokens: 15000 };
 const DEVICE_DAILY_USD = Number(Deno.env.get("AGENT_DEVICE_DAILY_USD") ?? "0");
 const TOTAL_DAILY_USD = Number(Deno.env.get("AGENT_TOTAL_DAILY_USD") ?? "20");
 
@@ -51,11 +54,12 @@ serve(async (req) => {
   const { device, request } = await req.json().catch(() => ({}));
   if (typeof device !== "string" || !/^[0-9a-f]{64}$/.test(device)) return fail("device required", 400);
   if (!request || typeof request !== "object" || !Array.isArray(request.messages)) return fail("request required", 400);
-  const model = String(request.model ?? "");
+  const asked = String(request.model ?? "");
   const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
   const catalog = await loadCatalog(db);
-  const offered = catalog.models.find((m) => m.offered && m.id === model);
-  if (!offered) return fail(`The agent does not offer ${model || "that model"}.`, 400);
+  const offered = answering(catalog, asked);
+  if (!offered) return fail(`The agent does not offer ${asked || "that model"}.`, 400);
+  const model = offered.id;
   const { data: today, error: usageError } = await db.rpc("agent_usage_today", { p_device: device }).maybeSingle();
   if (usageError) return fail(usageError.message, 500);
   // deno-lint-ignore no-explicit-any
@@ -65,9 +69,12 @@ serve(async (req) => {
   const payer = await payerFor(db, device);
   if (remaining(payer) <= 0 && !payer.staff) return json({ error: { message: outOfCredits(payer, catalog.pricing.pro), code: "no_credits" }, sf_credits: summary(payer) }, 402);
 
-  // the agent's own tools only: server tools (web search, code execution) bill extra
+  // the agent's own tools, and web fetch with the limits above: other server tools (web search,
+  // code execution) bill extra
   // deno-lint-ignore no-explicit-any
   const tools = Array.isArray(request.tools) ? request.tools.filter((t: any) => t && typeof t.name === "string" && t.input_schema && !t.type) : undefined;
+  // deno-lint-ignore no-explicit-any
+  if (tools && request.tools.some((t: any) => t?.type === WEB_FETCH.type)) tools.push(WEB_FETCH);
   const body = {
     model,
     max_tokens: Math.min(Number(request.max_tokens) || MAX_TOKENS, MAX_TOKENS),

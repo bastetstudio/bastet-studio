@@ -139,6 +139,25 @@ fn ffmpeg() -> Result<std::process::Command, String> {
     Ok(cmd)
 }
 
+/// JPEG stills of `video` at `times` (ms), 768 px wide.
+pub(crate) fn stills(video: &std::path::Path, times: &[f64]) -> Result<Vec<Vec<u8>>, String> {
+    times
+        .iter()
+        .map(|t| {
+            let out = ffmpeg()?
+                .args(["-v", "error", "-nostdin", "-ss", &format!("{:.3}", t / 1000.0), "-i"])
+                .arg(video)
+                .args(["-frames:v", "1", "-vf", "scale=768:-2", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", "pipe:1"])
+                .output()
+                .map_err(|e| format!("could not read the video: {e}"))?;
+            if out.stdout.is_empty() {
+                return Err(format!("no frame at {:.1} s", t / 1000.0));
+            }
+            Ok(out.stdout)
+        })
+        .collect()
+}
+
 /// `path` with a leading `~` made the home folder.
 fn expand_home(path: &str) -> PathBuf {
     let src = PathBuf::from(path.trim());
@@ -270,21 +289,7 @@ impl Host for LocalHost {
     }
 
     fn screen_frames(&self, source_ms: &[f64]) -> Result<Vec<Vec<u8>>, String> {
-        source_ms
-            .iter()
-            .map(|t| {
-                let out = ffmpeg()?
-                    .args(["-v", "error", "-nostdin", "-ss", &format!("{:.3}", t / 1000.0), "-i"])
-                    .arg(&self.media)
-                    .args(["-frames:v", "1", "-vf", "scale=768:-2", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", "pipe:1"])
-                    .output()
-                    .map_err(|e| format!("could not read the video: {e}"))?;
-                if out.stdout.is_empty() {
-                    return Err(format!("no frame at {:.1} s", t / 1000.0));
-                }
-                Ok(out.stdout)
-            })
-            .collect()
+        stills(&self.media, source_ms)
     }
 
     fn speak(&self, text: &str, voice: &str, speed: f64, language: Option<&str>) -> Result<sf_agent::host::Spoken, String> {
@@ -297,6 +302,10 @@ impl Host for LocalHost {
             return Err(format!("no file at {}", src.display()));
         }
         media::import(&self.project_dir, &src)
+    }
+
+    fn webpage(&self, url: &str) -> Result<sf_agent::host::Webpage, String> {
+        crate::webpage::view(url)
     }
 
     fn import_svg(&self, svg: &str) -> Result<sf_project::tracks::MediaItem, String> {

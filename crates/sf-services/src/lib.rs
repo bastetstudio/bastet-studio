@@ -3,6 +3,7 @@
 //! own voices, share links, and images and videos over the recording. The app's panels and agent and
 //! `bs mcp` share it, through [`host::LocalHost`] for the agent.
 
+pub mod attach;
 pub mod host;
 pub mod media;
 pub mod music;
@@ -12,3 +13,4 @@ pub mod share;
 pub mod svg;
 pub mod templates;
 pub mod unsplash;
+pub mod webpage;
