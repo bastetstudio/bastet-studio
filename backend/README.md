@@ -164,10 +164,10 @@ supabase functions deploy agent
 ```
 
 - Only what the agent needs is forwarded: the models the catalog offers (see
-  "Models and prices" below; now Claude Sonnet 5.5, which Auto uses, Claude Opus 5.5 and Claude
-  Haiku 5.5). Credits are charged at each model's list price, so Opus
-  uses them twice as fast as Sonnet and Haiku about 20 times slower; its own tools (no
-  server tools such as web search), `max_tokens` up to 16,000. Sonnet and Opus requests get
+  "Models and prices" below; now Claude Opus 5.6, which Auto uses, Claude Sonnet 5.6 and Claude
+  Haiku 5.5; a request for a model taken off the menu is answered by the one offered from its family). Credits are charged at each model's list price, so Opus
+  uses them twice as fast as Sonnet and Haiku about 20 times slower; its own tools and web
+  fetch, limited in the function (no other server tools such as web search), `max_tokens` up to 16,000. Sonnet and Opus requests get
   `fallbacks: "default"`; a reply from a fallback model is priced at that model's rates.
 - Each reply's tokens are priced at list price and added to `agent_usage` for the device and
   UTC day. The anon key is public, so spending is capped until agent credits are sold:

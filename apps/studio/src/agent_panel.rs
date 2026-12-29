@@ -7,6 +7,7 @@
 //!
 //! Requests go through Bastet Studio's backend, which holds the Claude key.
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 
@@ -16,6 +17,7 @@ use sf_agent::quick::Quick;
 use sf_agent::{Action, Conversation, Event, Route, Settings, Usage, Workspace};
 use sf_project::Project;
 
+use crate::dictation::{Dictation, State};
 use crate::editor::{fmt_ms, Editor};
 use crate::theme;
 use crate::widgets;
@@ -59,8 +61,39 @@ struct SignIn {
     error: Option<String>,
 }
 
+/// A message for the agent: the words and the files that go with them.
+#[derive(Clone, Default, PartialEq)]
+struct Request {
+    text: String,
+    files: Vec<PathBuf>,
+}
+
+/// Files one message can carry.
+const MAX_FILES: usize = 6;
+
+fn file_name(p: &Path) -> String {
+    p.file_name().unwrap_or_default().to_string_lossy().into_owned()
+}
+
+/// The picture on the clipboard (a screenshot, say) as a PNG of its own, when there is no text
+/// there to paste instead.
+fn clipboard_image() -> Option<PathBuf> {
+    let mut clipboard = arboard::Clipboard::new().ok()?;
+    if clipboard.get_text().is_ok_and(|t| !t.is_empty()) {
+        return None;
+    }
+    let img = clipboard.get_image().ok()?;
+    let dir = std::env::temp_dir().join("bastet-studio");
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join(format!("pasted-{}.png", chrono::Local::now().format("%Y%m%d-%H%M%S-%3f")));
+    image::save_buffer(&path, &img.bytes, img.width as u32, img.height as u32, image::ColorType::Rgba8).ok()?;
+    Some(path)
+}
+
 enum Entry {
     User(String),
+    /// Names of the files sent with the message after it.
+    Files(String),
     Assistant(String),
     Step { text: String, failed: bool },
     Error(String),
@@ -82,7 +115,7 @@ struct Job {
     /// Edited by hand during the turn: the agent was stopped and its later edits are dropped.
     overridden: bool,
     /// What the user asked for.
-    text: String,
+    request: Request,
     /// The server could not be reached.
     offline: bool,
 }
@@ -97,18 +130,24 @@ pub struct AgentPanel {
     earlier: Vec<Project>,
     log: Vec<Entry>,
     input: String,
+    /// Files attached to the message being written.
+    files: Vec<PathBuf>,
+    /// The message being spoken.
+    dictation: Dictation,
     job: Option<Job>,
     /// Messages sent while the agent was working, oldest first: each runs when the one before
     /// it finishes.
-    queue: std::collections::VecDeque<String>,
+    queue: std::collections::VecDeque<Request>,
     /// The message put back in the queue because the connection dropped: tried again once.
-    requeued: Option<String>,
+    requeued: Option<Request>,
     /// The last answer failed or was stopped: the queue waits (its text goes back to the field).
     queue_held: bool,
     /// Tokens and cost of this conversation.
     usage: Usage,
     /// Focus the message field on the next frame (⌘L).
     pub focus_input: bool,
+    /// Start speaking, or finish, on the next frame (⌘⇧L).
+    pub toggle_voice: bool,
     /// Height of the message card last frame, so the log above it leaves room.
     composer_h: f32,
     /// Credit balance and what can be bought (the backend's `credits` summary); hosted only.
@@ -744,11 +783,29 @@ impl AgentPanel {
         s.save(&path).map_err(|e| e.to_string())
     }
 
-    /// Start a turn with `text` (from the field or a suggestion).
+    /// Attach images and videos to the message being written.
+    pub fn add_files(&mut self, files: &[PathBuf]) {
+        for f in files {
+            if !sf_services::attach::accepts(f) {
+                self.log.push(Entry::Note(format!("{} was not attached: the agent takes images and videos.", file_name(f))));
+            } else if self.files.contains(f) {
+                continue;
+            } else if self.files.len() >= MAX_FILES {
+                self.log.push(Entry::Note(format!("A message can carry {MAX_FILES} files; {} was not attached.", file_name(f))));
+            } else {
+                self.files.push(f.clone());
+            }
+        }
+    }
+
     /// The queued messages go back to the field (after what is typed there), so a failed or
     /// stopped answer does not set off the requests that were meant to follow it.
     fn hold_queue(&mut self) {
-        let mut parts: Vec<String> = self.queue.drain(..).collect();
+        let mut parts: Vec<String> = vec![];
+        for r in std::mem::take(&mut self.queue) {
+            parts.push(r.text);
+            self.add_files(&r.files);
+        }
         if !self.input.trim().is_empty() {
             parts.insert(0, self.input.trim().to_string());
         }
@@ -757,20 +814,28 @@ impl AgentPanel {
         self.log.push(Entry::Note("The queued messages were not sent: they are back in the message field.".into()));
     }
 
-    /// Send `text`, or queue it while the agent is working or cannot be reached.
-    fn send_or_queue(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
-        let text = text.trim().to_string();
-        if text.is_empty() {
-            return;
+    /// Send the message in the field, or queue it while the agent is working or cannot be
+    /// reached.
+    fn send_or_queue(&mut self, ed: &mut Editor, ctx: &egui::Context) {
+        let mut request = Request { text: self.input.trim().to_string(), files: self.files.clone() };
+        if request.text.is_empty() {
+            if request.files.is_empty() {
+                return;
+            }
+            request.text = "See the attached files.".into();
         }
         if self.job.is_some() || self.away.is_some() {
             self.queue_held &= self.away.is_none();
-            self.queue.push_back(text);
+            self.queue.push_back(request);
             self.input.clear();
+            self.files.clear();
             return;
         }
         self.queue_held = false;
-        self.send(ed, ctx, text);
+        if self.send(ed, ctx, request) {
+            self.input.clear();
+            self.files.clear();
+        }
     }
 
     /// The open project as the agent's tools see it.
@@ -792,6 +857,7 @@ impl AgentPanel {
             actions: vec![],
             earlier: self.earlier.clone(),
             user_text: String::new(),
+            chat_text: String::new(),
         }
     }
 
@@ -835,30 +901,42 @@ impl AgentPanel {
         clicked
     }
 
-    fn send(&mut self, ed: &mut Editor, ctx: &egui::Context, text: String) {
-        let text = text.trim().to_string();
-        if text.is_empty() || self.job.is_some() {
-            return;
+    /// Start a turn with `request`. False when it could not start.
+    fn send(&mut self, ed: &mut Editor, ctx: &egui::Context, request: Request) -> bool {
+        if request.text.is_empty() || self.job.is_some() {
+            return false;
         }
         let settings = self.settings().clone();
         let route = match route() {
             Ok(r) => r,
             Err(e) => {
                 self.log.push(Entry::Error(e));
-                return;
+                return false;
             }
         };
-        self.input.clear();
         self.notice = None;
-        self.log.push(Entry::User(text.clone()));
+        if !request.files.is_empty() {
+            self.log.push(Entry::Files(request.files.iter().map(|f| file_name(f)).collect::<Vec<_>>().join(", ")));
+        }
+        self.log.push(Entry::User(request.text.clone()));
         let workspace = self.workspace(ed, Some(Arc::new(new_host(ed, ctx))));
         let context = editor_context(ed);
         let (tx, rx) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
-        let asked = text.clone();
-        let (stop, conversation, ctx) = (cancel.clone(), self.conversation.clone(), ctx.clone());
+        let Request { text, files } = request.clone();
+        let (stop, mut conversation, ctx) = (cancel.clone(), self.conversation.clone(), ctx.clone());
         std::thread::spawn(move || {
             let mut ws = workspace;
+            // read here: a large image or a video takes a moment
+            match files.iter().map(|f| sf_services::attach::load(f)).collect::<Result<Vec<_>, _>>() {
+                Ok(files) => conversation.attach(&files),
+                Err(e) => {
+                    let _ = tx.send(Msg::Event(Event::Error(e)));
+                    let _ = tx.send(Msg::Done(conversation));
+                    ctx.request_repaint();
+                    return;
+                }
+            }
             let conv = sf_agent::run_turn(&route, &settings, conversation, &mut ws, &text, &context, &stop, |e| {
                 let _ = tx.send(Msg::Event(e));
                 ctx.request_repaint();
@@ -867,7 +945,8 @@ impl AgentPanel {
             ctx.request_repaint();
         });
         let before = ed.session.pkg.project.clone();
-        self.job = Some(Job { rx, cancel, applied: before.clone(), before, overridden: false, text: asked, offline: false });
+        self.job = Some(Job { rx, cancel, applied: before.clone(), before, overridden: false, request, offline: false });
+        true
     }
 
     /// Apply what the running turn sent since the last frame. Called every frame, whichever
@@ -888,15 +967,25 @@ impl AgentPanel {
                 ctx.request_repaint_after(std::time::Duration::from_secs(1));
             }
         }
+        // spoken words go to the field, to be read over before they are sent
+        if !(ed.sidebar_open && ed.section == crate::sidebar::Section::Agent) && matches!(self.dictation.state(), State::Listening { .. }) {
+            self.dictation.cancel(); // never listen where it does not show
+        }
+        match self.dictation.poll(&ed.transcribe.language) {
+            Some(Ok(said)) => {
+                if !self.input.is_empty() && !self.input.ends_with(char::is_whitespace) {
+                    self.input.push(' ');
+                }
+                self.input.push_str(&said);
+                self.focus_input = true;
+            }
+            Some(Err(e)) => self.log.push(Entry::Note(e)),
+            None => {}
+        }
         // the next queued message, once the one before it is done (whichever page is open)
         if self.job.is_none() && !self.queue_held && self.away.is_none() {
             if let Some(next) = self.queue.pop_front() {
-                // send() clears the field: keep what is being typed meanwhile
-                let typed = std::mem::take(&mut self.input);
                 self.send(ed, ctx, next);
-                if self.input.is_empty() {
-                    self.input = typed;
-                }
             }
         }
         let Some(job) = self.job.as_mut() else { return };
@@ -950,12 +1039,15 @@ impl AgentPanel {
         }
         let Some(conv) = done else { return };
         let job = self.job.take().expect("job");
-        if job.offline && !job.overridden && !job.cancel.load(Ordering::Relaxed) && matches!(self.log.last(), Some(Entry::User(t)) if *t == job.text) && self.requeued.as_ref() != Some(&job.text) {
+        if job.offline && !job.overridden && !job.cancel.load(Ordering::Relaxed) && matches!(self.log.last(), Some(Entry::User(t)) if *t == job.request.text) && self.requeued.as_ref() != Some(&job.request) {
             // nothing came of it: it goes first in the queue, to be sent once reconnected, and
             // the conversation stays as it was before
             self.log.pop();
-            self.requeued = Some(job.text.clone());
-            self.queue.push_front(job.text);
+            if !job.request.files.is_empty() {
+                self.log.pop(); // their names
+            }
+            self.requeued = Some(job.request.clone());
+            self.queue.push_front(job.request);
             return;
         }
         self.requeued = None;
@@ -1087,6 +1179,13 @@ impl AgentPanel {
                             crate::shaped::label(ui, t, 14.0, pal.text);
                         });
                     }
+                    Entry::Files(names) => {
+                        ui.horizontal(|ui| {
+                            let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), egui::Sense::hover());
+                            widgets::paint_icon(ui.painter(), rect, widgets::Icon::Media, pal.text_dim);
+                            ui.add(egui::Label::new(RichText::new(names).size(12.5).color(pal.text_dim)).truncate()).on_hover_text(names);
+                        });
+                    }
                     Entry::Assistant(t) => {
                         crate::shaped::label(ui, t, 14.0, pal.text);
                     }
@@ -1123,13 +1222,15 @@ impl AgentPanel {
             }
         });
         if let Some(s) = suggestion {
-            self.send(ed, ui.ctx(), s);
+            if self.send(ed, ui.ctx(), Request { text: s, files: vec![] }) {
+                self.input.clear();
+            }
         }
         if let Some(q) = quick {
             self.run_quick(ed, q);
         }
 
-        // ── composer: one card with the message and a footer (model, send), as in Cursor ──
+        // ── composer: one card: the message, and under it attach, the microphone, the model and Send ──
         ui.add_space(8.0);
         let top = ui.cursor().top();
         // queued messages, right above the field they were typed in (counted in the composer's
@@ -1144,7 +1245,7 @@ impl AgentPanel {
                         if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove from the queue").clicked() {
                             remove = Some(i);
                         }
-                        ui.add(egui::Label::new(RichText::new(q).size(13.0).color(pal.text_dim)).truncate()).on_hover_text(q);
+                        ui.add(egui::Label::new(RichText::new(&q.text).size(13.0).color(pal.text_dim)).truncate()).on_hover_text(&q.text);
                     });
                 });
             });
@@ -1158,7 +1259,31 @@ impl AgentPanel {
         // Enter sends, Shift+Enter starts a new line (consume_key ignores an extra Shift, so
         // it is checked first and the key left to the text box)
         let mut send = focused && ui.input_mut(|i| !i.modifiers.shift && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+        // the window layer pastes text only, and says nothing of a picture: when ⌘V comes up with no
+        // text on the clipboard, look for one
+        if focused && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::V, pressed: false, modifiers, .. } if modifiers.command))) {
+            if let Some(p) = clipboard_image() {
+                self.add_files(&[p]);
+            }
+        }
+        if std::mem::take(&mut self.toggle_voice) {
+            match self.dictation.state() {
+                State::Idle => self.start_dictation(ed),
+                State::Listening { .. } => self.finish_dictation(ed),
+                _ => {}
+            }
+        }
+        if !matches!(self.dictation.state(), State::Idle) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            self.dictation.cancel();
+        }
+        let speech = self.dictation.state();
+        if matches!(speech, State::Listening { .. }) && std::mem::take(&mut send) {
+            // Enter while speaking ends the speaking; the next one sends the words
+            self.finish_dictation(ed);
+        }
+        let ready = !self.input.trim().is_empty() || !self.files.is_empty();
         let hint = if self.job.is_some() { "The agent is working… Enter queues your next request" } else if away.is_some() { "Type a request: it is sent when the agent is back" } else { "Type your prompt here, e.g. cut the first 5 seconds" };
+        let card_left = ui.cursor().left();
         egui::Frame::NONE
             .fill(pal.card_2)
             .stroke(Stroke::new(1.0, if focused { pal.text_faint } else { pal.border }))
@@ -1166,6 +1291,41 @@ impl AgentPanel {
             .inner_margin(egui::Margin { left: 12, right: 8, top: 10, bottom: 8 })
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
+                let mut remove = None;
+                for (i, f) in self.files.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), egui::Sense::hover());
+                        widgets::paint_icon(ui.painter(), rect, widgets::Icon::Media, pal.text_dim);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if widgets::icon_button(ui, widgets::Icon::Close, 12.0, "Remove").clicked() {
+                                remove = Some(i);
+                            }
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                ui.add(egui::Label::new(RichText::new(file_name(f)).size(12.5).color(pal.text_dim)).truncate()).on_hover_text(f.display().to_string());
+                            });
+                        });
+                    });
+                }
+                if let Some(i) = remove {
+                    self.files.remove(i);
+                }
+                let status = match speech {
+                    State::Idle => None,
+                    State::Listening { elapsed_ms, .. } => Some(format!("Listening… {}", fmt_ms(elapsed_ms))),
+                    State::Downloading { percent } => Some(format!("Getting the speech model, the first time only… {percent}%")),
+                    State::Writing => Some("Writing it down…".to_string()),
+                };
+                if let Some(status) = status {
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+                    ui.horizontal(|ui| {
+                        if let State::Listening { level, .. } = speech {
+                            let (bar, _) = ui.allocate_exact_size(vec2(36.0, 4.0), egui::Sense::hover());
+                            ui.painter().rect_filled(bar, CornerRadius::same(2), pal.card_3);
+                            ui.painter().rect_filled(bar.with_max_x(bar.left() + bar.width() * level), CornerRadius::same(2), pal.accent);
+                        }
+                        ui.add(egui::Label::new(RichText::new(status).size(12.5).color(pal.text_dim)).wrap());
+                    });
+                }
                 // grows with the text, then scrolls
                 egui::ScrollArea::vertical().id_salt("agent_input_scroll").max_height(180.0).show(ui, |ui| {
                     let resp = ui.add(
@@ -1173,7 +1333,7 @@ impl AgentPanel {
                             .id(id)
                             // plain Enter is taken above to send; Shift+Enter is the new line
                             .return_key(egui::KeyboardShortcut::new(egui::Modifiers::SHIFT, egui::Key::Enter))
-                            .desired_rows(2)
+                            .desired_rows(4)
                             .desired_width(f32::INFINITY)
                             .frame(egui::Frame::NONE)
                             .margin(egui::Margin::ZERO)
@@ -1188,20 +1348,50 @@ impl AgentPanel {
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    self.model_menu(ui);
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match &self.job {
-                        Some(job) => {
-                            if square_button(ui, widgets::Icon::Stop, true, "Stop (the step in progress finishes first; queued messages wait)").clicked() {
-                                job.cancel.store(true, Ordering::Relaxed);
-                            }
-                            if !self.input.trim().is_empty() && square_button(ui, widgets::Icon::ArrowUp, false, "Queue: runs when the agent is done (Enter)").clicked() {
-                                send = true;
+                    ui.set_min_height(30.0);
+                    // the icons' own margins keep them apart, and line the first up with the text
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    ui.add_space(-6.0);
+                    if widgets::icon_button(ui, widgets::Icon::Media, 16.0, "Attach images or videos, as an example or to use in the video. You can also drop an image here or paste a screenshot.").clicked() {
+                        if let Some(files) = rfd::FileDialog::new().add_filter("Images and videos", &["png", "jpg", "jpeg", "webp", "gif", "mp4", "mov", "m4v", "webm"]).pick_files() {
+                            self.add_files(&files);
+                            self.focus_input = true;
+                        }
+                    }
+                    match self.dictation.state() {
+                        State::Idle => {
+                            if widgets::icon_button(ui, widgets::Icon::Mic, 16.0, "Speak your request (⌘⇧L). It is turned into text on this computer.").clicked() {
+                                self.start_dictation(ed);
                             }
                         }
-                        None => {
-                            let ok = !self.input.trim().is_empty();
-                            if square_button(ui, widgets::Icon::ArrowUp, ok, "Send (Enter) · Shift+Enter for a new line").clicked() && ok {
-                                send = true;
+                        State::Listening { .. } => {
+                            if widgets::icon_button_tinted(ui, widgets::Icon::Check, 16.0, "Done speaking (⌘⇧L or Enter) · Esc cancels", pal.accent).clicked() {
+                                self.finish_dictation(ed);
+                            }
+                        }
+                        State::Downloading { .. } | State::Writing => {
+                            if widgets::icon_button(ui, widgets::Icon::Close, 14.0, "Cancel (Esc)").clicked() {
+                                self.dictation.cancel();
+                            }
+                        }
+                    }
+                    ui.add_space(4.0);
+                    self.model_menu(ui, card_left);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        match &self.job {
+                            Some(job) => {
+                                if square_button(ui, widgets::Icon::Stop, true, "Stop (the step in progress finishes first; queued messages wait)").clicked() {
+                                    job.cancel.store(true, Ordering::Relaxed);
+                                }
+                                if ready && square_button(ui, widgets::Icon::ArrowUp, false, "Queue: runs when the agent is done (Enter)").clicked() {
+                                    send = true;
+                                }
+                            }
+                            None => {
+                                if square_button(ui, widgets::Icon::ArrowUp, ready, "Send (Enter) · Shift+Enter for a new line").clicked() && ready {
+                                    send = true;
+                                }
                             }
                         }
                     });
@@ -1210,64 +1400,74 @@ impl AgentPanel {
         if self.usage.input_tokens + self.usage.output_tokens > 0 {
             let tokens = self.usage.input_tokens + self.usage.output_tokens + self.usage.cache_read_tokens + self.usage.cache_write_tokens;
             let tip = format!("{} input, {} output, {} cached tokens, at list price", self.usage.input_tokens + self.usage.cache_write_tokens, self.usage.output_tokens, self.usage.cache_read_tokens);
-            // a small caption under the card, right-aligned like the composer's send button
-            ui.add_space(5.0);
-            // one line tall: a bare right-to-left layout would take all the height left
-            ui.allocate_ui_with_layout(vec2(ui.available_width(), 16.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add_space(4.0);
-                ui.label(RichText::new(format!("{} tokens · {} this chat", compact(tokens), dollars(self.usage.cost_usd))).size(11.0).color(pal.text_faint)).on_hover_text(tip);
+            ui.add_space(4.0);
+            // a small caption, right-aligned like the composer's send button
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add_space(4.0);
+                    ui.add(egui::Label::new(RichText::new(format!("{} tokens · {}", compact(tokens), dollars(self.usage.cost_usd))).size(11.0).color(pal.text_faint)).truncate()).on_hover_text(format!("This chat: {tip}"));
+                });
             });
-            ui.add_space(2.0);
         }
+        ui.add_space(2.0);
         self.composer_h = ui.cursor().top() - top;
         if send {
-            let text = self.input.clone();
-            self.send_or_queue(ed, ui.ctx(), text);
+            self.send_or_queue(ed, ui.ctx());
         }
     }
 
-    /// "Auto ⌄" chip in the composer's footer (secondary fill, one step lighter than the
-    /// composer card) with the models in a menu.
-    fn model_menu(&mut self, ui: &mut egui::Ui) {
+    fn start_dictation(&mut self, ed: &Editor) {
+        if let Err(e) = self.dictation.start(ed.voice_mic.as_ref()) {
+            self.log.push(Entry::Note(e));
+        }
+    }
+
+    fn finish_dictation(&mut self, ed: &Editor) {
+        if let Err(e) = self.dictation.finish(&ed.transcribe.language) {
+            self.log.push(Entry::Note(e));
+        }
+    }
+
+    /// "Auto ⌄" button in the message card, with the models in a menu lined up with
+    /// the card (`card_left`): it would not fit beside the button.
+    fn model_menu(&mut self, ui: &mut egui::Ui, card_left: f32) {
         let pal = theme::p();
-        let current = self.settings().choice().to_string();
+        let current = self.settings().choice();
         let label = if current == sf_agent::client::AUTO { "Auto".to_string() } else { sf_agent::client::short_label(&current) };
         let font = egui::FontId::proportional(12.5);
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.painter().layout_no_wrap(label.clone(), font.clone(), pal.text).size().x + 30.0, 28.0), egui::Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.painter().layout_no_wrap(label.clone(), font.clone(), pal.text).size().x + 32.0, 24.0), egui::Sense::click());
         let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Model");
         let fg = if resp.hovered() || resp.is_pointer_button_down_on() { pal.text } else { pal.text_dim };
         let galley = ui.painter().layout_no_wrap(label, font, fg);
         let painter = ui.painter();
         painter.rect_filled(rect, CornerRadius::same(widgets::BUTTON_RADIUS), pal.card_3);
-        painter.galley(egui::pos2(rect.left() + 9.0, rect.center().y - galley.size().y / 2.0), galley, fg);
-        widgets::paint_icon(painter, egui::Rect::from_center_size(egui::pos2(rect.right() - 11.0, rect.center().y), vec2(8.0, 8.0)), widgets::Icon::ChevronDown, fg);
+        painter.galley(egui::pos2(rect.left() + 10.0, rect.center().y - galley.size().y / 2.0), galley, fg);
+        widgets::paint_icon(painter, egui::Rect::from_center_size(egui::pos2(rect.right() - 12.0, rect.center().y), vec2(8.0, 8.0)), widgets::Icon::ChevronDown, fg);
         let mut chosen = None;
         // opaque: the theme's glass menus let the composer's text show through
         let frame = egui::Frame::menu(ui.style()).fill(theme::p().card).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(4));
-        egui::Popup::menu(&resp).frame(frame).show(|ui| {
+        let anchor = rect.with_min_x(card_left);
+        egui::Popup::menu(&resp).anchor(anchor).align(egui::RectAlign::TOP_START).frame(frame).show(|ui| {
+            use sf_agent::client::{auto_model, credit_rate, models, short_label, AUTO};
             ui.spacing_mut().item_spacing.y = 2.0;
-            // how fast each model uses credits, next to Auto's (from the list prices)
-            let rate = |id: &str| {
-                let r = sf_agent::client::credit_rate(id);
-                if r > 1.01 {
-                    format!("{}× credits", (r * 10.0).round() / 10.0)
-                } else if r < 0.99 {
-                    format!("{}× fewer credits", (1.0 / r).round())
-                } else {
-                    "1× credits".to_string()
-                }
-            };
-            use sf_agent::client::{auto_model, models, short_label, AUTO};
-            let auto = (AUTO.to_string(), "Auto".to_string(), format!("{}, the best value", short_label(&auto_model().id)));
-            let rows = std::iter::once(auto).chain(models().into_iter().map(|m| {
-                let hint = if m.hint.is_empty() { rate(&m.id) } else { format!("{} · {}", m.hint, rate(&m.id)) };
-                (m.id.clone(), short_label(&m.id), hint)
-            }));
-            for (id, name, hint) in rows {
-                if model_row(ui, &name, &hint, id == current).clicked() {
-                    chosen = Some(id);
+            let (head, _) = ui.allocate_exact_size(vec2(MODEL_ROW_W, 22.0), egui::Sense::hover());
+            let small = egui::FontId::proportional(10.5);
+            ui.painter().text(egui::pos2(head.left() + 10.0, head.center().y), egui::Align2::LEFT_CENTER, "MODEL", small.clone(), pal.text_faint);
+            ui.painter().text(egui::pos2(head.right() - 10.0, head.center().y), egui::Align2::RIGHT_CENTER, "CREDITS", small, pal.text_faint);
+            let mut row = |ui: &mut egui::Ui, id: &str, name: &str, hint: &str, credits: &str| {
+                if model_row(ui, name, hint, credits, id == current).clicked() {
+                    chosen = Some(id.to_string());
                     ui.close();
                 }
+            };
+            let auto = auto_model();
+            row(ui, AUTO, "Auto", &format!("Recommended · now {}", short_label(&auto.id)), "");
+            let (line, _) = ui.allocate_exact_size(vec2(MODEL_ROW_W, 7.0), egui::Sense::hover());
+            ui.painter().hline(line.shrink2(vec2(10.0, 0.0)).x_range(), line.center().y, Stroke::new(1.0, pal.border));
+            // credits next to the model that uses the most
+            let most = models().iter().map(|m| credit_rate(&m.id)).fold(0.0, f64::max);
+            for m in models() {
+                row(ui, &m.id, &short_label(&m.id), &m.hint, &credit_share(credit_rate(&m.id) / most));
             }
         });
         if let Some(id) = chosen {
@@ -1313,25 +1513,33 @@ fn working_dots(ui: &mut egui::Ui) {
     ui.ctx().request_repaint();
 }
 
-/// A row of the model menu, like the presets menu's rows: name and a dim hint, a quiet fill on
-/// hover, and a check on the chosen one.
-fn model_row(ui: &mut egui::Ui, name: &str, hint: &str, selected: bool) -> egui::Response {
-    const W: f32 = 250.0;
-    /// Room on the right for the check mark; text stops before it.
-    const CHECK_W: f32 = 30.0;
+const MODEL_ROW_W: f32 = 254.0;
+
+/// How many credits a model uses next to the one that uses the most: `Full`, `1/2`, `1/40`.
+fn credit_share(share: f64) -> String {
+    match (1.0 / share).round() {
+        n if n > 1.0 && n.is_finite() => format!("1/{n}"),
+        _ => "Full".into(),
+    }
+}
+
+/// A row of the model menu: a check on the chosen one, its name over what it is good for, and
+/// its use of credits on the right.
+fn model_row(ui: &mut egui::Ui, name: &str, hint: &str, credits: &str, selected: bool) -> egui::Response {
     let pal = theme::p();
-    let (rect, resp) = ui.allocate_exact_size(vec2(W, 40.0), egui::Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(MODEL_ROW_W, 44.0), egui::Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(widgets::BUTTON_RADIUS), pal.card_2);
+    if selected || resp.hovered() {
+        ui.painter().rect_filled(rect, CornerRadius::same(widgets::BUTTON_RADIUS), if resp.hovered() { pal.card_3 } else { pal.card_2 });
     }
-    let x = rect.left() + 10.0;
-    let text = ui.painter().with_clip_rect(egui::Rect::from_min_max(rect.min, egui::pos2(rect.right() - CHECK_W, rect.bottom())));
-    text.text(egui::pos2(x, rect.top() + 12.0), egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(14.0), pal.text);
-    text.text(egui::pos2(x, rect.top() + 28.0), egui::Align2::LEFT_CENTER, hint, egui::FontId::proportional(11.5), pal.text_faint);
     if selected {
-        widgets::paint_icon(ui.painter(), egui::Rect::from_center_size(egui::pos2(rect.right() - CHECK_W / 2.0, rect.center().y), vec2(12.0, 12.0)), widgets::Icon::Check, pal.accent_hover);
+        widgets::paint_icon(ui.painter(), egui::Rect::from_center_size(egui::pos2(rect.left() + 16.0, rect.center().y), vec2(12.0, 12.0)), widgets::Icon::Check, pal.accent_hover);
     }
+    let x = rect.left() + 32.0;
+    let text = ui.painter().with_clip_rect(rect.with_max_x(rect.right() - 52.0));
+    text.text(egui::pos2(x, rect.top() + 14.0), egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(14.0), pal.text);
+    text.text(egui::pos2(x, rect.top() + 31.0), egui::Align2::LEFT_CENTER, hint, egui::FontId::proportional(11.5), pal.text_dim);
+    ui.painter().text(egui::pos2(rect.right() - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, credits, egui::FontId::proportional(12.5), pal.text_dim);
     resp
 }
 
@@ -1355,10 +1563,11 @@ fn square_button(ui: &mut egui::Ui, icon: widgets::Icon, primary: bool, tip: &st
 
 #[cfg(test)]
 mod tests {
-    use super::{compact, dollars, thousands};
+    use super::{compact, credit_share, dollars, thousands};
 
     #[test]
     fn usage_reads_short() {
+        assert_eq!([1.0, 0.5, 0.025].map(credit_share), ["Full", "1/2", "1/40"]);
         assert_eq!(compact(812), "812");
         assert_eq!(compact(38_587), "38.6K");
         assert_eq!(compact(2_000), "2K");

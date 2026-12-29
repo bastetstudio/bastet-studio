@@ -43,6 +43,8 @@ chrono.workspace = true
 cpal = "0.18"
 muda = "0.21"
 image.workspace = true
+# pictures pasted into the agent's message (the version egui already brings in)
+arboard = { version = "3.6", default-features = false, features = ["image-data"] }
 parking_lot.workspace = true
 qrcode = { version = "0.14.1", default-features = false }
 
