@@ -93,7 +93,8 @@ def main():
         print(f"{a.tag} is a draft or pre-release: no email")
         return
     version = gen.version(release)
-    changes = gen.changes(release.get("body"))
+    # the email's slots are plain text (template.ts)
+    changes = [gen.plain(c) for c in gen.changes(release.get("body"))]
     print(f"Bastet Studio {version}: {len(changes)} changes")
     for c in changes:
         print(f"  - {c}")
