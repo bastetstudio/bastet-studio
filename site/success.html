@@ -475,7 +475,7 @@ gtag('config', 'G-ZYRJDJ736V');
   <!-- Checkout sends ?plan=creator or ?plan=topup (create-checkout); Pro, from the agent tab, is the default. -->
   <div data-for="creator" hidden>
     <div class="eyebrow">Thank you</div>
-    <h1>Thanks, unlimited export is <em>yours.</em></h1>
+    <h1>Thanks, every export option is <em>yours.</em></h1>
     <p class="stamp">no key to copy · unlock with your email · no account to create</p>
 
     <div class="tldr">
@@ -483,7 +483,7 @@ gtag('config', 'G-ZYRJDJ736V');
       <p>Your order is complete, and Stripe emails the receipt to the address you used at checkout. That email is all you need: Bastet Studio unlocks with it and a 6-digit code we send you. Nothing to copy or paste.</p>
     </div>
 
-    <h2>Unlock export</h2>
+    <h2>Unlock every export option</h2>
     <ol class="steps">
       <li><b>Step 1</b><strong>Open Export</strong>Open any project and press the Export button in the toolbar; the license is app-wide, not per project.</li>
       <li><b>Step 2</b><strong>Enter the same email, press Activate</strong>Type the address you used at checkout and press <i class="hl">Activate</i>. We email you a 6-digit code.</li>
@@ -610,7 +610,7 @@ gtag('config', 'G-ZYRJDJ736V');
     var plan = new URLSearchParams(location.search).get('plan');
     if (plan !== 'creator' && plan !== 'topup') return;
     document.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.dataset.for !== plan; });
-    document.title = (plan === 'creator' ? 'Unlimited export is yours' : 'Credits added') + ' — Bastet Studio';
+    document.title = (plan === 'creator' ? 'Every export option is yours' : 'Credits added') + ' — Bastet Studio';
   })();
 </script>
 </body>

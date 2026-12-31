@@ -4,6 +4,7 @@
   `Generated with Claude Code` or any other AI attribution line. Plain messages only.
 - Author identity for commits: Mehfuz Hossain <mehfuz@smartloop.ai>.
 - Run `cargo test --workspace` before committing; rebuild the app bundle with `scripts/bundle.sh`.
+  Skip the tests when a change only touches the website (`site/`, its scripts) or docs.
 - Format and pipeline notes are kept privately in `~/Library/Application Support/ScreenForge/private-notes`
   (not in the repo). The user's real projects are read-only: copy before editing.
 

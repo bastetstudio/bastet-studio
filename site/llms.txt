@@ -2,7 +2,7 @@
 
 > Bastet Studio is an agentic AI screen recorder and video editor for macOS, Windows and Linux, free to try. Your own AI agent (Claude Code, Cursor, VS Code, Codex or any MCP client) or the agent built into the app records your screen and edits the recording from a plain-language request: cuts, zooms, speed, captions, music, backgrounds and voice-over. It also records a webcam or (on a Mac) an iPhone or iPad, edits any MP4 or MOV, and leaves everything open to fine-tuning by hand on the timeline.
 
-Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. It is free to try: record, edit and export twice before you pay.
+Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. Recording, editing and exporting are free, with no limit on videos (MP4 at 30 fps, up to 1080p); a license adds 60 fps, 4K and the other formats.
 
 ## Pages
 
