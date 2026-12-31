@@ -129,9 +129,10 @@ impl Projects {
         let mut action = None;
         let rect = ui.max_rect();
         ui.painter().rect_filled(rect, 0.0, pal.bg);
-        // the same title bar as the editor: the name in the middle, quiet buttons on the right
+        // the same title bar as the editor: what to do in the middle, quiet buttons on the right
         let bar = egui::Rect::from_min_size(rect.min, vec2(rect.width(), 56.0));
-        ui.painter().text(bar.center(), Align2::CENTER_CENTER, "Projects", FontId::proportional(15.0), pal.text);
+        let heading = if self.show_templates { "Choose a template" } else { "Choose a project" };
+        ui.painter().text(bar.center(), Align2::CENTER_CENTER, heading, FontId::proportional(15.0), pal.text);
         let mut head = ui.new_child(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(16.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
         if widgets::accent_button(&mut head, "New recording").on_hover_text("Back to the recording toolbar").clicked() {
             action = Some(PickerAction::ShowToolbar);
