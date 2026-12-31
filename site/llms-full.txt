@@ -2,7 +2,7 @@
 
 > Bastet Studio is an agentic AI screen recorder and video editor for macOS, Windows and Linux, free to try. Your own AI agent (Claude Code, Cursor, VS Code, Codex or any MCP client) or the agent built into the app records your screen and edits the recording from a plain-language request: cuts, zooms, speed, captions, music, backgrounds and voice-over. It also records a webcam or (on a Mac) an iPhone or iPad, edits any MP4 or MOV, and leaves everything open to fine-tuning by hand on the timeline.
 
-Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. It is free to try: record, edit and export twice before you pay.
+Bastet Studio is made for tutorials, product demos, lessons, promos, talking-head videos and async video messages. Recording, editing and exporting are free, with no limit on videos (MP4 at 30 fps, up to 1080p); a license adds 60 fps, 4K and the other formats.
 
 This is the full text of the main pages of bastet.studio. The short index is at https://bastet.studio/llms.txt.
 
@@ -22,7 +22,7 @@ Backed by
 
 A spreadsheet recording, edited by hand in six steps: cut, frame, zoom, style, layer, crossfade. Watch it with narration
 
-- Freeto record and edit, with your first 2 exports
+- Freeto record, edit and export in 1080p
 - 3 desktopsmacOS, Windows and Linux, one project format
 - 0 creditswhen your own agent does the editing
 - On devicecaptions and six narration voices, nothing uploaded
@@ -206,9 +206,9 @@ Native app, GPU renderedRecordings never leave your computerNo analytics in the 
 
 ## Pricing that fits how you work.
 
-Recording and editing are free, and your first 2 exports are free. After that, exporting needs a license: Pro adds the agent with 400 credits a month and unlimited export; Creator is export alone, US$49 once. Export keys are verified offline.
+Recording, editing and exporting are free, with no limit on videos: MP4 at 30 fps, up to 1080p. Pro adds the agent with 400 credits a month, 60 fps, 4K and every format; Creator is the export options alone, US$49 once. License keys are verified offline.
 
-Try freeRecord, edit and export your first 2 videos. Pay only when you want more.
+FreeRecord, edit and export as many videos as you like. Pay only for 60 fps, 4K, other formats or the agent.
 
 Your agentRecord and edit from Claude Code, Cursor or any MCP client. No Bastet Studio credits used.
 
@@ -228,12 +228,12 @@ cancel anytime · credits refill every month
 - Automatic zooms that follow your cursor and clicks
 - Auto edit a whole recording: cuts, zooms, captions and narration
 - 400 AI credits a month; top-up packs never expire
-- Unlimited export to MP4, ProRes, GIF and WebM
+- Every export option: 60 fps, 4K, HEVC, ProRes, GIF and WebM
 - Every future update included
 
 Get Pro
 
-Only need export? Creator is US$49 once. See all plans
+Only need the export options? Creator is US$49 once. See all plans
 
 07 · Questions
 
@@ -241,7 +241,7 @@ Only need export? Creator is US$49 once. See all plans
 
 ### Is Bastet Studio free?
 
-Recording and editing are free on macOS, Windows and Linux, and your first 2 exports are free. After that, exporting needs a license: Pro is US$7.99 a month and adds the built-in AI agent; Creator is export alone, US$49 once. See pricing.
+Recording, editing and exporting are free on macOS, Windows and Linux: as many videos as you like, as MP4 at 30 fps and up to 1080p. A license adds 60 fps, 4K, GIF, HEVC, ProRes and WebM: Pro is US$7.99 a month and includes the built-in AI agent; Creator is the export options alone, US$49 once. See pricing.
 
 ### Which AI agents can use it?
 
@@ -299,7 +299,7 @@ $ brew install bastetstudio/tap/bastet-studio
 
 Installed from the old `zot24/tap`? Homebrew moves you to the new tap on its own. To switch in one step, run `brew uninstall --cask screenforge` and then the command above; your recordings and settings stay where they are.
 
-The app runs without a license. Recording and editing are free, and your first 2 exports are too; after that, exporting needs a license from the pricing page.
+The app runs without a license. Recording, editing and exporting to MP4 at 30 fps, up to 1080p, are free; 60 fps, 4K and the other formats need a license from the pricing page.
 
 Use Claude Code, Cursor or another AI agent? Connect it to Bastet Studio to record and edit from there.
 
@@ -332,7 +332,7 @@ Bastet Studio needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40) and
 $ sudo apt install libgtk-3-0t64 libasound2t64 libpipewire-0.3-0t64 libxtst6 libxkbcommon0
 ```
 
-The app runs without a license. Recording and editing are free, and your first 2 exports are too; after that, exporting needs a license from the pricing page.
+The app runs without a license. Recording, editing and exporting to MP4 at 30 fps, up to 1080p, are free; 60 fps, 4K and the other formats need a license from the pricing page.
 
 Use Claude Code, Cursor or another AI agent? Connect it to Bastet Studio to record and edit from there.
 
@@ -352,7 +352,7 @@ Download installer Portable .zip installer: Start menu and uninstall · zip: run
 - Step 2RecordNo permissions to grant: the screen is captured through the Desktop Duplication API, and the cursor, clicks and keystrokes are recorded separately so the editor can smooth and zoom them. System audio and the microphone both work.
 - Step 3LaunchOpen Bastet Studio from the Start menu. ffmpeg comes bundled; nothing else to install.
 
-The app runs without a license. Recording and editing are free, and your first 2 exports are too; after that, exporting needs a license from the pricing page.
+The app runs without a license. Recording, editing and exporting to MP4 at 30 fps, up to 1080p, are free; 60 fps, 4K and the other formats need a license from the pricing page.
 
 On a Mac? Get the macOS version. On Linux? Get the Linux version.
 
@@ -366,11 +366,11 @@ Pricing
 
 ## Pricing that fits how you work.
 
-try free: record and edit before you pay · Pro US$7.99/month with the AI agent · Creator US$49 once · 24-hour refund (Pro: before using credits)
+free: record, edit and export in 1080p · Pro US$7.99/month with the AI agent · Creator US$49 once · 24-hour refund (Pro: before using credits)
 
-Try it free
+Free
 
-Freeno time limit
+US$0no time limit
 
 no account · no key · no card
 
@@ -378,11 +378,11 @@ no account · no key · no card
 - Automatic zooms, captions and the independent audio track
 - Cut, trim and add music on the timeline, with on-device voice-over
 - The AI agent with 50 free credits, enough to try it on a short video; top up anytime
-- Export when you’re ready, with Pro or Creator
+- Export as many videos as you like: MP4 at 30 fps, up to 1080p (1080×1920 for vertical)
 
 Download for macOS
 
-Make the whole video before you spend anything, and pick a plan only when it’s worth exporting.
+Make and export whole videos without paying. Pick a plan when you want 60 fps, 4K, other formats or more of the AI agent.
 
 Pro AI agent
 
@@ -394,7 +394,7 @@ cancel anytime · credits refill every month
 - Automatic zooms that follow your cursor and clicks, with a smooth cursor and captions
 - Auto edit a whole recording in one go: pauses and filler words out, zooms on the clicks
 - 400 AI credits every month, about 1¢ of Claude each; top-up packs never expire
-- Unlimited export to MP4, ProRes, GIF and WebM, like Creator
+- Every export option, like Creator: 60 fps, 4K, HEVC, ProRes, GIF and WebM
 - Mac, Windows and Linux; every future update included
 - Email support from a person, usually the same day
 
@@ -406,7 +406,7 @@ US$49oncelifetime
 
 one payment · the key never expires
 
-- Unlimited export to MP4 (H.264 / HEVC), ProRes, GIF and WebM
+- Every export option: 60 fps, 4K, HEVC, ProRes, GIF and WebM
 - Record and edit with your own AI agent (Claude Code, Cursor, Codex) through the MCP server, on macOS and Linux: no credits needed
 - Verified offline; works without a network
 - Every future update included
@@ -417,7 +417,7 @@ Stripe takes the payment and asks for your email there. The key arrives by email
 
 Agent credits
 
-The AI agent runs on Claude. Each request uses credits for what it costs: one credit is about one cent of Claude usage, and a typical edit takes a few. Narration is not paid in credits: the ElevenLabs voices and the on-device voices are free. Pro includes 1,000 a month; when they run out, add a pack. Packs never expire and are used after the monthly credits. The agent is part of Pro, so packs top up a Pro subscription.
+The AI agent runs on Claude. Each request uses credits for what it costs: one credit is about one cent of Claude usage, and a typical edit takes a few. Narration is not paid in credits: the ElevenLabs voices and the on-device voices are free. Pro includes 400 a month; when they run out, add a pack. Packs never expire and are used after the monthly credits. The agent is part of Pro, so packs top up a Pro subscription.
 
 Buy packs in Bastet Studio, from the credits menu in the agent panel.
 
@@ -458,7 +458,7 @@ On your computer. The app verifies the key's signature locally, so exporting wor
 
 ### How many computers can I use it on?
 
-One at a time. Activating on another computer moves the license there with a code emailed to the address you paid with, so nobody can use your license just by knowing your email, and you never need to contact us to switch Macs. The previous computer stops exporting the next time it is online.
+One at a time. Activating on another computer moves the license there with a code emailed to the address you paid with, so nobody can use your license just by knowing your email, and you never need to contact us to switch Macs. The previous computer goes back to free export the next time it is online.
 
 ### Is there a subscription?
 
@@ -535,8 +535,8 @@ Yes built inPartly with a caveatNo not offered
 | Runs where | Cloud | Mostly on-device; cloud transcription optional | Captions, Kokoro voices, face tracking on-device; editing agent in the cloud (Pro) |
 | AI limits | 30 summaries/mo free, 200 on Team | Included in subscription | 400 credits/mo on Pro (about US$0.01 each), top-ups never expire |
 | Price |
-| Free tier | 30 Jams/mo, 5-min recordings | 14-day trial only | Record and edit free 2 free exports, then a licence |
-| Paid | Team US$14 / mo per creator, billed yearly | US$29 / mo monthly plan, third-party listings, Oct 2026 | Creator US$49 once (export) or Pro US$7.99 / mo (export + AI agent) |
+| Free tier | 30 Jams/mo, 5-min recordings | 14-day trial only | Record, edit and export free unlimited MP4 at 30 fps, up to 1080p |
+| Paid | Team US$14 / mo per creator, billed yearly | US$29 / mo monthly plan, third-party listings, Oct 2026 | Creator US$49 once (4K, 60 fps, every format) or Pro US$7.99 / mo (the same + AI agent) |
 
 ### Pick Jam if
 
