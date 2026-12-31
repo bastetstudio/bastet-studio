@@ -66,19 +66,12 @@ pub struct ExportDialog {
     claim_until: Option<std::time::Instant>,
     next_claim: Option<std::time::Instant>,
     claim: Option<Receiver<Result<sf_license::Claim, String>>>,
-    /// Free exports left on this computer without a license: asked each time the dialog opens
-    /// (`Err`: the server could not be reached, so there is none).
-    free_left: Option<Result<u32, String>>,
-    free_rx: Option<Receiver<Result<u32, String>>>,
-    /// When to ask again after an answer that could not be had.
-    next_free: Option<std::time::Instant>,
-    /// The dialog was open last frame (opening it refreshes the free exports).
-    was_open: bool,
     /// `sf_license::license_generation` the license was last read at: a key saved or removed
     /// elsewhere (the agent panel's upgrade) reads it again.
     license_seen: u64,
-    /// The export running now is a free one: counted once it finishes.
-    free_job: bool,
+    /// The settings were brought within the free ones (no license): a license bought or signed in
+    /// to puts the usual frame rate back.
+    limited: bool,
     progress: Option<sf_export::Progress>,
     result: Option<Result<PathBuf, String>>,
     started: Option<std::time::Instant>,
@@ -113,7 +106,7 @@ pub struct ExportDialog {
 /// that loads the license and talks to the backend.
 impl Default for ExportDialog {
     fn default() -> Self {
-        ExportDialog { open: false, license: sf_license::Status::Invalid("no key".into()), email: String::new(), activation: None, check_in: None, activation_msg: None, code_sent_to: None, code: String::new(), signing_in: false, promo: String::new(), promo_open: false, checkout: None, claim_until: None, next_claim: None, claim: None, free_left: None, free_rx: None, next_free: None, was_open: false, license_seen: 0, free_job: false, format: Format::Mp4, fps: 60.0, height: 1080, quality: QualityPreset::SocialMedia, codec: VideoCodec::H264, audio: true, job: None, progress: None, result: None, started: None, share_request: None, share_details: None, share_running: None, share_cancel: false, last_link: None, share_with_export: false, export_shared: false, project_id: String::new(), qr_open: false, details: None }
+        ExportDialog { open: false, license: sf_license::Status::Invalid("no key".into()), email: String::new(), activation: None, check_in: None, activation_msg: None, code_sent_to: None, code: String::new(), signing_in: false, promo: String::new(), promo_open: false, checkout: None, claim_until: None, next_claim: None, claim: None, license_seen: 0, limited: false, format: Format::Mp4, fps: 60.0, height: 1080, quality: QualityPreset::SocialMedia, codec: VideoCodec::H264, audio: true, job: None, progress: None, result: None, started: None, share_request: None, share_details: None, share_running: None, share_cancel: false, last_link: None, share_with_export: false, export_shared: false, project_id: String::new(), qr_open: false, details: None }
     }
 }
 
@@ -138,12 +131,6 @@ impl ExportDialog {
         };
         // a checkout from an earlier session, paid after quitting: look for it a while
         let mut d = ExportDialog { license, email, check_in, license_seen: sf_license::license_generation(), share_with_export: crate::share::with_export_enabled(), ..Default::default() };
-        // known before the dialog first opens
-        if !d.license.is_valid() {
-            // what this computer knows, straight away; then the backend's count
-            d.free_left = sf_license::free_exports_left_here().map(Ok);
-            d.fetch_free_exports();
-        }
         if !d.license.is_valid() && sf_license::pending_claim() {
             d.watch_claim(10 * 60);
             d.next_claim = Some(std::time::Instant::now());
@@ -151,6 +138,9 @@ impl ExportDialog {
         d
     }
 }
+
+/// Why an option is greyed out without a license.
+const PAID_TIP: &str = "With Pro or Creator";
 
 const MP4_FPS: [f64; 7] = [60.0, 50.0, 30.0, 25.0, 24.0, 20.0, 10.0];
 const GIF_FPS: [f64; 6] = [50.0, 30.0, 25.0, 20.0, 15.0, 10.0];
@@ -214,7 +204,7 @@ impl ExportDialog {
                         self.promo_open = false;
                         self.signing_in = false;
                         self.activation_msg = Some(match status.problem() {
-                            None => (true, "Payment received. Export is unlocked on this computer.".into()),
+                            None => (true, "Payment received. Every export option is unlocked on this computer.".into()),
                             Some(why) => (false, why),
                         });
                         self.license = status;
@@ -260,45 +250,23 @@ impl ExportDialog {
         }
     }
 
-    /// Free exports left: asked when the dialog opens without a license, forgotten when it
-    /// closes so the next open asks again.
-    fn poll_free_exports(&mut self, ctx: &egui::Context) {
-        // asked when the editor opens and again on each open, keeping the last answer
-        // meanwhile so the dialog does not change size as it appears
-        let opened = self.open && !self.was_open;
-        self.was_open = self.open;
-        let retry = self.next_free.is_some_and(|t| std::time::Instant::now() >= t);
-        if self.open && self.next_free.is_some() {
-            ctx.request_repaint_after(std::time::Duration::from_secs(1));
-        }
-        if !self.license.is_valid() && self.free_rx.is_none() && (opened || (self.open && (self.free_left.is_none() || retry))) {
-            self.fetch_free_exports();
-        }
-        if let Some(rx) = &self.free_rx {
-            match rx.try_recv() {
-                Ok(r) => {
-                    self.free_rx = None;
-                    // never checked here and offline: look again by itself while the dialog is open
-                    self.next_free = r.is_err().then(|| std::time::Instant::now() + std::time::Duration::from_secs(10));
-                    self.free_left = Some(r);
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(200)),
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.free_rx = None,
+    /// Without a license, export has fewer options (`sf_export::ExportOptions::limit_to_free`)
+    /// and no limit on how many videos.
+    fn apply_limits(&mut self) {
+        if self.license.is_valid() {
+            if std::mem::take(&mut self.limited) {
+                self.fps = 60.0;
             }
+            return;
         }
-    }
-
-    fn fetch_free_exports(&mut self) {
-        let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(sf_license::free_exports_left());
-        });
-        self.free_rx = Some(rx);
-    }
-
-    /// Exporting is allowed: a license, or a free export left (known from the server).
-    fn can_export(&self) -> bool {
-        self.license.is_valid() || matches!(self.free_left, Some(Ok(n)) if n > 0)
+        self.limited = true;
+        if self.format == Format::Gif {
+            self.format = Format::Mp4;
+            self.quality = QualityPreset::SocialMedia;
+        }
+        self.fps = sf_export::FREE_FPS;
+        self.height = self.height.clamp(MP4_RES[0].0, sf_export::FREE_HEIGHT);
+        self.codec = VideoCodec::H264;
     }
 
     /// Drain background messages (export progress, activation) and handle Escape.
@@ -309,7 +277,6 @@ impl ExportDialog {
             self.license = sf_license::load_saved().map(|k| sf_license::verify(&k)).unwrap_or_else(|| sf_license::Status::Invalid("no key".into()));
         }
         self.poll_checkout(ctx);
-        self.poll_free_exports(ctx);
         if let Some(rx) = &self.check_in {
             match rx.try_recv() {
                 Ok(r) => {
@@ -340,7 +307,7 @@ impl ExportDialog {
                     Ok(sf_license::Activation::Credits) => {
                         self.code_sent_to = None;
                         self.code.clear();
-                        self.activation_msg = Some((false, format!("Signed in. {} has agent credits but no export license: buy Pro or Creator above to export.", self.email.trim())));
+                        self.activation_msg = Some((false, format!("Signed in. {} has agent credits but no export license: buy Pro or Creator above for every export option.", self.email.trim())));
                     }
                     Ok(sf_license::Activation::Done(status)) => {
                         self.code_sent_to = None;
@@ -348,7 +315,7 @@ impl ExportDialog {
                         self.license = status.clone();
                         self.activation_msg = Some(match status {
                             sf_license::Status::Valid(_) => (true, "License activated on this Mac.".into()),
-                            sf_license::Status::Expired(p) => (false, format!("Your monthly key ended on {}. A lifetime key ({}) keeps exporting.", p.expires.map(|d| d.to_string()).unwrap_or_default(), sf_license::price_lifetime())),
+                            sf_license::Status::Expired(p) => (false, format!("Your monthly key ended on {}. A lifetime key ({}) keeps every export option.", p.expires.map(|d| d.to_string()).unwrap_or_default(), sf_license::price_lifetime())),
                             sf_license::Status::Invalid(e) => (false, format!("The server sent a key this build cannot verify ({e}).")),
                         });
                     }
@@ -374,17 +341,6 @@ impl ExportDialog {
                     Msg::Progress(p) => self.progress = Some(p),
                     Msg::Details(d) => self.details = Some(d),
                     Msg::Done(r) => {
-                        // a finished free export is counted (kept on disk until online)
-                        // the server's answer replaces the count (a cancelled or failed one
-                        // gives back the export taken off when it started)
-                        if std::mem::take(&mut self.free_job) {
-                            let ok = r.is_ok();
-                            let (tx, rx) = channel();
-                            std::thread::spawn(move || {
-                                let _ = tx.send(if ok { sf_license::record_free_export() } else { sf_license::free_exports_left() });
-                            });
-                            self.free_rx = Some(rx);
-                        }
                         // "Make a share link too": the file just written goes up as it is
                         // when browsers play it (H.264 MP4); a GIF, ProRes or VP9 export is
                         // rendered for the link instead
@@ -581,42 +537,11 @@ impl ExportDialog {
         self.details.as_ref().map(|d| d.title.clone()).unwrap_or_default()
     }
 
-    /// Export settings, drawn in the export dialog over the editor. Escape, Cancel or a click
-    /// outside dismisses it.
-    /// Without a license: the free exports line. Returns true when Pro, Creator and sign-in
-    /// should show below it (always, once the free exports are known).
-    fn free_upgrade_ui(&mut self, ui: &mut egui::Ui) -> bool {
-        let pal = theme::p();
+    /// Without a license: what is free, over Pro, Creator and sign-in.
+    fn free_upgrade_ui(&self, ui: &mut egui::Ui) {
         widgets::title(ui, "License");
-        let free = sf_license::free_exports();
-        let show = match &self.free_left {
-            // same layout as the answer (the upgrade buttons below), so nothing jumps
-            None => {
-                ui.add(egui::Label::new(RichText::new("Checking your free exports…").size(13.0).color(pal.text_dim)).wrap());
-                true
-            }
-            Some(Ok(n)) if *n > 0 => {
-                // the upgrade buttons show right under it, as when none are left
-                let line = if *n == free { format!("You have {free} free exports. Upgrade for unlimited export.") } else { format!("{n} of {free} free exports left on this computer. Upgrade for unlimited export.") };
-                ui.add(egui::Label::new(RichText::new(line).size(13.0).color(pal.text)).wrap());
-                true
-            }
-            Some(Ok(_)) => {
-                widgets::hint(ui, &format!("Your {free} free exports are used. Pro or Creator keeps you exporting."));
-                true
-            }
-            Some(Err(_)) => {
-                ui.add(egui::Label::new(RichText::new("You're offline, and this computer's free exports have not been checked yet. Connect to the internet once and they work offline from then on. A license works offline too.").size(13.0).color(pal.text_dim)).wrap());
-                true
-            }
-        };
-        if show {
-            ui.add_space(4.0);
-        } else {
-            ui.add_space(6.0);
-            ui.separator();
-        }
-        show
+        ui.add(egui::Label::new(RichText::new("Free exports are MP4 at 30 fps, up to 1080p, as many as you like. Upgrade for 60 fps, 4K, GIF, HEVC, ProRes and WebM.").size(13.0).color(theme::p().text)).wrap());
+        ui.add_space(4.0);
     }
 
     /// The video quality a share link of a GIF, ProRes or VP9 export is rendered at: its frame rate,
@@ -686,20 +611,27 @@ impl ExportDialog {
         ui.separator();
     }
 
+    /// Export settings, drawn in the export dialog over the editor. Escape, Cancel or a click
+    /// outside dismisses it.
     pub fn settings_ui(&mut self, ed: &mut Editor, ui: &mut egui::Ui) {
+            self.apply_limits();
+            let licensed = self.license.is_valid();
+            // without a license these are greyed out, so it shows what one adds
+            let paid = |options: &'static [usize]| if licensed { &[][..] } else { options };
             ui.label(RichText::new("Export").size(18.0).strong());
             ui.add_space(4.0);
             // the settings scroll on a short window; Export and Cancel stay in view below
             let max_h = (ui.ctx().content_rect().height() - 200.0).max(160.0);
             egui::ScrollArea::vertical().max_height(max_h).auto_shrink([false, true]).show(ui, |ui| {
-                if !self.license.is_valid() && self.free_upgrade_ui(ui) {
+                if !licensed {
+                    self.free_upgrade_ui(ui);
                     let opening = self.checkout.is_some();
                     ui.horizontal_wrapped(|ui| {
                         // both ways to export: Pro with the agent, or Creator for export alone
-                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::price_pro()))).inner.on_hover_text(format!("Unlimited export and the AI agent with {} credits a month", sf_license::monthly_credits())).clicked() {
+                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::price_pro()))).inner.on_hover_text(format!("Every export option and the AI agent with {} credits a month", sf_license::monthly_credits())).clicked() {
                             self.buy("pro");
                         }
-                        if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::price_lifetime()))).inner.on_hover_text("Unlimited export, without the AI agent").clicked() {
+                        if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::price_lifetime()))).inner.on_hover_text("Every export option, without the AI agent").clicked() {
                             self.buy("lifetime");
                         }
                     });
@@ -716,7 +648,7 @@ impl ExportDialog {
                         self.promo_open = true;
                     }
                     ui.add_space(4.0);
-                    widgets::hint(ui, "No key or code to type: once you pay, export turns on here by itself. It works on one computer at a time.");
+                    widgets::hint(ui, "No key or code to type: once you pay, the other options turn on here by themselves. It works on one computer at a time.");
                     ui.add_space(6.0);
                     if !self.signing_in && self.code_sent_to.is_none() {
                         if ui.link(RichText::new("Already bought? Sign in").color(theme::p().text_dim)).clicked() {
@@ -767,7 +699,7 @@ impl ExportDialog {
                     self.share_ui(ui);
                 }
                 widgets::title(ui, "Format");
-                if let Some(i) = widgets::segmented(ui, if self.format == Format::Mp4 { 0 } else { 1 }, &["MP4", "GIF"]) {
+                if let Some(i) = widgets::segmented_with_tip(ui, if self.format == Format::Mp4 { 0 } else { 1 }, &["MP4", "GIF"], paid(&[1]), PAID_TIP) {
                     self.format = if i == 0 { Format::Mp4 } else { Format::Gif };
                     if self.format == Format::Gif {
                         self.fps = 15.0;
@@ -783,13 +715,13 @@ impl ExportDialog {
                 let fps_list: &[f64] = if self.format == Format::Mp4 { &MP4_FPS } else { &GIF_FPS };
                 let labels: Vec<String> = fps_list.iter().map(|f| format!("{f}")).collect();
                 let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-                if let Some(i) = widgets::segmented(ui, fps_list.iter().position(|f| *f == self.fps).unwrap_or(0), &label_refs) {
+                if let Some(i) = widgets::segmented_with_tip(ui, fps_list.iter().position(|f| *f == self.fps).unwrap_or(0), &label_refs, paid(&[0, 1, 3, 4, 5, 6]), PAID_TIP) {
                     self.fps = fps_list[i];
                 }
                 widgets::title(ui, "Resolution");
                 let res: &[(u32, &str)] = if self.format == Format::Mp4 { &MP4_RES } else { &GIF_RES };
                 let rl: Vec<&str> = res.iter().map(|r| r.1).collect();
-                if let Some(i) = widgets::segmented(ui, res.iter().position(|r| r.0 == self.height).unwrap_or(1), &rl) {
+                if let Some(i) = widgets::segmented_with_tip(ui, res.iter().position(|r| r.0 == self.height).unwrap_or(1), &rl, paid(&[2]), PAID_TIP) {
                     self.height = res[i].0;
                 }
                 let size = ed.session.output_size(self.height);
@@ -804,7 +736,7 @@ impl ExportDialog {
                     egui::CollapsingHeader::new("Advanced").show(ui, |ui| {
                         widgets::title(ui, "Codec");
                         let codecs = [VideoCodec::H264, VideoCodec::Hevc, VideoCodec::ProRes4444, VideoCodec::Vp9];
-                        if let Some(i) = widgets::segmented(ui, codecs.iter().position(|c| *c == self.codec).unwrap_or(0), &["H.264", "HEVC", "ProRes", "WebM"]) {
+                        if let Some(i) = widgets::segmented_with_tip(ui, codecs.iter().position(|c| *c == self.codec).unwrap_or(0), &["H.264", "HEVC", "ProRes", "WebM"], paid(&[1, 2, 3]), PAID_TIP) {
                             self.codec = codecs[i];
                         }
                         ui.checkbox(&mut self.audio, "Include audio");
@@ -817,7 +749,7 @@ impl ExportDialog {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let btn = ui.add_enabled_ui(self.can_export(), |ui| widgets::accent_button(ui, "Export")).inner;
+                    let btn = widgets::accent_button(ui, "Export");
                     let ext = match (self.format, self.codec) {
                         (Format::Gif, _) => "gif",
                         (_, VideoCodec::ProRes4444) => "mov",
@@ -846,6 +778,7 @@ impl ExportDialog {
     }
 
     fn start(&mut self, ed: &mut Editor, out: PathBuf) {
+        self.apply_limits();
         let path = ed.path.clone();
         ed.save();
         let codec = if self.format == Format::Gif { VideoCodec::Gif } else { self.codec };
@@ -890,13 +823,6 @@ impl ExportDialog {
             }
             let _ = tx.send(Msg::Done(done.map_err(|e| format!("{e:#}"))));
         });
-        self.free_job = !self.license.is_valid();
-        if self.free_job {
-            // one used, as far as this dialog knows (the server counts it once it finishes)
-            if let Some(Ok(n)) = &mut self.free_left {
-                *n = n.saturating_sub(1);
-            }
-        }
         self.started = Some(std::time::Instant::now());
         self.progress = None;
         self.result = None;
@@ -936,4 +862,29 @@ fn buttons_row(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_a_license_the_options_are_fewer_and_come_back_with_one() {
+        let mut d = ExportDialog { format: Format::Gif, fps: 15.0, height: 2160, codec: VideoCodec::Vp9, ..Default::default() };
+        d.apply_limits();
+        assert!(d.format == Format::Mp4 && d.codec == VideoCodec::H264);
+        assert_eq!((d.fps, d.height), (30.0, 1080));
+        // 720p is free too
+        d.height = 720;
+        d.apply_limits();
+        assert_eq!(d.height, 720);
+        let paid: sf_license::Payload = serde_json::from_str(r#"{"email":"a@b.c","plan":"lifetime","expires":null,"issued":"2026-12-30"}"#).unwrap();
+        d.license = sf_license::Status::Valid(paid);
+        d.apply_limits();
+        assert_eq!(d.fps, 60.0);
+        // from then on every choice stays as made
+        (d.fps, d.height) = (24.0, 2160);
+        d.apply_limits();
+        assert_eq!((d.fps, d.height), (24.0, 2160));
+    }
 }

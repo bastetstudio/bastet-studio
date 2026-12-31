@@ -1,6 +1,6 @@
 # Bastet Studio license backend (Supabase + Stripe)
 
-Recording and editing are free; **export needs a license**: a one-time US$49 lifetime key.
+Recording and editing are free; export is free as MP4 at 30 fps and up to 1080p, and **the other export options need a license**: a one-time US$49 lifetime key.
 (A US$10/month subscription was offered until 14 October 2026 and never sold; `create-checkout` refuses
 `plan: "monthly"`, `setup.sh` archives the Stripe price, and `stripe-webhook` would still renew a legacy subscription if one existed.)
 
@@ -62,11 +62,13 @@ on a developer Mac, and `scripts/site-anon-key.sh` puts it into `site/` and `fun
 time in place of `__SUPABASE_ANON_KEY__` (keep JWT verification on the functions: the anon key is
 sent as a bearer token).
 
-Every export needs a license; there are no free exports since v0.1.40. Releases up to v0.1.39
+Export without a license is MP4 at 30 fps and up to 1080p, checked in the app and not counted.
+Versions up to v0.1.78 count exports (`export-allowance`, `freeExports` in the catalog), so both
+stay for them. Releases up to v0.1.39
 allowed three without one and still call `free-export` (`{ device }` when the export dialog opens,
 `{ device, record: true }` after an unlicensed export). The function now answers every device with
 `{ used: 3 }`, without touching the database, so those versions find their free exports used up
-too. Newer versions never call it; the `free_exports` table is no longer written.
+too. Newer versions never call it.
 
 ## Unsplash backgrounds
 
@@ -203,7 +205,7 @@ the app, which keeps what it had. What Stripe charges is still set by `update-pr
 `setup-credits.sh`; the catalog only holds the text. Raise `revision` whenever `catalog.json`
 changes, so an updated app does not prefer an older saved copy.
 
-`export-allowance` also returns `allowance`: the count signed with `SF_LICENSE_SIGNING_KEY` for the
+For versions up to v0.1.78, `export-allowance` also returns `allowance`: the count signed with `SF_LICENSE_SIGNING_KEY` for the
 device id. The app keeps it in the database and checks it against its own device id, so the free
 exports left can be used offline; those are sent when it is next online.
 

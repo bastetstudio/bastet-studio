@@ -84,9 +84,40 @@ def changes(body):
     return items
 
 
+CODE = re.compile(r"`([^`]+)`")
+LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()]+)\)")
+BOLD_ITALIC = re.compile(r"\*\*\*(?=[^\s*])([^*]+?)(?<=\S)\*\*\*")
+BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*")
+ITALIC = re.compile(r"(?<![\w*])\*(?=[^\s*])([^*]+?)(?<=\S)\*(?![\w*])")
+
+
+def markdown(text, as_html):
+    """The inline Markdown of a release note: `code`, **bold**, *italic* and [links](https://…)."""
+    kept = []
+
+    # code and link addresses are set aside, so a * in them is not read as emphasis
+    def keep(s):
+        kept.append(s)
+        return f"\x00{len(kept) - 1}\x00"
+
+    tag = (lambda name: rf"<{name}>\1</{name}>") if as_html else (lambda name: r"\1")
+    text = html.escape(text) if as_html else text
+    text = CODE.sub(lambda m: keep(f"<code>{m[1]}</code>" if as_html else m[1]), text)
+    text = LINK.sub(lambda m: keep(f'<a href="{m[2]}">') + m[1] + "</a>" if as_html else m[1], text)
+    text = BOLD_ITALIC.sub(r"<strong><em>\1</em></strong>" if as_html else r"\1", text)
+    text = BOLD.sub(tag("strong"), text)
+    text = ITALIC.sub(tag("em"), text)
+    return re.sub(r"\x00(\d+)\x00", lambda m: kept[int(m[1])], text)
+
+
 def inline(text):
-    """Escape, with `code` spans."""
-    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
+    """A release note as HTML."""
+    return markdown(text, True)
+
+
+def plain(text):
+    """A release note without its Markdown, for descriptions and the release email."""
+    return markdown(text, False)
 
 
 def version(r):
@@ -102,7 +133,7 @@ def long_date(d):
 
 
 def summary(items, limit=155):
-    s = "; ".join(items) or "Maintenance release."
+    s = "; ".join(plain(i) for i in items) or "Maintenance release."
     return s if len(s) <= limit else s[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 

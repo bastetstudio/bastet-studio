@@ -116,13 +116,14 @@ are not recorded, so automatic zooms and cursor effects are not available there 
 If the dialog never appears or recording reports that no ScreenCast portal was found (common
 after switching between desktops), restart the portal: `systemctl --user restart xdg-desktop-portal`.
 
-**Pricing:** recording and editing are free, each computer gets 2 free exports and 50 free
-AI agent credits (top-up packs work without a plan); after that, exporting needs a license.
+**Pricing:** recording and editing are free, and so is exporting to MP4 at 30 fps and up to 1080p,
+as often as you like. Each computer also gets 50 free AI agent credits (top-up packs work without a
+plan). A license adds 60 fps, 4K, GIF, HEVC, ProRes and WebM.
 
 - **Pro**, US$7.99/month: the AI agent with 400 credits a month (one credit is about US$0.01 of
-  Claude usage) and unlimited export. Credit packs (500 / 1,250 / 2,500 for US$10 / 25 / 50)
+  Claude usage) and every export option. Credit packs (500 / 1,250 / 2,500 for US$10 / 25 / 50)
   top it up and never expire.
-- **Creator**, US$49 once: unlimited export for life, verified offline, no agent.
+- **Creator**, US$49 once: every export option for life, verified offline, no agent.
 
 The license pays for the maintained, signed and notarized download, the CI that builds it, and
 ongoing maintenance. The hosted agent needs Pro. See `backend/README.md` for how keys and credits
@@ -147,7 +148,7 @@ are issued.
 | `crates/sf-agent`    | editing agent: Claude tool loop (timeline, cuts, speed, zooms, settings, activity, motion, frames) over a copy of the project |
 | `crates/sf-tts`      | AI narration: on-device Kokoro-82M via ONNX Runtime, misaki pronunciation, word timings for captions; the ElevenLabs voices and their timing |
 | `crates/sf-transcribe` | on-device captions: whisper.cpp with per-word timestamps |
-| `crates/sf-catalog`  | local SQLite database: AI models and prices synced from the backend, free exports |
+| `crates/sf-catalog`  | local SQLite database: AI models and prices synced from the backend |
 | `crates/sf-license`  | offline Ed25519 license keys that gate export |
 | `crates/sf-vision`   | on-device face detection for the camera feed (SeetaFace cascade, model compiled in) |
 | `crates/sf-export`   | headless export loop |
@@ -179,7 +180,7 @@ are issued.
 ```sh
 cargo run -p sf-cli -- inspect "My Recording.screenforge"
 cargo run -p sf-cli -- frame   "…/My Recording.screenforge" --at-ms 12000 -o frame.png
-cargo run -p sf-cli -- export  "…/My Recording.screenforge" -o out.mp4 --fps 60 --height 1080
+cargo run -p sf-cli -- export  "…/My Recording.screenforge" -o out.mp4 --fps 30 --height 1080
 cargo run -p studio -- "…/My Recording.screenforge"   # editor
 cargo run -p studio                                      # recording picker
 ```

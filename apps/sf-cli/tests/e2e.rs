@@ -492,6 +492,27 @@ fn cli_frame_and_export() {
 }
 
 #[test]
+fn cli_export_without_a_license_is_mp4_at_30_fps() {
+    if gpu().is_none() {
+        return;
+    }
+    let f = fixture(false);
+    let p = f.project.to_str().unwrap();
+    // an empty home folder: no license, whatever this computer has
+    let home = f.root.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let run = |out: &Path, args: &[&str]| Command::new(env!("CARGO_BIN_EXE_bs")).args(["export", p, "-o", out.to_str().unwrap(), "--range", "0", "500"]).args(args).env("HOME", &home).env_remove("XDG_CONFIG_HOME").env_remove("XDG_DATA_HOME").output().unwrap();
+    let mp4 = f.root.join("free.mp4");
+    let out = run(&mp4, &["--fps", "60", "--height", "240"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(probe(&mp4).video().and_then(|v| v.fps()).map(f64::round), Some(30.0));
+    let gif = f.root.join("free.gif");
+    let out = run(&gif, &["--codec", "gif"]);
+    assert!(!out.status.success() && !gif.exists());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Pro"));
+}
+
+#[test]
 fn cli_preset_round_trip() {
     let f = fixture(false);
     let p = f.project.to_str().unwrap();

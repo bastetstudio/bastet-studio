@@ -41,12 +41,6 @@ pub fn monthly_credits() -> u32 {
     sf_catalog::current().pricing.monthly_credits
 }
 
-/// Free exports a computer has without a license (the backend's `export-allowance` has the
-/// final say).
-pub fn free_exports() -> u32 {
-    sf_catalog::current().pricing.free_exports
-}
-
 pub const PURCHASE_URL: &str = "https://bastet.studio/pricing.html";
 
 /// Supabase project hosting the edge functions in `backend/` (see backend/README.md).
@@ -317,126 +311,6 @@ pub fn claim_checkout() -> Result<Claim, String> {
     }
 }
 
-/// Where builds up to 0.1.73 counted the free exports the server had not been told about; still
-/// used when the database cannot be opened.
-fn unsent_exports_file() -> Option<std::path::PathBuf> {
-    key_file().map(|p| p.with_file_name("free-exports-unsent"))
-}
-
-fn unsent_in_file() -> u32 {
-    unsent_exports_file().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| s.trim().parse().ok()).unwrap_or(0)
-}
-
-fn set_unsent_in_file(n: u32) {
-    if let Some(p) = unsent_exports_file() {
-        let _ = std::fs::create_dir_all(p.parent().unwrap());
-        let _ = if n == 0 { std::fs::remove_file(p) } else { std::fs::write(p, n.to_string()) };
-    }
-}
-
-/// The local database, with the count of an older build moved into it.
-fn allowance_db(device: &str) -> Option<sf_catalog::Db> {
-    let db = sf_catalog::open().map_err(|e| tracing::warn!("the local database: {e}")).ok()?;
-    let old = unsent_in_file();
-    if old > 0 && db.add_unsent(device, old as i32).is_ok() {
-        set_unsent_in_file(0);
-    }
-    Some(db)
-}
-
-/// The backend's answer about this computer's free exports, signed like a license key and for
-/// one device, so the copy in the local database can be trusted offline: an edited count or a
-/// database from another computer does not verify.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct AllowancePayload {
-    device: String,
-    used: u32,
-    free: u32,
-}
-
-const ALLOWANCE_PREFIX: &str = "SFA1";
-
-/// Free exports left according to a saved answer, less those finished since.
-fn left_from(saved: &sf_catalog::Allowance, device: &str, issuer_b64: &str) -> Option<u32> {
-    let p: AllowancePayload = verify_signed(ALLOWANCE_PREFIX, saved.token.as_deref()?, issuer_b64).ok()?;
-    (p.device == device).then(|| p.free.saturating_sub(p.used).saturating_sub(saved.unsent))
-}
-
-/// Free exports this computer has left, from the local database alone (no waiting): checked
-/// against this computer's device id. `None` until the backend has answered once.
-pub fn free_exports_left_here() -> Option<u32> {
-    let device = device_id()?;
-    left_from(&allowance_db(&device)?.allowance(&device).ok()?, &device, ISSUER_PUBLIC_KEY_B64)
-}
-
-/// Free exports this computer has left: the backend's count, which is saved here. When it
-/// cannot be reached the saved one answers, so a computer that has been online once can use its
-/// free exports offline. Free exports recorded while offline are sent first.
-pub fn free_exports_left() -> Result<u32, String> {
-    let _one = FREE_EXPORTS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    free_exports_left_locked()
-}
-
-/// One check or record at a time: two sending the same unsent export would count it twice.
-static FREE_EXPORTS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-fn free_exports_left_locked() -> Result<u32, String> {
-    let device = device_id().ok_or_else(|| "Bastet Studio cannot identify this computer.".to_string())?;
-    match ask_allowance(&device) {
-        Ok(left) => Ok(left),
-        // offline, or the server has a problem
-        Err((code, msg)) if code == 0 || code >= 500 => free_exports_left_here().ok_or(msg),
-        Err((_, msg)) => Err(msg),
-    }
-}
-
-fn ask_allowance(device: &str) -> Result<u32, (u16, String)> {
-    let mut db = allowance_db(device);
-    let mut unsent = match &db {
-        Some(db) => db.allowance(device).map(|a| a.unsent).unwrap_or(0),
-        None => unsent_in_file(),
-    };
-    let mut v = None;
-    while unsent > 0 {
-        let reply = request("export-allowance", serde_json::json!({ "device": device, "record": true }))?;
-        unsent -= 1;
-        match &mut db {
-            Some(db) => {
-                if let Err(e) = db.sent_one(device, reply["allowance"].as_str()) {
-                    return Err((0, format!("The local database could not be written: {e}")));
-                }
-            }
-            None => set_unsent_in_file(unsent),
-        }
-        v = Some(reply);
-    }
-    let v = match v {
-        Some(v) => v,
-        None => {
-            let reply = request("export-allowance", serde_json::json!({ "device": device }))?;
-            if let (Some(db), Some(token)) = (&db, reply["allowance"].as_str()) {
-                let _ = db.save_allowance_token(device, token);
-            }
-            reply
-        }
-    };
-    let used = v.get("used").and_then(|u| u.as_u64()).unwrap_or(u64::from(free_exports())) as u32;
-    let free = v.get("free").and_then(|f| f.as_u64()).map(|f| f as u32).unwrap_or_else(free_exports);
-    Ok(free.saturating_sub(used))
-}
-
-/// A free export finished: count it (kept here until the server can be told). Returns what
-/// is left, as far as this computer knows.
-pub fn record_free_export() -> Result<u32, String> {
-    let _one = FREE_EXPORTS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(device) = device_id() {
-        if !allowance_db(&device).is_some_and(|db| db.add_unsent(&device, 1).is_ok()) {
-            set_unsent_in_file(unsent_in_file() + 1);
-        }
-    }
-    free_exports_left_locked()
-}
-
 /// How [`sync`] went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sync {
@@ -473,15 +347,9 @@ pub fn sync_catalog_if_older(hours: u32) {
     }
 }
 
-/// What the app needs from the backend when it starts: models and prices, and without a license
-/// this computer's free exports, so the export dialog has its answer without asking.
+/// What the app needs from the backend when it starts: models and prices.
 pub fn sync() -> Sync {
-    let allowance = (!saved_status().is_valid()).then(|| std::thread::spawn(free_exports_left));
-    let r = sync_catalog();
-    if let Some(t) = allowance {
-        let _ = t.join();
-    }
-    r
+    sync_catalog()
 }
 
 fn email_file() -> Option<std::path::PathBuf> {
@@ -851,35 +719,6 @@ mod tests {
     #[test]
     fn a_reply_without_a_key_is_no_license() {
         assert_eq!(store_key(&serde_json::json!({ "status": "verify" }), "you@example.com").unwrap_err(), "no license");
-    }
-
-    #[test]
-    fn a_saved_allowance_counts_only_on_its_own_device() {
-        let (sk, pk) = keygen();
-        let (here, there) = ("a".repeat(64), "b".repeat(64));
-        let token = sign_as(ALLOWANCE_PREFIX, &sk, &AllowancePayload { device: here.clone(), used: 0, free: 2 }).unwrap();
-        let saved = |unsent| sf_catalog::Allowance { token: Some(token.clone()), unsent };
-        assert_eq!(left_from(&saved(0), &here, &pk), Some(2));
-        // exports finished offline are taken off, and never below zero
-        assert_eq!(left_from(&saved(1), &here, &pk), Some(1));
-        assert_eq!(left_from(&saved(5), &here, &pk), Some(0));
-        // copied to another computer, signed by someone else, or never online: nothing
-        assert_eq!(left_from(&saved(0), &there, &pk), None);
-        assert_eq!(left_from(&saved(0), &here, &keygen().1), None);
-        assert_eq!(left_from(&sf_catalog::Allowance::default(), &here, &pk), None);
-        // a license key is not an allowance, nor the other way round
-        let key = sign(&sk, &Payload { email: "a@b.c".into(), plan: "lifetime".into(), expires: None, issued: Utc::now().date_naive(), device: Some(here.clone()) }).unwrap();
-        assert_eq!(left_from(&sf_catalog::Allowance { token: Some(key), unsent: 0 }, &here, &pk), None);
-        assert!(!verify_with(&token, &pk).is_valid());
-    }
-
-    #[test]
-    fn the_backends_allowance_token_verifies() {
-        // written by `signAllowance` (_shared/license.ts) with the test key [7; 32]
-        let public = "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw";
-        let token = "SFA1.eyJkZXZpY2UiOiJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIiwidXNlZCI6MSwiZnJlZSI6MiwiaXNzdWVkIjoiMjAyNi0xMi0yMiJ9.bqfLq5wvatv4tOXkvDtfAQb7OqdQaidpDXcNo60HHq0ItpDeZHPILH2bmy2UjsGuqtSKM_XkpwaAxpI3QfpdCQ";
-        let saved = sf_catalog::Allowance { token: Some(token.into()), unsent: 0 };
-        assert_eq!(left_from(&saved, &"ab".repeat(32), public), Some(1));
     }
 
     #[test]

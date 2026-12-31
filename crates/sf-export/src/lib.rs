@@ -26,6 +26,22 @@ impl Default for ExportOptions {
     }
 }
 
+/// Exports without a license: as many as wanted, as MP4 (H.264) at up to this frame rate and
+/// [`FREE_HEIGHT`]. A license adds the other frame rates, 4K, GIF, HEVC, ProRes and WebM.
+pub const FREE_FPS: f64 = 30.0;
+/// The tallest free export (1080p); a vertical video may be 1080 px wide instead.
+pub const FREE_HEIGHT: u32 = 1080;
+
+impl ExportOptions {
+    /// Bring the settings within what is free. `vertical`: the video is 9:16 or narrower, so
+    /// 1080×1920 (TikTok, Reels, Shorts) counts as 1080p.
+    pub fn limit_to_free(&mut self, vertical: bool) {
+        self.fps = self.fps.min(FREE_FPS);
+        self.max_height = self.max_height.min(if vertical { 1920 } else { FREE_HEIGHT });
+        self.codec = VideoCodec::H264;
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Progress {
     pub frame: u64,
@@ -204,4 +220,24 @@ pub fn details_txt_path(video: &std::path::Path) -> PathBuf {
 pub fn chapters_txt_path(video: &std::path::Path) -> PathBuf {
     let stem = video.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "export".into());
     video.with_file_name(format!("{stem}.chapters.txt"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_exports_are_1080p30_h264() {
+        let paid = ExportOptions { fps: 60.0, max_height: 2160, codec: VideoCodec::ProRes4444, ..Default::default() };
+        let mut o = paid.clone();
+        o.limit_to_free(false);
+        assert_eq!((o.fps, o.max_height, o.codec), (30.0, 1080, VideoCodec::H264));
+        let mut o = paid;
+        o.limit_to_free(true);
+        assert_eq!(o.max_height, 1920);
+        // what is already within the limits stays
+        let mut o = ExportOptions { fps: 24.0, max_height: 720, ..Default::default() };
+        o.limit_to_free(false);
+        assert_eq!((o.fps, o.max_height), (24.0, 720));
+    }
 }
