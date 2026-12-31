@@ -701,7 +701,7 @@ impl AgentPanel {
                 if !pro {
                     ui.add_space(6.0);
                     let monthly = thousands(c["monthlyCredits"].as_f64().unwrap_or(400.0));
-                    if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and unlimited export")).clicked() {
+                    if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and every export option")).clicked() {
                         self.buy("pro");
                     }
                 }
@@ -746,7 +746,7 @@ impl AgentPanel {
         if !pro {
             section_label(ui, "PLAN");
             let monthly = thousands(num("monthlyCredits"));
-            if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and unlimited export")).clicked() {
+            if plan_card(ui, &pro_label(), &format!("{monthly} credits a month and every export option")).clicked() {
                 self.buy("pro");
                 ui.close();
             }
