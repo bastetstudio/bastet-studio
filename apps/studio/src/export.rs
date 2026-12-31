@@ -537,11 +537,101 @@ impl ExportDialog {
         self.details.as_ref().map(|d| d.title.clone()).unwrap_or_default()
     }
 
-    /// Without a license: what is free, over Pro, Creator and sign-in.
-    fn free_upgrade_ui(&self, ui: &mut egui::Ui) {
-        widgets::title(ui, "License");
-        ui.add(egui::Label::new(RichText::new("Free exports are MP4 at 30 fps, up to 1080p, as many as you like. Upgrade for 60 fps, 4K, GIF, HEVC, ProRes and WebM.").size(13.0).color(theme::p().text)).wrap());
-        ui.add_space(4.0);
+    /// Without a license: what is free, then Pro and Creator in a box.
+    fn upgrade_ui(&mut self, ui: &mut egui::Ui) {
+        widgets::hint(ui, "Export as many videos as you like for free, at 30 fps and up to 1080p. Upgrade for 60 fps, 4K and every format.");
+        ui.add_space(8.0);
+        egui::Frame::NONE.stroke(egui::Stroke::new(1.0, theme::p().border)).corner_radius(theme::RADIUS_SM).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            self.plans_ui(ui);
+        });
+        ui.add_space(6.0);
+    }
+
+    /// The two plans side by side, then the coupon and sign-in links on one row with what they
+    /// open under it.
+    fn plans_ui(&mut self, ui: &mut egui::Ui) {
+        let pal = theme::p();
+        let opening = self.checkout.is_some();
+        ui.add_enabled_ui(!opening, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = PLAN_GAP;
+                let w = ((ui.available_width() - PLAN_GAP) / 2.0).floor();
+                let agent = format!("AI agent, {} credits a month", sf_license::monthly_credits());
+                if plan_tile(ui, w, "Pro", &sf_license::price_pro(), &[EVERY_OPTION, &agent], true).clicked() {
+                    self.buy("pro");
+                }
+                if plan_tile(ui, w, "Creator", &sf_license::price_lifetime(), &[EVERY_OPTION, "Without the AI agent"], false).clicked() {
+                    self.buy("lifetime");
+                }
+            });
+        });
+        ui.add_space(12.0);
+        let signing_in = self.signing_in || self.code_sent_to.is_some();
+        if !self.promo_open || !signing_in {
+            ui.horizontal(|ui| {
+                let link = |ui: &mut egui::Ui, text: &str| ui.link(RichText::new(text).size(13.0).color(pal.text_dim)).clicked();
+                if !self.promo_open && link(ui, "Have a coupon code?") {
+                    self.promo_open = true;
+                }
+                if !signing_in {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if link(ui, "Already bought? Sign in") {
+                            self.signing_in = true;
+                        }
+                    });
+                }
+            });
+        }
+        if self.promo_open {
+            ui.add_space(8.0);
+            ui.label(RichText::new("Coupon code, then pick a plan above").size(12.5).color(pal.text_dim));
+            ui.add_space(2.0);
+            let f = widgets::text_field(ui, &mut self.promo, "CODE");
+            // Enter: Pro's checkout with the code (Creator by its card)
+            if widgets::submitted(ui, &f) && !opening && !self.promo.trim().is_empty() {
+                self.buy("pro");
+            }
+        }
+        if signing_in {
+            ui.add_space(10.0);
+            // a code belongs to the address it was sent to
+            let awaiting_code = self.code_sent_to.as_deref() == Some(self.email.trim());
+            let start = |this: &mut Self, f: Box<dyn FnOnce() -> Result<sf_license::Activation, String> + Send>| {
+                let (tx, rx) = channel();
+                std::thread::spawn(move || {
+                    let _ = tx.send(f());
+                });
+                this.activation = Some(rx);
+                this.activation_msg = None;
+            };
+            match widgets::sign_in_form(ui, "Sign in", &mut self.email, &mut self.code, awaiting_code, self.activation.is_some(), None) {
+                Some(widgets::SignInAction::SendCode) => {
+                    let email = self.email.clone();
+                    start(self, Box::new(move || sf_license::activate(&email, true)));
+                }
+                Some(widgets::SignInAction::Confirm) => {
+                    let (email, code) = (self.email.clone(), self.code.trim().to_string());
+                    start(self, Box::new(move || sf_license::confirm_code(&email, &code)));
+                }
+                Some(widgets::SignInAction::ChangeEmail) => {
+                    self.code_sent_to = None;
+                    self.code.clear();
+                    self.activation_msg = None;
+                }
+                Some(widgets::SignInAction::Cancel) => {
+                    self.signing_in = false;
+                    self.code_sent_to = None;
+                    self.code.clear();
+                    self.activation_msg = None;
+                }
+                None => {}
+            }
+        }
+        if let Some((ok, msg)) = &self.activation_msg {
+            ui.add_space(6.0);
+            ui.colored_label(if *ok { pal.accent_hover } else { pal.danger }, msg);
+        }
     }
 
     /// The video quality a share link of a GIF, ProRes or VP9 export is rendered at: its frame rate,
@@ -624,76 +714,7 @@ impl ExportDialog {
             let max_h = (ui.ctx().content_rect().height() - 200.0).max(160.0);
             egui::ScrollArea::vertical().max_height(max_h).auto_shrink([false, true]).show(ui, |ui| {
                 if !licensed {
-                    self.free_upgrade_ui(ui);
-                    let opening = self.checkout.is_some();
-                    ui.horizontal_wrapped(|ui| {
-                        // both ways to export: Pro with the agent, or Creator for export alone
-                        if ui.add_enabled_ui(!opening, |ui| widgets::accent_button(ui, &format!("Pro · {}", sf_license::price_pro()))).inner.on_hover_text(format!("Every export option and the AI agent with {} credits a month", sf_license::monthly_credits())).clicked() {
-                            self.buy("pro");
-                        }
-                        if ui.add_enabled_ui(!opening, |ui| widgets::secondary_button(ui, &format!("Creator · {}", sf_license::price_lifetime()))).inner.on_hover_text("Every export option, without the AI agent").clicked() {
-                            self.buy("lifetime");
-                        }
-                    });
-                    ui.add_space(6.0);
-                    if self.promo_open {
-                        ui.label("Coupon code");
-                        ui.add_space(2.0);
-                        let f = widgets::text_field(ui, &mut self.promo, "CODE");
-                        // Enter: Pro's checkout with the code (Creator by its button)
-                        if widgets::submitted(ui, &f) && !opening && !self.promo.trim().is_empty() {
-                            self.buy("pro");
-                        }
-                    } else if ui.link(RichText::new("Have a coupon code?").color(theme::p().text_dim)).clicked() {
-                        self.promo_open = true;
-                    }
-                    ui.add_space(4.0);
-                    widgets::hint(ui, "No key or code to type: once you pay, the other options turn on here by themselves. It works on one computer at a time.");
-                    ui.add_space(6.0);
-                    if !self.signing_in && self.code_sent_to.is_none() {
-                        if ui.link(RichText::new("Already bought? Sign in").color(theme::p().text_dim)).clicked() {
-                            self.signing_in = true;
-                        }
-                    } else {
-                        // a code belongs to the address it was sent to
-                        let awaiting_code = self.code_sent_to.as_deref() == Some(self.email.trim());
-                        let start = |this: &mut Self, f: Box<dyn FnOnce() -> Result<sf_license::Activation, String> + Send>| {
-                            let (tx, rx) = channel();
-                            std::thread::spawn(move || {
-                                let _ = tx.send(f());
-                            });
-                            this.activation = Some(rx);
-                            this.activation_msg = None;
-                        };
-                        match widgets::sign_in_form(ui, "Sign in", &mut self.email, &mut self.code, awaiting_code, self.activation.is_some(), None) {
-                            Some(widgets::SignInAction::SendCode) => {
-                                let email = self.email.clone();
-                                start(self, Box::new(move || sf_license::activate(&email, true)));
-                            }
-                            Some(widgets::SignInAction::Confirm) => {
-                                let (email, code) = (self.email.clone(), self.code.trim().to_string());
-                                start(self, Box::new(move || sf_license::confirm_code(&email, &code)));
-                            }
-                            Some(widgets::SignInAction::ChangeEmail) => {
-                                self.code_sent_to = None;
-                                self.code.clear();
-                                self.activation_msg = None;
-                            }
-                            Some(widgets::SignInAction::Cancel) => {
-                                self.signing_in = false;
-                                self.code_sent_to = None;
-                                self.code.clear();
-                                self.activation_msg = None;
-                            }
-                            None => {}
-                        }
-                    }
-                    if let Some((ok, msg)) = &self.activation_msg {
-                        ui.add_space(4.0);
-                        ui.colored_label(if *ok { theme::p().accent_hover } else { theme::p().danger }, msg);
-                    }
-                    ui.add_space(6.0);
-                    ui.separator();
+                    self.upgrade_ui(ui);
                 }
                 if self.license.is_valid() {
                     self.share_ui(ui);
@@ -835,6 +856,29 @@ impl ExportDialog {
         self.job = Some((rx, handle, cancel));
         self.open = false;
     }
+}
+
+/// Space between the two plans.
+const PLAN_GAP: f32 = 8.0;
+/// What both plans add to export.
+const EVERY_OPTION: &str = "60 fps, 4K and every format";
+
+/// A plan to buy, `w` wide: its name, the price large, then what it has. `main` has the accent
+/// outline.
+fn plan_tile(ui: &mut egui::Ui, w: f32, name: &str, price: &str, lines: &[&str], main: bool) -> egui::Response {
+    let pal = theme::p();
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 66.0 + 17.0 * lines.len() as f32), egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(format!("Buy {name} in your browser. It unlocks here by itself once you pay, on one computer at a time."));
+    let p = ui.painter();
+    let fill = if resp.hovered() { pal.card_3 } else { pal.card_2 };
+    p.rect(rect, egui::CornerRadius::same(widgets::BUTTON_RADIUS), fill, egui::Stroke::new(1.0, if main { pal.accent } else { pal.border }), egui::StrokeKind::Inside);
+    let line = |y: f32, text: &str, size: f32, color| p.text(egui::pos2(rect.left() + 12.0, rect.top() + y), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(size), color);
+    line(18.0, name, 13.0, if main { pal.accent_hover } else { pal.text_dim });
+    line(39.0, price, 17.0, pal.text);
+    for (i, l) in lines.iter().enumerate() {
+        line(64.0 + 17.0 * i as f32, l, 12.0, pal.text_dim);
+    }
+    resp
 }
 
 /// The one note under a project's share link, the same whatever is uploaded.
