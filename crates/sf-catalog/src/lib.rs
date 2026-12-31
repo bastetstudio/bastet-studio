@@ -20,7 +20,7 @@ use std::sync::{Arc, RwLock};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub use db::{Allowance, Db};
+pub use db::Db;
 
 const BUNDLED: &str = include_str!("../../../backend/supabase/functions/_shared/catalog.json");
 
@@ -56,7 +56,7 @@ pub struct Pricing {
     /// "US$49 once".
     pub lifetime: String,
     pub monthly_credits: u32,
-    /// Exports a computer has without a license.
+    /// How many exports versions up to 0.1.78 allow without a license; later ones do not count.
     pub free_exports: u32,
 }
 

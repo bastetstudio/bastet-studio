@@ -86,8 +86,8 @@ the plan does not include it, tell the user and edit with the tools below, which
 - Use `export` when the user wants the file. It writes mp4 by default (gif or webm on
   request), next to the project unless `out` is given, plus a `.details.txt`, and for mp4
   uploads it and returns `link`, a page anyone can watch: give the user that link and the
-  file path. Export is the one paid step: a computer without a license has two free exports;
-  when the tool says they are used, pass on how to get Pro or Creator instead of retrying. Write its
+  file path. Without a license export writes MP4 at 30 fps and up to 1080p, as often as
+  wanted; for 60 fps, 4K or another format pass on how to get Pro or Creator. Write its
   `title`, `description` (a few sentences on what the video shows) and `tags` yourself and pass
   them to `export`: Bastet Studio runs no model here, so without them the file is only a template.
 - `export` returns `credits` when the video uses Creative Commons music or an Unsplash photo

@@ -21,21 +21,7 @@ create table if not exists models (
   sort integer not null
 );
 create table if not exists settings (key text primary key, value text not null);
-create table if not exists export_allowance (
-  device_id text primary key,
-  token text,
-  unsent integer not null default 0
-);
 ";
-
-/// What this computer knows about its free exports.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Allowance {
-    /// The backend's last answer, signed for this device (checked by `sf-license`).
-    pub token: Option<String>,
-    /// Free exports finished that the backend has not been told about.
-    pub unsent: u32,
-}
 
 pub struct Db(Connection);
 
@@ -100,32 +86,6 @@ impl Db {
         self.0.query_row("select exists (select 1 from settings where key = 'synced_at' and value > datetime('now', ?1))", [format!("-{hours} hours")], |r| r.get(0))
     }
 
-    pub fn allowance(&self, device: &str) -> Result<Allowance> {
-        let row = self.0.query_row("select token, unsent from export_allowance where device_id = ?1", [device], |r| Ok(Allowance { token: r.get(0)?, unsent: r.get(1)? })).optional()?;
-        Ok(row.unwrap_or_default())
-    }
-
-    pub fn save_allowance_token(&self, device: &str, token: &str) -> Result<()> {
-        self.0.execute("insert into export_allowance (device_id, token) values (?1, ?2) on conflict (device_id) do update set token = excluded.token", [device, token])?;
-        Ok(())
-    }
-
-    /// Count `n` finished free exports the backend has not been told about (negative: told).
-    pub fn add_unsent(&self, device: &str, n: i32) -> Result<()> {
-        self.0.execute(
-            "insert into export_allowance (device_id, unsent) values (?1, max(?2, 0)) on conflict (device_id) do update set unsent = max(unsent + ?2, 0)",
-            params![device, n],
-        )?;
-        Ok(())
-    }
-
-    /// The backend counted one unsent export and answered with `token`: both are saved together,
-    /// so a crash in between cannot count it twice.
-    pub fn sent_one(&mut self, device: &str, token: Option<&str>) -> Result<()> {
-        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        tx.execute("update export_allowance set unsent = max(unsent - 1, 0), token = coalesce(?2, token) where device_id = ?1", params![device, token])?;
-        tx.commit()
-    }
 }
 
 #[cfg(test)]
@@ -149,23 +109,6 @@ mod tests {
         let db = Db::open(&path).unwrap();
         assert_eq!(db.catalog().unwrap(), Some(c));
         assert!(db.synced_within(24).unwrap());
-    }
-
-    #[test]
-    fn free_exports_are_kept_per_device() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut db = Db::open(&dir.path().join("a.db")).unwrap();
-        db.add_unsent("one", 1).unwrap();
-        db.add_unsent("one", 1).unwrap();
-        db.save_allowance_token("one", "t1").unwrap();
-        assert_eq!(db.allowance("one").unwrap(), Allowance { token: Some("t1".into()), unsent: 2 });
-        assert_eq!(db.allowance("two").unwrap(), Allowance::default());
-        db.sent_one("one", Some("t2")).unwrap();
-        assert_eq!(db.allowance("one").unwrap(), Allowance { token: Some("t2".into()), unsent: 1 });
-        // an older backend signs nothing: what is known stays
-        db.sent_one("one", None).unwrap();
-        db.sent_one("one", None).unwrap();
-        assert_eq!(db.allowance("one").unwrap(), Allowance { token: Some("t2".into()), unsent: 0 });
     }
 
     #[test]

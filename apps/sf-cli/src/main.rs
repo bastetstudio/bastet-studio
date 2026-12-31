@@ -62,7 +62,7 @@ enum Cmd {
         #[arg(long, default_value_t = 1080)]
         height: u32,
     },
-    /// Export the project to a video file
+    /// Export the project to a video file. Without a license: MP4 (H.264) at up to 30 fps and 1080p
     Export {
         path: PathBuf,
         #[arg(short, long, default_value = "export.mp4")]
@@ -240,10 +240,14 @@ fn main() -> Result<()> {
         }
         Cmd::Frame { path, at_ms, out, height } => frame(&path, at_ms, &out, height),
         Cmd::Export { path, out, fps, height, codec, quality, no_audio, range } => {
+            let licensed = mcp::has_license();
+            if !licensed && !matches!(codec, Codec::H264) {
+                return Err(mcp::mp4_only());
+            }
             let gpu = Gpu::headless()?;
             let mut session = Session::open(&path, gpu.clone())?;
             let mut comp = Compositor::new(gpu);
-            let opts = sf_export::ExportOptions {
+            let mut opts = sf_export::ExportOptions {
                 output: out,
                 fps,
                 max_height: height,
@@ -252,6 +256,12 @@ fn main() -> Result<()> {
                 include_audio: !no_audio,
                 range_ms: range.map(|r| (r[0], r[1])),
             };
+            if !licensed {
+                opts.limit_to_free(session.output_size(1920).width <= 1080);
+                if opts.fps < fps || opts.max_height < height {
+                    eprintln!("Without a license, export is at most 30 fps and 1080p. {}", mcp::upgrade_note());
+                }
+            }
             let started = std::time::Instant::now();
             let result = sf_export::export(&mut session, &mut comp, &opts, |p| {
                 if p.frame % 30 == 0 || p.frame == p.total_frames {

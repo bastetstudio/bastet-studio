@@ -4,9 +4,9 @@
 //! a frame and exporting: no AI runs for them and Bastet Studio spends no tokens. `ask_editor`
 //! is the exception: it hands a whole job, described in plain words, to the app's own AI editor
 //! (`sf_agent::run_turn`), so the exploring stays here and the calling agent only reads a short
-//! report. That one runs on the user's plan, as the agent panel does. Of the rest everything is
-//! free except `export`, which has the app's pay gate ([`export_allowed`]): the computer's free
-//! exports, then a license. An export is uploaded and answered with its link.
+//! report. That one runs on the user's plan, as the agent panel does. The rest is
+//! free; without a license `export` writes MP4 at 30 fps and up to 1080p, as in the app
+//! ([`has_license`]). An export is uploaded and answered with its link.
 //!
 //! ```text
 //! claude mcp add screenforge -- bs mcp
@@ -64,7 +64,7 @@ How to edit yourself:
 - Zooms, masks and camera layouts each sit on one lane and cannot overlap. Zoom gently: 1.3–1.5× for text and typing, about 2× only for a small detail; a few seconds each.
 - Settings (background, padding, corners, shadow, cursor, camera, captions, audio, aspect ratio) are changed with patch_project; get_options lists the values and where each setting lives, get_config shows current values.
 - \"Auto edit\" / tighten: with a transcript cut long pauses and filler words; speed up stretches where nothing is said or clicked (2–4×); add zooms around the clicks (add_auto_zooms) if there are none.
-- render_frame shows the finished look (background, zoom, captions) at a time: use it to check your work. export writes the video file, uploads it and returns its link (a page anyone can watch: give it to the user); pass it a title, description and tags you write (Bastet Studio has no model of its own here to write them). Export is the one paid step: a computer without a license has a few free exports, and when they are used the tool says how to get Pro or Creator; tell the user that rather than trying again.
+- render_frame shows the finished look (background, zoom, captions) at a time: use it to check your work. export writes the video file, uploads it and returns its link (a page anyone can watch: give it to the user); pass it a title, description and tags you write (Bastet Studio has no model of its own here to write them). Export is free as MP4 at 30 fps and up to 1080p; 60 fps, 4K, GIF, HEVC, ProRes and WebM need Pro or Creator, and the tool says how to get them.
 - undo_answers reverts your earlier edits in this session.";
 
 /// A project the server has open.
@@ -728,8 +728,7 @@ impl Server {
     }
 
     fn export(&mut self, path: &Path, args: &Value, progress: &Value) -> Result<Vec<Value>> {
-        // the pay gate first: nothing is rendered for an export that may not be made
-        let free = export_allowed()?;
+        let licensed = has_license();
         let codec = match args["format"].as_str().unwrap_or("mp4") {
             "mp4" | "h264" => sf_media::VideoCodec::H264,
             "hevc" => sf_media::VideoCodec::Hevc,
@@ -738,6 +737,10 @@ impl Server {
             "webm" | "vp9" => sf_media::VideoCodec::Vp9,
             f => return Err(anyhow!("unknown format {f} (mp4, hevc, prores, gif, webm)")),
         };
+        // checked before rendering: a file in another format than asked for helps nobody
+        if !licensed && codec != sf_media::VideoCodec::H264 {
+            return Err(mp4_only());
+        }
         let ext = match codec {
             sf_media::VideoCodec::ProRes4444 => "mov",
             sf_media::VideoCodec::Gif => "gif",
@@ -751,7 +754,7 @@ impl Server {
             None => path.with_extension(ext),
         };
         let range = args["range"].as_array().filter(|r| r.len() == 2).and_then(|r| Some((r[0].as_f64()?, r[1].as_f64()?)));
-        let opts = sf_export::ExportOptions {
+        let mut opts = sf_export::ExportOptions {
             output,
             fps: args["fps"].as_f64().unwrap_or(60.0).clamp(10.0, 120.0),
             // a vertical video (TikTok, Reels, Shorts) is 1080×1920; everything else 1080 high
@@ -761,6 +764,9 @@ impl Server {
             include_audio: !args["no_audio"].as_bool().unwrap_or(false),
             range_ms: range,
         };
+        if !licensed {
+            opts.limit_to_free(open.session.output_size(1920).width <= 1080);
+        }
         let mut comp = Compositor::new(gpu);
         let started = std::time::Instant::now();
         let result = sf_export::export(&mut open.session, &mut comp, &opts, |p| {
@@ -780,12 +786,8 @@ impl Server {
             out["credits"] = json!(credits);
             out["credits_note"] = json!("The music and photo licences ask for these lines wherever the video is published: give them to the user and put them in the caption or description as they are.");
         }
-        if free {
-            // counted once the file is written (kept on this computer until the server hears)
-            match sf_license::record_free_export() {
-                Ok(left) => out["free_exports_left"] = json!(left),
-                Err(e) => tracing::warn!("free export not counted yet: {e}"),
-            }
+        if !licensed {
+            out["free_export"] = json!(format!("Exported without a license: {} fps at up to 1080p. {}", opts.fps, upgrade_note()));
         }
         // the link: the page that plays the video, which takes the MP4 every browser plays
         let share = args["share"].as_bool().unwrap_or(true);
@@ -820,31 +822,30 @@ impl Server {
     }
 }
 
-/// The export pay gate, as the app's Export dialog has it: a license on this computer exports
-/// (`Ok(false)`); without one the computer has [`sf_license::free_exports`], counted
-/// by the server (`Ok(true)`: this export is one of them, to be recorded when it is written).
-/// The error says how to keep exporting.
-fn export_allowed() -> Result<bool> {
-    let mut license = sf_license::saved_status();
-    if !license.is_valid() {
-        // a monthly key that renewed since the app last ran, or a key that went missing here
-        let _ = sf_license::check_in();
-        license = sf_license::saved_status();
+/// This computer has a license. Without one export still works, with the free settings the app's
+/// Export dialog has (`sf_export::ExportOptions::limit_to_free`).
+pub fn has_license() -> bool {
+    if sf_license::saved_status().is_valid() {
+        return true;
     }
-    if license.is_valid() {
-        return Ok(false);
-    }
-    match sf_license::free_exports_left() {
-        Ok(left) if left > 0 => Ok(true),
-        Ok(_) => Err(anyhow!(
-            "Export needs a license: the {} free exports on this computer are used. Pro ({}) exports without limit and includes the AI agent in the app; Creator ({}) exports without limit. The user can buy either at {} or in the Bastet Studio app (Export), sign in there with the email used at checkout, then export again. Recording and editing stay free.",
-            sf_license::free_exports(),
-            sf_license::price_pro(),
-            sf_license::price_lifetime(),
-            sf_license::PURCHASE_URL
-        )),
-        Err(e) => Err(anyhow!("Without a license, export needs the license server to count this computer's free exports, and it did not answer: {e}")),
-    }
+    // a monthly key that renewed since the app last ran, or a key that went missing here
+    let _ = sf_license::check_in();
+    sf_license::saved_status().is_valid()
+}
+
+/// The answer to a format that needs a license.
+pub fn mp4_only() -> anyhow::Error {
+    anyhow!("Without a license, export writes MP4 (H.264) only. {}", upgrade_note())
+}
+
+/// What a license adds to export, and where to get one.
+pub fn upgrade_note() -> String {
+    format!(
+        "Pro ({}, with the AI agent in the app) and Creator ({}) add 60 fps, 4K, GIF, HEVC, ProRes and WebM: {} or Export in the Bastet Studio app.",
+        sf_license::price_pro(),
+        sf_license::price_lifetime(),
+        sf_license::PURCHASE_URL
+    )
 }
 
 /// Open the project in the Bastet Studio app that ships with this tool, for editing by hand.
@@ -1089,15 +1090,15 @@ pub fn tool_list() -> Vec<Value> {
         },
         {
             "name": "export",
-            "description": "Export the edited video to a file (default: next to the project, named after it), upload it and return its link: `link` is the page anyone can watch (bastet.studio/s/…, the same link every time the project is exported), `file` and `file_url` the file on this computer. Give the user the link. Takes about as long as the video for 1080p60, plus the upload. Export is the one paid step: without a license a computer has a few free exports (free_exports_left in the result), then the tool answers with how to get Pro or Creator. Also writes <name>.details.txt with a title, description and tags: write those yourself from what the video shows and pass them, since Bastet Studio runs no AI model here. Leave music and photo credits out of your description: Bastet Studio adds the lines the licences ask for (Creative Commons music, Unsplash photos) under it and returns them as `credits`; give those to the user as they are for the caption wherever the video is published.",
+            "description": "Export the edited video to a file (default: next to the project, named after it), upload it and return its link: `link` is the page anyone can watch (bastet.studio/s/…, the same link every time the project is exported), `file` and `file_url` the file on this computer. Give the user the link. Takes about as long as the video for 1080p60, plus the upload. Without a license it writes MP4 (H.264) at up to 30 fps and 1080p, as often as wanted (`free_export` in the result says so); 60 fps, 4K and the other formats need Pro or Creator. Also writes <name>.details.txt with a title, description and tags: write those yourself from what the video shows and pass them, since Bastet Studio runs no AI model here. Leave music and photo credits out of your description: Bastet Studio adds the lines the licences ask for (Creative Commons music, Unsplash photos) under it and returns them as `credits`; give those to the user as they are for the caption wherever the video is published.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "project": project,
                     "out": { "type": "string", "description": "Output file path" },
-                    "format": { "type": "string", "enum": ["mp4", "hevc", "prores", "gif", "webm"], "description": "Default mp4 (H.264)" },
+                    "format": { "type": "string", "enum": ["mp4", "hevc", "prores", "gif", "webm"], "description": "Default mp4 (H.264). The others need a license" },
                     "height": { "type": "integer", "description": "Default 1080, or 1920 for a vertical video (1080×1920, what TikTok, Reels and Shorts want)" },
-                    "fps": { "type": "number", "description": "Default 60" },
+                    "fps": { "type": "number", "description": "Default 60, or 30 without a license (the most it allows)" },
                     "quality": { "type": "number", "description": "0.1–1, default 0.85" },
                     "no_audio": { "type": "boolean" },
                     "share": { "type": "boolean", "description": "Upload the video and return its link (default true; mp4 only). false: only the file" },
